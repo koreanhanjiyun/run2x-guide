@@ -22,11 +22,10 @@
 </main>
 <script src="../vendor/three/three.min.js"></script>
 <script src="../js/figures/view3d.js"></script>
-<script src="ink3d.js?v=1130b"></script>
-<script src="frame-figs.js?v=1130b"></script>
+<script src="../js/figures/ink3d.js?v=1130d"></script>
+<script src="../js/figures/ink-figs.js?v=1130d"></script>
 <script>
-  window.__f1 = INK3D.mount(document.getElementById('f1'), { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false });
-  window.__f2 = INK3D.mount(document.getElementById('f2'), { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true });
+  const F = INK_FIGS.spaceframe(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
 </body>
 </html>

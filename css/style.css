@@ -3886,3 +3886,21 @@ details.acc-now::details-content{transition:none!important}
 #toc .toc-in{overscroll-behavior:contain}
 /* 위쪽 단계 접기 (2026-11-26): 높이를 JS 가 줄이고 같은 프레임에 스크롤 보정 */
 details.acc-js::details-content{transition:none!important;block-size:var(--accH)!important}
+
+/* 부품 카드 잉크 선 3D (2026-11-30, js/figures/ink3d.js · ink-figs.js). 그림 칸 526 × 329 px 고정, 두 장이면 점선으로 나눔 */
+.cp-fig.cp-ink{padding:8px 16px}
+.ink-slot{width:526px;max-width:100%;height:329px;margin:0 auto}
+.ink-slot + .ink-slot{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);height:338px}
+.ink-fig{position:relative;width:526px;max-width:100%;height:329px;overflow:hidden}
+.ink-fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.ink-fig canvas:active{cursor:grabbing}
+.ink-fig .labs{position:absolute;inset:0;pointer-events:none}
+.ink-lead{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ink-lead path{fill:none;stroke:#e8590c;stroke-width:1.2}
+.ink-lead path.h{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.ink-lead circle{fill:#e8590c;stroke:#fff;stroke-width:1.4}
+.ink-lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:13px;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.ink-lab.lg{font-style:italic}
+.ink-cbar{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2)}
+.ink-cbar b{font-weight:600;color:var(--ink);margin-right:2px}
+.ink-cbar i{display:block;width:96px;height:9px;border:1px solid #8a93a3}

@@ -3,6 +3,7 @@
    - 3단 명암 툰 재질 + 잉크 모서리선 + 화면 기준 두께가 일정한 외곽선 + 점선 숨은선(고스트)
    - 라벨: 그림 양옆 두 줄에 글자, 꺾인 연결선(진한 주황 + 흰 테두리)으로 부품 위 점에 이음
    - three.js r147 전역(THREE) 기준. 사이트 공통 시점 · 조작(V3D)과 같이 씀
+   - 2026-11-30 사이트 부품 카드에 씀(js/figures/ink-figs.js 의 INK_FIGS). 화면에 보일 때만 그리고, destroy() 로 WebGL 을 놓음
    일부 코드는 아래 MIT 저작물을 옮겨 r147 · 사이트 양식에 맞게 고침
      Inkworks kit.js        — Copyright (c) 2026 exploraX (github.com/Moh4696/inkworks-skill), MIT License
      open-3d-skills Labels  — Copyright (c) 2026 exploraX (github.com/Moh4696/open-3d-skills), MIT License
@@ -107,14 +108,18 @@ const INK3D = (() => {
       if(b.dataset.v3v){ orb.set(b.dataset.v3v); sync(); dirty = true; }
       else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
       else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
-    if(o.fixed) cv.style.cursor = 'default'; else V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
-    function frame(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
+    /* 화면 밖이면 그리지 않음 */
+    let seen = true, raf = 0, dead = false; const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; if(seen) dirty = true; }) : null; if(io) io.observe(fig);
+    function frame(now){ if(dead) return; const dt = Math.min(0.05, (now - last)/1000); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
       if(play){ t += dt; u = (t % o.anim.period)/o.anim.period; dirty = true; }
       if(dirty){ dirty = false; if(m.pose) m.pose(u); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
-        if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } }
-      requestAnimationFrame(frame); }
-    requestAnimationFrame(frame);
-    return { kit, orb, m, set(v){ play = false; u = v; dirty = true; } }; }
+        if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
+    raf = requestAnimationFrame(frame);
+    function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
+      kit.scene.traverse(x => { if(x.geometry) x.geometry.dispose(); });
+      kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); }
+    return { kit, orb, m, set(v){ play = false; u = v; dirty = true; }, destroy }; }
   return { makeKit, Labels, mount };
 })();

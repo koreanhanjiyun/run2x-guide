@@ -17,9 +17,10 @@ function srcList(arr){ return (arr||[]).map(x=>{ if(typeof x==='string'){ const 
 function techRail(items){ return `<div class="f1t-rail"><button type="button" class="f1r-b f1r-prev" aria-label="앞 카드">‹</button>${techHTML(items, ' f1t-row')}<button type="button" class="f1r-b f1r-next" aria-label="다음 카드">›</button></div>`; }
 function techHTML(items, cls=''){ return `<div class="f1t-list${cls}">${items.map(t=>`<article class="f1t"><div class="f1t-h"><span class="f1t-y">${esc(t.y||'')}</span><b>${t.n}</b>${t.en?`<span class="muted">${esc(t.en)}</span>`:''}</div>
   <dl><dt>원리</dt><dd>${bgMark(t.how)}</dd><dt>무엇이 빨라졌나</dt><dd>${bgMark(t.gain)}</dd>${t.end?`<dt>어떻게 끝났나</dt><dd>${bgMark(t.end)}</dd>`:''}</dl></article>`).join('')}</div>`; }
-function compHTML(c){ const fig=(typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
+function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
+  const fig=ink ? `<div class="ink-slot" data-ink="${c.id}" data-k="0"></div><div class="ink-slot" data-ink="${c.id}" data-k="1"></div>` : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
   const go=(c.go||[]).filter(id=>IT[id]);
-  return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig">${fig}</div>`:''}<div class="cp-b">
+  return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
     ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<p>${bgMark(t)}</p>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
     <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
@@ -36,9 +37,18 @@ function renderStart(sys){ const v=$('#v-start'); if(!v) return;
   if(gi>=0) v.querySelectorAll('.gp-subs > .gsub').forEach((d,di)=>{ d.id='g-'+gi+'-'+di; });
   if(s && typeof loadCompFigs==='function' && COMP_FIG_STATE!==2) loadCompFigs(()=>{ if(START.sys===s.p){ const y=scrollY; delete v.dataset.done; renderStart(); window.scrollTo({top:y,behavior:'instant'}); } });
   try{ renderMath(v); }catch(e){}
+  inkSlots(v);
   try{ if(typeof annotate==='function') v.querySelectorAll('.st-card dd, .sp-sec p, .cp-b dd, .cp-what, .cp-desc p, .gp-why, .gwhy, .gs-why').forEach(x=>annotate(x)); }catch(e){}
   heroSync(); if(key==='_home') heroIntro(v);
 }
+/* 부품 카드 잉크 선 3D (2026-11-30): 자리(.ink-slot)가 화면 위아래 400 px 안에 들어오면 three.js 를 불러와 띄우고,
+   1200 px 넘게 멀어지면 해제 → WebGL 컨텍스트가 몇 개 이상 쌓이지 않음 (브라우저 한도 약 16) */
+let INK_IO=null, INK_OFF=null;
+function inkSlots(v){ if(typeof INK3D==='undefined' || typeof INK_FIGS==='undefined') return; const slots=[...v.querySelectorAll('.ink-slot')]; if(!slots.length) return;
+  if(!INK_IO){ const on=sl=>{ if(sl._ink || sl._wait) return; sl._wait=1; V3D.three().then(()=>{ sl._wait=0; if(sl._ink || !sl.isConnected) return; const o=INK_FIGS[sl.dataset.ink](); sl._ink=INK3D.mount(sl, o[+sl.dataset.k]); sl.setAttribute('role','img'); sl.setAttribute('aria-label', o[+sl.dataset.k].aria||''); }).catch(()=>{ sl._wait=0; }); };
+    INK_IO=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) on(e.target); }), {rootMargin:'400px 0px'});
+    INK_OFF=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting && e.target._ink){ e.target._ink.destroy(); e.target._ink=null; } }), {rootMargin:'1200px 0px'}); }
+  slots.forEach(sl=>{ INK_IO.observe(sl); INK_OFF.observe(sl); }); }
 /* 히어로 등장 연출 (2026-11-22, 페이지를 열고 시작 탭 첫 화면을 처음 볼 때 한 번 · 약 3.4 초)
    0 ~ 0.9 s 사진 초점이 맞음 → 0.5 s · 0.9 s 왼쪽 어두운 쪽 가운데에 큰 제목이 두 덩이로 올라옴 → 1.6 ~ 2.6 s 제목이 작아지며 제자리(왼쪽)로
    → 2.5 s 작은 제목 · 밑줄이 그어짐 → 2.9 s 소개 문장. [둘러보기 ↓] 는 처음부터 보임.
