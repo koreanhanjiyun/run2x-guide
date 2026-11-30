@@ -8,20 +8,29 @@
 /* 노드 배치 · 비율 = REF4 프레임(사이트 img/3d/ref4s.glb 의 frame 메시를 세 방향 도면으로 읽은 값, m).
    뒤 차축 x = 0 · 앞 차축 x = 1.61 · 메인 롤후프 x = 0.67 · 프론트 롤후프 x = 1.42 · 앞 벌크헤드 x = 2.18.
    관 끝은 모두 노드에서 만나게 정리 (가공 브래킷 · 작은 보강관은 뺌) */
+const FRAME_NODES = {
+  Zb:[-0.10, 0.10, 0.18], Zt:[-0.10, 0.33, 0.18],                     // 맨 뒤 (뒤 서스 · 구동계 받침)
+  Rb:[0.13, 0.07, 0.23], Rt:[0.13, 0.36, 0.23],                       // 메인 롤후프 버팀이 내려오는 뒤 노드
+  Qb:[0.27, 0.07, 0.29],                                              // 뒤 바닥 노드
+  Mb:[0.67, 0.07, 0.29], Ms:[0.67, 0.36, 0.33], Mt:[0.67, 1.02, 0.15],   // 메인 롤후프 (아래 · 측면 충격 높이 · 버팀 노드)
+  Fb:[1.42, 0.14, 0.20], Fs:[1.42, 0.36, 0.21], Ft:[1.42, 0.58, 0.19],   // 프론트 롤후프
+  Ab:[1.77, 0.14, 0.18], As:[1.77, 0.36, 0.18],                       // 앞 서스 뒤쪽 A암 받침 칸
+  Ut:[1.60, 0.565, 0.185],                                            // 프론트 롤후프 버팀 중간 노드
+  Bb:[2.18, 0.17, 0.18], Bt:[2.18, 0.52, 0.18],                       // 앞 벌크헤드
+};
+/* A암 (왼쪽, [안쪽 끝, 바깥 끝], m): 안쪽 = 프레임 노드 · 세로 부재 위 받침, 바깥 = 바퀴 안 볼조인트 (REF4 서스 위치를 읽은 값). 앞 4개 · 뒤 4개 */
+function ARM_PTS(){ const N = FRAME_NODES, lerpY = (a, b, y) => { const A = N[a], B = N[b], t = (y - A[1])/(B[1] - A[1]); return A.map((v, k) => v + (B[k] - v)*t); };
+  const fL = [1.62, 0.15, 0.55], fU = [1.60, 0.37, 0.50], rL = [0.0, 0.16, 0.52], rU = [0.0, 0.36, 0.49];
+  return [[N.Fb, fL], [N.Ab, fL], [lerpY('Fb', 'Fs', 0.30), fU], [lerpY('Ab', 'As', 0.30), fU], [N.Zb, rL], [N.Rb, rL], [N.Zt, rU], [N.Rt, rU]]; }
+function GHOST_ARMS(kit, root){ const T = kit.T;
+  [1, -1].forEach(sg => ARM_PTS().forEach(([a, b]) => { const g = kit.ghost(kit.cylBetween(new T.Vector3(a[0], a[1], sg*a[2]), new T.Vector3(b[0], b[1], sg*b[2]), 0.009, 10), 20);
+    g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.45; root.add(g); })); }
+
 /* 프레임 노드 · 관 (그림 1 · 카울 그림이 같이 씀) */
 function FRAME_GEO(T){
   const P = (x, y, z) => new T.Vector3(x, y, z);
   /* 왼쪽(z > 0) 노드. 오른쪽은 z 를 뒤집어 씀 */
-  const N = {
-    Zb:[-0.10, 0.10, 0.18], Zt:[-0.10, 0.33, 0.18],                     // 맨 뒤 (뒤 서스 · 구동계 받침)
-    Rb:[0.13, 0.07, 0.23], Rt:[0.13, 0.36, 0.23],                       // 메인 롤후프 버팀이 내려오는 뒤 노드
-    Qb:[0.27, 0.07, 0.29],                                              // 뒤 바닥 노드
-    Mb:[0.67, 0.07, 0.29], Ms:[0.67, 0.36, 0.33], Mt:[0.67, 1.02, 0.15],   // 메인 롤후프 (아래 · 측면 충격 높이 · 버팀 노드)
-    Fb:[1.42, 0.14, 0.20], Fs:[1.42, 0.36, 0.21], Ft:[1.42, 0.58, 0.19],   // 프론트 롤후프
-    Ab:[1.77, 0.14, 0.18], As:[1.77, 0.36, 0.18],                       // 앞 서스 뒤쪽 A암 받침 칸
-    Ut:[1.60, 0.565, 0.185],                                            // 프론트 롤후프 버팀 중간 노드
-    Bb:[2.18, 0.17, 0.18], Bt:[2.18, 0.52, 0.18],                       // 앞 벌크헤드
-  };
+  const N = FRAME_NODES;
   const L = k => P(N[k][0], N[k][1], N[k][2]), Rr = k => P(N[k][0], N[k][1], -N[k][2]);
   const r1 = 0.0127, r2 = 0.0105;
   const tubes = [];
@@ -56,12 +65,7 @@ function FRAME_BUILD(kit){
   /* 바퀴 (고스트): REF4 위치 · 크기 */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   /* A암 (고스트): 안쪽 끝 = 프레임 노드 · 세로 부재 위 받침, 바깥 끝 = 바퀴 안 볼조인트 (REF4 서스 위치를 읽은 값) */
-  const gArm = (p, q) => { const g = ghost(cylBetween(p, q, 0.009, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.45; root.add(g); };
-  const lerpK = (a, b, y) => { const A = L(a), B = L(b); return A.lerp(B, (y - A.y)/(B.y - A.y)); };
-  [1, -1].forEach(sg => { const Z = v => v.clone().setZ(v.z*sg);
-    const fL = P(1.62, 0.15, 0.55), fU = P(1.60, 0.37, 0.50), rL = P(0.0, 0.16, 0.52), rU = P(0.0, 0.36, 0.49);
-    [[L('Fb'), fL], [L('Ab'), fL], [lerpK('Fb', 'Fs', 0.30), fU], [lerpK('Ab', 'As', 0.30), fU],
-     [L('Zb'), rL], [L('Rb'), rL], [L('Zt'), rU], [L('Rt'), rU]].forEach(([i, o]) => gArm(Z(i), Z(o))); });
+  GHOST_ARMS(kit, root);
   return { root,
     callouts:[
       { name:'노드 (관 여러 개가 만나는 점)', at:v => v.copy(L(nodeK)), side:'T' },
@@ -137,29 +141,36 @@ const NOSE_SEC = [[2.47, 0.035, 0.205, 0.275, 2.2], [2.445, 0.09, 0.15, 0.33, 2.
   [2.18, 0.24, 0.065, 0.55, 4.5], [1.95, 0.25, 0.055, 0.60, 4.5], [1.70, 0.255, 0.05, 0.64, 4.5], [1.42, 0.262, 0.05, 0.67, 4.5]];
 function noseAt(x){ const S = NOSE_SEC; if(x >= S[0][0]) return S[0]; for(let i = 1; i < S.length; i++){ if(x >= S[i][0]){ const a = S[i], b = S[i-1], t = (x - a[0])/(b[0] - a[0]); return a.map((v, k) => v + (b[k] - v)*t); } } return S[S.length - 1]; }
 /* 초타원 단면을 x 방향으로 이은 껍데기 (끝은 점으로 모음) */
-function noseGeo(T){ const NX = 60, NA = 48, pos = [], idx = [];
-  for(let i = 0; i <= NX; i++){ const t = i/NX, x = 1.42 + (2.47 - 1.42)*(1 - Math.pow(1 - t, 1.6)); const [, w, yb, yt, n] = noseAt(x), yc = (yb + yt)/2, h = (yt - yb)/2;
+/* A암이 노즈 옆면을 뚫고 나가는 점 (노즈 단면 경계와 만나는 곳, 왼쪽 · 오른쪽) */
+function noseHoles(){ const H = []; ARM_PTS().slice(0, 4).forEach(([a, b]) => { for(let t = 0; t <= 1; t += 0.002){ const x = a[0] + (b[0] - a[0])*t, y = a[1] + (b[1] - a[1])*t, z = a[2] + (b[2] - a[2])*t;
+    if(x < 1.42 || x > 2.47) continue; const [, w, yb, yt, n] = noseAt(x), yc = (yb + yt)/2, h = (yt - yb)/2, q = Math.abs((y - yc)/h); if(q >= 1) continue;
+    const zEdge = w*Math.pow(1 - Math.pow(q, n), 1/n); if(z >= zEdge){ H.push([x, y]); break; } } }); return H; }
+function noseGeo(T){ const NX = 140, NA = 96, pos = [], idx = [], HOLE = noseHoles(), RH = 0.032;
+  for(let i = 0; i <= NX; i++){ const t = i/NX, x = 1.42 + (2.47 - 1.42)*(1 - Math.pow(1 - t, 1.3)); const [, w, yb, yt, n] = noseAt(x), yc = (yb + yt)/2, h = (yt - yb)/2;
     const sh = i === NX ? 0.0 : 1;   /* 마지막 고리는 점으로 */
     for(let j = 0; j < NA; j++){ const a = j/NA*Math.PI*2, c = Math.cos(a), s = Math.sin(a), e = 2/n;
       pos.push(x + (i === NX ? 0.012 : 0), yc + sh*h*Math.sign(s)*Math.pow(Math.abs(s), e), sh*w*Math.sign(c)*Math.pow(Math.abs(c), e)); } }
-  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ const a = i*NA + j, b = i*NA + (j + 1)%NA, c = a + NA, d = b + NA; idx.push(a, c, b, b, c, d); }
+  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ const a = i*NA + j, b = i*NA + (j + 1)%NA, c = a + NA, d = b + NA;
+    const cx = (pos[a*3] + pos[c*3])/2, cy = (pos[a*3 + 1] + pos[b*3 + 1])/2, cz = pos[a*3 + 2];
+    if(Math.abs(cz) > 0.15 && HOLE.some(([hx, hy]) => Math.hypot((cx - hx)/1.3, cy - hy) < RH)) continue;   /* 구멍 (앞뒤로 조금 긴 타원) */
+    idx.push(a, c, b, b, c, d); }
   /* 뒤(x 1.42) 막음: 가운데 점 하나로 부채꼴 */
   const [, , yb0, yt0] = noseAt(1.42), cI = pos.length/3; pos.push(1.42, (yb0 + yt0)/2, 0); for(let j = 0; j < NA; j++) idx.push(cI, (j + 1)%NA, j);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
-/* 사이드 카울 (왼쪽): x 0.25 → 1.42, 아래 0.05 → 위 ytop, 바깥으로 살짝 볼록 */
+/* 사이드 카울 (왼쪽): 메인 롤후프 x 0.69 → 프론트 롤후프 1.42, 아래 0.05 → 위 ytop, 바깥으로 살짝 볼록 */
 function sideGeo(T, sg){ const NX = 40, NY = 14, pos = [], idx = [];
-  const zs = x => x < 0.67 ? 0.30 + 0.07*Math.min(1, (x - 0.25)/0.25) : 0.37 + (0.262 - 0.37)*(x - 0.67)/0.75;
-  const yt = x => x < 0.45 ? 0.36 + 0.10*(x - 0.25)/0.2 : (x > 1.30 ? 0.46 + (0.60 - 0.46)*(x - 1.30)/0.12 : 0.46);
+  const X0 = 0.69, zs = x => 0.37 + (0.262 - 0.37)*(x - 0.67)/0.75;
+  const yt = x => x > 1.30 ? 0.46 + (0.60 - 0.46)*(x - 1.30)/0.12 : 0.46;
   const W = NY + 1, NN = (NX + 1)*W, q = (a, b, c, d, f) => f ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c);
-  for(const th of [0, -0.006]) for(let i = 0; i <= NX; i++){ const x = 0.25 + (1.42 - 0.25)*i/NX; for(let j = 0; j <= NY; j++){ const v = j/NY, y = 0.05 + (yt(x) - 0.05)*v; pos.push(x, y, sg*(zs(x) + 0.03*Math.sin(Math.PI*v) + th)); } }
+  for(const th of [0, -0.006]) for(let i = 0; i <= NX; i++){ const x = X0 + (1.42 - X0)*i/NX; for(let j = 0; j <= NY; j++){ const v = j/NY, y = 0.05 + (yt(x) - 0.05)*v; pos.push(x, y, sg*(zs(x) + 0.03*Math.sin(Math.PI*v) + th)); } }
   const f = sg > 0;
   for(let i = 0; i < NX; i++) for(let j = 0; j < NY; j++){ const a = i*W + j, b = a + 1, c = a + W, d = c + 1; q(a, b, c, d, f); q(NN + a, NN + b, NN + c, NN + d, !f); }
   for(let i = 0; i < NX; i++){ [0, NY].forEach((j, k) => { const a = i*W + j, c = a + W; q(a, NN + a, c, NN + c, k ? f : !f); }); }   /* 위 · 아래 테두리 */
   for(let j = 0; j < NY; j++){ [0, NX].forEach((i, k) => { const a = i*W + j, b = a + 1; q(a, b, NN + a, NN + b, k ? f : !f); }); }   /* 앞 · 뒤 테두리 */
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
-/* 언더 카울: 윗면에서 본 바닥 판 (뒤 x −0.05 → 노즈 밑), 두께 8 mm, 윗면 y = 0.045 */
-function underGeo(T){ const hw = x => x <= 1.42 ? 0.33 : Math.max(0.03, noseAt(x)[1]*0.92); const sh = new T.Shape(), xs = [];
-  for(let k = 0; k <= 40; k++) xs.push(-0.05 + (2.44 + 0.05)*k/40);
+/* 언더 카울: 윗면에서 본 바닥 판 (뒤 x −0.05 → 노즈 밑면이 바닥에 닿는 x 2.18, 앞에 턱을 만들지 않음), 두께 8 mm, 윗면 y = 0.045 */
+function underGeo(T){ const hw = x => x <= 1.42 ? 0.33 : noseAt(x)[1]*0.92; const sh = new T.Shape(), xs = [];
+  for(let k = 0; k <= 40; k++) xs.push(-0.05 + (2.18 + 0.05)*k/40);
   sh.moveTo(xs[0], -hw(xs[0])); xs.forEach(x => sh.lineTo(x, -hw(x))); xs.slice().reverse().forEach(x => sh.lineTo(x, hw(x))); sh.closePath();
   const g = new T.ExtrudeGeometry(sh, {depth:0.008, bevelEnabled:false, curveSegments:8}); g.rotateX(Math.PI/2); g.translate(0, 0.045, 0); return g; }   /* (x, y) → (x, ·, z=y) : rotateX(+90°) 가 y → z */
 
@@ -167,11 +178,10 @@ function BODY_BUILD(kit){
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
   const F = FRAME_GEO(T);
-  /* 프레임: 숨은선 (위치만) */
-  const pts = []; F.tubes.forEach(([a, b]) => pts.push(a, b));
-  const hoopPts = (ks, apex) => { const c = new T.CatmullRomCurve3(ks.map(F.L).concat([apex], ks.slice().reverse().map(F.Rr)), false, 'catmullrom', 0.15).getPoints(40); for(let i = 1; i < c.length; i++) pts.push(c[i-1], c[i]); };
-  hoopPts(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)); hoopPts(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0));
-  const fl = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), kit.ghostLine.clone()); fl.material.opacity = 0.5; fl.computeLineDistances(); root.add(fl);
+  /* 프레임: 스페이스 프레임 그림과 같은 강관 (카울과 구분되게 실선) */
+  F.tubes.forEach(([a, b, r]) => root.add(part(kit.cylBetween(a, b, r, 12), M.steel, {edges:0})));
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
+  GHOST_ARMS(kit, root);
   /* 바퀴 (고스트) */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   /* 카울 세 장: 같은 계열 색, 판마다 명도만 다름 */
@@ -183,17 +193,17 @@ function BODY_BUILD(kit){
   const under = new T.Group(); under.add(part(underGeo(T), cU, {edges:35})); root.add(under);
   /* 퀵 패스너 (노즈 뒤 테두리 · 사이드 카울 네 귀) */
   pin(nose, 1.47, 0.36, 0.262, 'z'); pin(nose, 1.47, 0.36, -0.262, 'z'); const pN = pin(nose, 1.47, 0.62, 0.12);
-  [[sideL, 1], [sideR, -1]].forEach(([g, sg]) => { pin(g, 0.40, 0.33, sg*0.33, 'z'); pin(g, 1.20, 0.40, sg*0.30, 'z'); pin(g, 0.40, 0.09, sg*0.33, 'z'); pin(g, 1.20, 0.09, sg*0.29, 'z'); });
+  [[sideL, 1], [sideR, -1]].forEach(([g, sg]) => { pin(g, 0.78, 0.40, sg*0.36, 'z'); pin(g, 1.25, 0.40, sg*0.30, 'z'); pin(g, 0.78, 0.09, sg*0.36, 'z'); pin(g, 1.25, 0.09, sg*0.30, 'z'); });
   /* 떼었다 붙이기: 머묾 → 떨어짐 → 머묾 → 붙음 (한 주기 u 0 → 1) */
   const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
   function pose(u){ const e = u < 0.18 ? 0 : u < 0.45 ? ease((u - 0.18)/0.27) : u < 0.68 ? 1 : u < 0.95 ? 1 - ease((u - 0.68)/0.27) : 0;
-    nose.position.set(0.32*e, 0.10*e, 0); sideL.position.set(0, 0.03*e, 0.22*e); sideR.position.set(0, 0.03*e, -0.22*e); under.position.set(0, -0.12*e, 0); }
+    nose.position.set(0.55*e, 0, 0); sideL.position.set(0, 0, 0.42*e); sideR.position.set(0, 0, -0.42*e); under.position.set(0, -0.28*e, 0); }   /* 노즈 = 앞(+x), 사이드 = 옆(±z), 언더 = 아래(−y) 로만 */
   pose(0);
   const at = (g, x, y, z) => v => v.set(x, y, z).add(g.position);
   return { root, pose,
     callouts:[
       { name:'노즈 카울', at:at(nose, 2.30, 0.47, 0.10), side:'T' },
-      { name:'사이드 카울', at:at(sideL, 0.95, 0.30, 0.40), side:'B' },
+      { name:'사이드 카울', at:at(sideL, 1.05, 0.30, 0.36), side:'B' },
       { name:'언더 카울 (바닥 판)', at:at(under, 2.05, 0.045, 0.16), side:'B' },
       { name:'퀵 패스너', at:v => v.copy(pN.position).add(nose.position), side:'T' },
     ] };
@@ -212,6 +222,7 @@ function FLOW_BUILD(kit){
   const bot = new T.Group(); root.add(bot);
   const cN = kit.toon(0x6f86c2, {side:T.DoubleSide}), cS = kit.toon(0x93a6d6, {side:T.DoubleSide}), cU = kit.toon(0x56679a, {side:T.DoubleSide});
   bot.add(part(noseGeo(T), cN, {edges:0}), part(sideGeo(T, 1), cS, {edges:0}), part(sideGeo(T, -1), cS, {edges:0}), part(underGeo(T), cU, {edges:35}));
+  GHOST_ARMS(kit, top); GHOST_ARMS(kit, bot);   /* A암: 노즈 옆 구멍으로 지나감 */
   /* 바퀴 · 땅 (두 줄 모두, 위치만) */
   [top, bot].forEach(g => { [[1.61, 0.24], [0.0, 0.22]].forEach(([x, w]) => { const c = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); c.children[1].material = kit.ghostLine.clone(); c.children[1].material.opacity = 0.3; c.position.set(x, 0.262, 0.6); g.add(c); });
     const gr = new T.Mesh(new T.BoxGeometry(3.6, 0.006, 0.01), new T.MeshBasicMaterial({color:0xb8bfca})); gr.position.set(1.15, -0.003, ZF); g.add(gr); });
@@ -255,7 +266,7 @@ const INK_FIGS = {
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   bodywork: () => [
-    { build:BODY_BUILD, view:{ target:new THREE.Vector3(1.15, 0.30, 0), th:0.70, ph:1.10, r:4.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'프레임 위 노즈 · 사이드 · 언더 카울, 떼었다 붙임 (끌면 회전)' },
+    { build:BODY_BUILD, view:{ target:new THREE.Vector3(1.20, 0.25, 0), th:0.70, ph:1.10, r:5.0 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'프레임 위 노즈 · 사이드 · 언더 카울, 떼었다 붙임 (끌면 회전)' },
     { build:FLOW_BUILD, view:{ target:new THREE.Vector3(1.33, 1.06, 0), half:1.2, mode:'side' }, anim:{ period:5 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 공기 흐름: 카울 없음과 카울 있음' },
   ],
 };
