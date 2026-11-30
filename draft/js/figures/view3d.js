@@ -49,7 +49,7 @@ const V3D = (() => {
       pan(dx, dy){ const c = cam(); c.updateMatrixWorld(); const rv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0), uv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
         const h = ren.domElement.clientHeight || 400, s = st.mode==='iso' ? 2*st.r*Math.tan(pc.fov*Math.PI/360)/h : 2*st.half*st.zoom/h;
         pan.add(rv.multiplyScalar(-dx*s)).add(uv.multiplyScalar(dy*s)); },
-      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(0.6, st.r*f)); else st.zoom = Math.min(8, Math.max(0.1, st.zoom*f)); } }; }
+      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(o.rMin != null ? o.rMin : 0.6, st.r*f));   /* rMin: 가까이 보는 그림은 더 당길 수 있게 (2026-12-01) */ else st.zoom = Math.min(8, Math.max(0.1, st.zoom*f)); } }; }
   /* 시점 단추 묶음 HTML (data-v3v) */
   const viewBtns = cur => `<div class="v3d-views" role="group" aria-label="시점">${[['iso','3D'],['front','앞'],['side','옆'],['top','위']].map(([k, t]) => `<button type="button" data-v3v="${k}" aria-pressed="${cur===k}">${t}</button>`).join('')}</div>`;
   /* 원 + 십자, 2·4사분면 칠한 기호 (2D 그림의 CG · CoP 기호와 같은 모양) → 항상 화면을 보는 스프라이트 */
