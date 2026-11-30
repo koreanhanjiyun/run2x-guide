@@ -49,7 +49,7 @@ function FRAME_BUILD(kit){
   /* 바퀴 (고스트): REF4 위치 · 크기 */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   /* A암 (고스트): 안쪽 끝 = 프레임 노드 · 세로 부재 위 받침, 바깥 끝 = 바퀴 안 볼조인트 (REF4 서스 위치를 읽은 값) */
-  const gArm = (p, q) => { const g = ghost(cylBetween(p, q, 0.009, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.3; root.add(g); };
+  const gArm = (p, q) => { const g = ghost(cylBetween(p, q, 0.009, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.45; root.add(g); };
   const lerpK = (a, b, y) => { const A = L(a), B = L(b); return A.lerp(B, (y - A.y)/(B.y - A.y)); };
   [1, -1].forEach(sg => { const Z = v => v.clone().setZ(v.z*sg);
     const fL = P(1.62, 0.15, 0.55), fU = P(1.60, 0.37, 0.50), rL = P(0.0, 0.16, 0.52), rU = P(0.0, 0.36, 0.49);
@@ -86,7 +86,9 @@ function CELL_BUILD(kit){
   ground(u1); ground(u2);
   const sq = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), p:[pin(), pin(), pin(), pin()] };
   const tr = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), D:bar(own()), p:[pin(), pin(), pin(), pin()] };
-  const paint = (g, v) => g.userData.mat.color.copy(jet(v));
+  /* 힘 0 = 기존 강관 회백색, 힘이 붙을수록 무지개 색으로 (0 ~ 0.15 사이에서 섞임) */
+  const STEEL = M.steel.color.clone(), mix = v => STEEL.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
+  const paint = (g, v) => g.userData.mat.color.copy(mix(v));
   /* 옆 하중 화살표 (범례형): 왼쪽 위 노드를 오른쪽으로 */
   const arrow = mk => { const g = new T.Group(); const red = new T.MeshBasicMaterial({color:0x3a4550}); const sh = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.3, 12), red); sh.rotation.z = Math.PI/2; sh.position.x = 0.15; g.add(sh);
     const c = new T.Mesh(new T.ConeGeometry(0.04, 0.09, 16), red); c.rotation.z = Math.PI/2; c.position.x = -0.015; g.add(c); root.add(g); return g; };
@@ -105,7 +107,7 @@ function CELL_BUILD(kit){
     [sq.L, sq.R, sq.T, sq.B].forEach(g => paint(g, 0)); }
   pose(0);
   const mid = (g) => v => v.copy(g.position);
-  const bar5 = [0, 0.25, 0.5, 0.75, 1].map(v => '#' + jet(v).getHexString()).join(',');
+  const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
   const overlay = `<div class="ink-cbar"><b>부재 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
