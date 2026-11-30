@@ -55,7 +55,10 @@ function CELL_BUILD(kit){
   const S = (u, v) => new T.Vector3(-u, v, 0);
   const r = 0.028, A = 1.0;   /* 관 반지름 · 칸 크기 */
   const cT = 0x2f7de1, cC = 0xe5482f;   /* 인장 파랑 · 압축 빨강 (범례 글자와 같은 색) */
-  const mT = kit.toon(0x86aef0), mC = kit.toon(0xf0937f);
+  /* 응력 색 (유한요소 결과처럼 무지개 색): v = |부재 힘| / 최대(√2 P) → 파랑 → 하늘 → 초록 → 노랑 → 빨강. 부재 하나 안은 축력이 같으므로 한 색 */
+  const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = a => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - a)));
+    return new T.Color(f(3), f(2), f(1)).lerp(new T.Color(1, 1, 1), 0.45); };
+  const own = () => kit.toon(0xffffff);
   function ground(u0){ const g = new T.Group(); const bar = part(new T.BoxGeometry(A + 0.5, 0.05, 0.12).translate(0, -0.025 - r, 0), M.dark, {edges:30}); g.add(bar);
     for(let k = 0; k < 12; k++){ const h = part(cylBetween(S(-0.7 + k*0.13, -r - 0.05), S(-0.78 + k*0.13, -r - 0.15), 0.008, 8), M.dark, {edges:0}); g.add(h); }
     g.position.copy(S(u0 + A/2, 0)); root.add(g); }
@@ -67,8 +70,9 @@ function CELL_BUILD(kit){
   /* 사각형 칸 (왼쪽): 아래 두 핀 고정, 위가 옆으로 밀려 평행사변형 */
   const u1 = 0, u2 = 1.7;
   ground(u1); ground(u2);
-  const sq = { L:bar(M.steel), R:bar(M.steel), T:bar(M.steel), B:bar(M.steel), p:[pin(), pin(), pin(), pin()] };
-  const tr = { L:bar(M.steel), R:bar(mC), T:bar(mC), B:bar(M.steel), D:bar(mT), p:[pin(), pin(), pin(), pin()] };
+  const sq = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), p:[pin(), pin(), pin(), pin()] };
+  const tr = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), D:bar(own()), p:[pin(), pin(), pin(), pin()] };
+  const paint = (g, v) => g.userData.mat.color.copy(jet(v));
   /* 옆 하중 화살표 (범례형): 왼쪽 위 노드를 오른쪽으로 */
   const arrow = mk => { const g = new T.Group(); const red = new T.MeshBasicMaterial({color:0x3a4550}); const sh = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.3, 12), red); sh.rotation.z = Math.PI/2; sh.position.x = 0.15; g.add(sh);
     const c = new T.Mesh(new T.ConeGeometry(0.04, 0.09, 16), red); c.rotation.z = Math.PI/2; c.position.x = -0.015; g.add(c); root.add(g); return g; };
@@ -81,11 +85,15 @@ function CELL_BUILD(kit){
     { const b0 = S(u2, 0), b1 = S(u2 + A, 0), t0 = S(u2, A), t1 = S(u2 + A, A);   /* 대각 부재가 있으면 모양 유지 (변형 무시할 만큼 작음) */
       place(tr.B, b0, b1); place(tr.L, b0, t0); place(tr.R, b1, t1); place(tr.T, t0, t1); place(tr.D, b0, t1); [b0, b1, t1, t0].forEach((p, i) => tr.p[i].position.copy(p));
       ar2.position.copy(t0); ar2.position.x += 0.1; ar2.scale.setScalar(0.4 + 0.6*k);
-      /* 힘 크기에 따라 색 진하기: 인장(대각) √2 P, 압축(위 · 오른쪽) P, 왼쪽 0 */
-      tr.D.children[0].material = k > 0.02 ? mT : M.steel; tr.T.children[0].material = tr.R.children[0].material = k > 0.02 ? mC : M.steel; } }
+      /* 정역학: 대각 √2 P 인장, 위 · 오른쪽 P 압축, 왼쪽 · 아래 0 → 최대 √2 P 로 나눈 값 */
+      paint(tr.D, k); paint(tr.T, k/Math.SQRT2); paint(tr.R, k/Math.SQRT2); paint(tr.L, 0); paint(tr.B, 0); }
+    /* 사각형 칸은 축력으로 버티지 못하고 돌기만 함 → 부재 힘 0 */
+    [sq.L, sq.R, sq.T, sq.B].forEach(g => paint(g, 0)); }
   pose(0);
   const mid = (g) => v => v.copy(g.position);
-  return { root, pose,
+  const bar5 = [0, 0.25, 0.5, 0.75, 1].map(v => '#' + jet(v).getHexString()).join(',');
+  const overlay = `<div class="ink-cbar"><b>부재 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
+  return { root, pose, overlay,
     callouts:[
       { name:'사각형 칸: 각도만 바뀌며 찌그러짐', at:v => v.copy(sq.B.position), side:'B' },
       { name:'대각 부재를 넣은 칸: 모양 유지', at:v => v.copy(tr.B.position), side:'B' },
