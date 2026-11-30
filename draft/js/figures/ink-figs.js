@@ -267,12 +267,12 @@ function monoAt(x){ const S = MONO_SEC; if(x <= S[0][0]) return S[0]; for(let i 
 function monoZ(x, y, off){ off = off || 0; const [, w, yb, yt] = monoAt(x), h = (yt - yb)/2 - off, q = Math.min(1, Math.abs((y - (yb + yt)/2)/h)); return (w - off)*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
 function monoTop(x, z){ const [, w, yb, yt] = monoAt(x), q = Math.min(1, Math.abs(z/w)); return (yb + yt)/2 + (yt - yb)/2*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
 /* 콕핏 구멍: x 0.69 → 1.41, 이 높이 위를 잘라 냄 (앞으로 갈수록 올라가 프론트 롤후프 꼭대기에서 닫힘) */
-const MONO_CK = [0.67, 1.30];
-const monoCut = x => { const t = Math.min(1, Math.max(0, (x - 0.69)/0.60)); return 0.40 + 0.08*t*t; };
+const MONO_CK = [0.67, 1.40];   /* 콕핏 구멍 뒤 · 앞 끝. 앞 끝 = 프론트 롤후프 관 뒷면(1.407) 바로 뒤 */
+const monoCut = x => { const t = Math.min(1, Math.max(0, (x - 0.69)/0.71)); return 0.40 + 0.08*t*t; };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a)/(b - a))); return t*t*(3 - 2*t); };
 /* 단면 x 에서 콕핏 구멍이 벌어진 각(윗면 가운데에서 잰 반각). 앞 · 뒤 끝 0.05 m 에서 0 으로 둥글게 */
 function monoGap(x, off){ const [, w, yb, yt] = monoAt(x), yc = (yb + yt)/2, h = (yt - yb)/2 - off;
-  const env = smooth(MONO_CK[0], MONO_CK[0] + 0.05, x)*(1 - smooth(MONO_CK[1] - 0.10, MONO_CK[1], x)); if(env <= 0) return 0;
+  const env = smooth(MONO_CK[0], MONO_CK[0] + 0.05, x)*(1 - smooth(MONO_CK[1] - 0.04, MONO_CK[1], x)); if(env <= 0) return 0;
   const yc2 = yt - (yt - monoCut(x))*env, r = Math.min(1, Math.max(0, (yc2 - off - yc)/h)); return Math.acos(Math.pow(r, MONO_N/2)); }
 /* 옆면 계단식 절개 (왼쪽): 큰 타원 = 외피를 벗김, 작은 타원 = 코어까지 벗겨 내피가 보임 */
 const MONO_WS = 1;   /* 절개하는 옆면 (기본 시점에서 보이는 쪽) */
