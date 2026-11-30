@@ -759,7 +759,7 @@ function TIP_BUILD(kit){
 }
 
 /* ============================================================
-   프레임 시스템 · 측면 충격 구조 카드 그림 (2026-12-01 시안)
+   프레임 시스템 · 측면 충격 구조 카드 그림 (2026-12-01 확정)
    - 그림 1장: 프레임(고스트) 옆면의 측면 충격 구조 세 부재(위 Ms → Fs · 아래 Mb → Fb · 대각 Mb → Fs, 양쪽)를 주인공으로,
              두 롤후프(실선) · 드라이버(실선). 옆에서 오는 물체가 위 부재를 밀어 보처럼 휘는 애니메이션
    ============================================================ */
@@ -818,6 +818,88 @@ function SIS_BUILD(kit){
     legends:[ { obj:imp, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 충격 흡수 장치 · 안티 인트루전 플레이트 카드 그림 2장 (2026-12-01 시안)
+   - 그림 1: 앞 벌크헤드(사각 틀) 앞에 안티 인트루전 플레이트, 그 앞에 충격 흡수 장치(블록). 벽이 와서 부딪히면 블록이 앞에서부터
+             접히며 짧아지고(주름 = 조금 불룩), 플레이트 · 벌크헤드는 그대로. 블록 크기는 규정 예시 최소(폭 0.2 · 높이 0.1 · 깊이 0.2 m)보다 크게
+   - 그림 2: 힘 – 찌그러진 거리. 같은 에너지(넓이)를 장치 없음(짧은 거리 · 큰 힘)과 장치 있음(긴 거리 · 거의 일정한 작은 힘)으로 비교
+   ============================================================ */
+function IA_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), N = FRAME_NODES;
+  const near = (a, b) => a.x > 1.74 && b.x > 1.74;   /* 앞 칸(벌크헤드 쪽) 관은 실선 */
+  F.tubes.forEach(([a, b, r]) => { if(near(a, b)) root.add(part(cylBetween(a, b, r, 14), M.steel, {edges:0}));
+    else { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.28; root.add(g); } });
+  root.add(part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  root.add(DRIVER(kit));
+  /* 안티 인트루전 플레이트: 벌크헤드 앞면 (관 바깥) */
+  const XB = N.Bb[0] + F.r2, TPL = 0.006, YC = (N.Bb[1] + N.Bt[1])/2;
+  const plate = part(new T.BoxGeometry(TPL, N.Bt[1] - N.Bb[1] + 0.03, 2*N.Bb[2] + 0.03).translate(XB + TPL/2, YC, 0), kit.toon(0x9aa6b8), {edges:30}); root.add(plate);
+  /* 충격 흡수 장치: 앞에서부터 접히는 조각 8개 (폭 0.30 · 높이 0.20 · 깊이 0.24) */
+  const X0 = XB + TPL, DEP = 0.24, NS = 8, SL = DEP/NS, WZ = 0.30, HY = 0.20, CR = 0.22;   /* CR = 다 접힌 조각의 남는 길이 비 */
+  const iaM = kit.toon(0xf0c98e);
+  const slices = []; for(let i = 0; i < NS; i++){ const m = part(new T.BoxGeometry(1, HY, WZ), iaM, {edges:30}); root.add(m); slices.push(m); }
+  /* 벽 (반투명) */
+  const wall = part(new T.BoxGeometry(0.06, 0.7, 0.9), kit.toon(0x8a93a3, {transparent:true, opacity:0.45, depthWrite:false}), {edges:30, outline:false}); root.add(wall);
+  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  const MAXC = DEP*(1 - CR)*0.85;   /* 최대로 찌그러진 거리 (끝까지 다 접히기 전) */
+  function pose(u){ const a = u < 0.1 ? 0 : u < 0.35 ? ease((u - 0.1)/0.25) : 1, c = u < 0.35 ? 0 : u < 0.7 ? (u - 0.35)/0.35 : u < 0.85 ? 1 : 1 - ease((u - 0.85)/0.15), back = u < 0.85 ? 0 : ease((u - 0.85)/0.15);
+    let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
+    const lens = []; for(let i = NS - 1; i >= 0; i--){ const take = Math.min(SL*(1 - CR), Math.max(0, crush)); crush -= take; lens[i] = SL - take; }
+    for(let i = 0; i < NS; i++){ const L = lens[i], f = (SL - L)/(SL*(1 - CR)), m = slices[i]; m.scale.set(L, 1 + 0.12*f, 1 + 0.12*f); m.position.set(x + L/2, YC, 0); x += L; }   /* i = 0 이 플레이트 쪽 */
+    const front = x; wall.position.set(front + 0.03 + (1 - a)*0.5 + back*0.5, YC, 0); }
+  pose(0);
+  return { root, pose,
+    callouts:[
+      { name:'충격 흡수 장치 (찌그러지며 에너지 흡수)', at:v => v.copy(slices[NS - 1].position).add(new T.Vector3(0, HY/2, 0.06)), side:'T' },
+      { name:'안티 인트루전 플레이트', at:v => v.set(XB + TPL, N.Bt[1] + 0.012, 0.15), side:'T' },
+      { name:'앞 벌크헤드', at:v => v.set(N.Bb[0], (N.Bb[1] + N.Bt[1])/2 - 0.08, N.Bb[2]), side:'B' },
+    ],
+    legends:[ { obj:wall, text:'충돌', color:'#3a4550', anchor:[0.03, 0.38, 0.3], dx:0, dy:0 } ] };
+}
+
+/* 그림 2: 힘 – 찌그러진 거리 그래프 (정성, 축에 수치 없음). 두 곡선의 넓이(= 흡수한 에너지)가 같도록 계산.
+   장치 없음: 거리 d1 = 0.28 안에 삼각형 꼴 큰 힘(꼭대기 H1), 넓이 = H1 d1 / 2.
+   장치 있음: 0.08 동안 F2 까지 오르고 일정, 거리 d2 = 0.96 에서 끝 (사다리꼴), 넓이 = F2 (d2 − 0.04 − 0.04).
+   F2 = 0.17 로 두고 H1 = 2 F2 (d2 − 0.08) / d1 */
+function IA_GRAPH_BUILD(kit){
+  const { T, scene } = kit;
+  const root = new T.Group(); scene.add(root);
+  const W = (x, y, z) => new T.Vector3(-x, y, z || 0);   /* 화면 오른쪽 = +x */
+  const d1 = 0.28, d2 = 0.96, F2 = 0.17, H1 = 2*F2*(d2 - 0.08)/d1;
+  const rigid = x => x <= 0 || x >= d1 ? 0 : (x < d1/2 ? H1*x/(d1/2) : H1*(d1 - x)/(d1/2));
+  const att = x => x <= 0 || x >= d2 ? 0 : (x < 0.08 ? F2*x/0.08 : x > d2 - 0.08 ? F2*(d2 - x)/0.08 : F2);
+  /* 축 */
+  const axM = new T.LineBasicMaterial({color:0x3a4550});
+  root.add(new T.Line(new T.BufferGeometry().setFromPoints([W(0, 1.08), W(0, 0), W(1.08, 0)]), axM));
+  [[W(1.08, 0), W(1.05, 0.015)], [W(1.08, 0), W(1.05, -0.015)], [W(0, 1.08), W(0.015, 1.05)], [W(0, 1.08), W(-0.015, 1.05)]].forEach(pq => root.add(new T.Line(new T.BufferGeometry().setFromPoints(pq), axM)));
+  /* 곡선 + 넓이 (매 프레임 거리 p 까지 다시 그림) */
+  function curve(fn, col){ const line = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({color:col})); const fill = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:col, transparent:true, opacity:0.18, side:T.DoubleSide, depthWrite:false}));
+    root.add(fill, line);
+    return p => { const pts = [], tri = []; const n = 160; for(let i = 0; i <= n; i++){ const x = p*i/n; pts.push(W(x, fn(x), 0.01)); }
+      for(let i = 0; i < n; i++){ const a = pts[i], b = pts[i + 1], a0 = W(-a.x, 0), b0 = W(-b.x, 0); tri.push(a0, a, b, a0, b, b0); }
+      line.geometry.dispose(); line.geometry = new T.BufferGeometry().setFromPoints(pts);
+      fill.geometry.dispose(); fill.geometry = new T.BufferGeometry().setFromPoints(tri); }; }
+  const cR = curve(rigid, 0xe5482f), cA = curve(att, 0x2f6fd0);
+  const pkR = new T.Object3D(); pkR.position.copy(W(d1/2, H1)); root.add(pkR);
+  const plA = new T.Object3D(); plA.position.copy(W(0.62, F2)); root.add(plA);
+  const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
+  const axX = new T.Object3D(); axX.position.copy(W(1.0, 0)); root.add(axX);
+  const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
+  function pose(u){ const p = u < 0.08 ? 0 : u < 0.7 ? (u - 0.08)/0.62*1.0 : u < 0.92 ? 1.0 : 0; cR(Math.min(p, 1)*1.0); cA(Math.min(p, 1)*1.0); }
+  pose(0.8);
+  return { root, pose,
+    legends:[
+      { obj:pkR, text:'장치 없음: 짧게 멈춤 → 큰 힘', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
+      { obj:plA, text:'장치 있음: 길게 찌그러짐 → 작고 거의 일정한 힘', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
+      { obj:axX, text:'찌그러진 거리', color:'#3a4550', anchor:[0, 0, 0], dx:-10, dy:16 },
+      { obj:axY, text:'힘 (= 질량 × 감속도)', color:'#3a4550', anchor:[0, 0, 0], dx:-70, dy:22 },
+      { obj:arA, text:'두 넓이 = 흡수한 에너지 (같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+    ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -840,12 +922,16 @@ const INK_FIGS = {
     { build:HOOPS_BUILD, view:{ target:new THREE.Vector3(1.0, 0.50, 0), th:0.78, ph:1.10, r:4.4 }, margin:10, px:0.75, controls:false, aria:'메인 · 프론트 롤후프와 브레이스, 앞 벌크헤드, 드라이버 (끌면 회전)' },
     { build:TIP_BUILD, view:{ target:new THREE.Vector3(1.0, 0.52, 0), half:0.88, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'차와 드라이버가 옆으로 굴러 뒤집혔을 때, 헬멧과 핸들을 돌려 올라간 손이 두 롤후프 꼭대기를 잇는 선 안쪽에 남음' },
   ],
+  sis: () => [
+    { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버. 옆에서 부딪히면 위 부재가 두 롤후프 노드 사이에서 보처럼 휨 (끌면 회전)' },
+  ],
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
-  sis: () => [
-    { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버. 옆에서 부딪히면 위 부재가 두 롤후프 노드 사이에서 보처럼 휨 (끌면 회전)' },
+  ia: () => [
+    { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
+    { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
   ],
 };
