@@ -563,8 +563,8 @@ function BRACKET_BUILD(kit){
     const pHi = plate(yHi); root.add(plate(yLo), pHi);
     const yC = (r, y0, y1, k) => new T.CylinderGeometry(r, r, y1 - y0, k || 16).rotateY(Math.PI/6).translate(n[0], (y0 + y1)/2, PZ);
     /* 볼트 + 머리 (위에서 빠짐), 너트 (아래로 빠짐) */
-    const yNb = yLo - TP/2 - 0.008, yEnd = yNb - 0.0065;   /* 너트 아래면, 볼트 끝 = 너트 밖으로 4 피치(1.5 mm × 4 ≈ 6 mm) */
-    const bolt = new T.Group(); bolt.add(part(boltGeo(T, 0.005, yEnd, yHi + TP/2, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yNb - 0.0005).translate(n[0], 0, PZ), M.dark, {edges:0})); root.add(bolt);
+    const yNb = yLo - TP/2 - 0.008, yEnd = yNb - 0.0065;   /* 너트 아래면, 볼트 끝 = 너트 밖으로 4 피치(1.5 mm × 4 ≈ 6 mm). 나사부는 끝에서 26 mm(2d + 6) */
+    const bolt = new T.Group(); bolt.add(part(boltGeo(T, 0.005, yEnd, yHi + TP/2, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yEnd + 0.026).translate(n[0], 0, PZ), M.dark, {edges:0})); root.add(bolt);
     const nut = part(hexNut(T, 0.0095, 0.008, 0.0051, yNb + 0.004).translate(n[0], 0, PZ), M.dark, {edges:30}); root.add(nut);
     [[yLo + TP/2, PY - WB], [PY + WB, yHi - TP/2]].forEach(([a, b]) => arm.add(part(yC(0.0078, a, b, 20), M.steel, {edges:0})));
     const P = new T.Vector3(n[0], PY, PZ), rod = ROD_END(kit, 1); arm.add(rod); placeRod(T, rod, P, new T.Vector3(0, 1, 0), fL.clone().sub(P));
@@ -572,11 +572,11 @@ function BRACKET_BUILD(kit){
     return { P, dh, yHi, bolt, nut, pHi, n }; });
   /* 위 A암 (고스트, 위치만) */
   ARM_PTS().slice(2, 4).forEach(([a, b]) => gT(new T.Vector3(...a), new T.Vector3(...b), 0.0095, 0.3));
-  /* 분해 → 조립 (한 주기 u 0 → 1): 머묾 → 너트 아래로 → 볼트 위로 → A암 바깥으로 → 머묾 → 거꾸로 */
+  /* 분해 → 조립 (한 주기 u 0 → 1): 머묾 → 너트 아래 · 볼트 위로 동시에 → A암 바깥으로 → 머묾 → 거꾸로 */
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
   const seg = (u, a, b) => ease((u - a)/(b - a));
   function pose(u){ const o = u < 0.5 ? u : 1 - u;   /* 앞 반은 분해, 뒤 반은 같은 길을 거꾸로 */
-    const eN = seg(o, 0.08, 0.18), eB = seg(o, 0.18, 0.28), eA = seg(o, 0.28, 0.40);
+    const eN = seg(o, 0.08, 0.22), eB = eN, eA = seg(o, 0.24, 0.38);   /* 너트(아래) · 볼트(위) 동시에, 그다음 A암 */
     parts.forEach(q => { q.nut.position.y = -0.045*eN; q.bolt.position.y = 0.06*eB; });
     arm.position.set(0, 0, 0.10*eA); }
   pose(0);
@@ -623,10 +623,12 @@ function SHEAR_BUILD(kit){
       mFn = u => { const x = (u - xa)/L; return x <= 0 || x >= 1 ? 0 : ratioM*Math.abs(6*x - 1 - 6*x*x); }; }
     /* 볼트: 세로 원통 80칸, 하중 방향(+sx)으로 휨, 꼭짓점 색 = 굽힘 응력 */
     const PIT = 0.0075;   /* M10 피치 1.5 mm × 그림 배율 */
-    const bg = boltGeo(T, RBo, u0, u1, false, 0.048, 0.035, PIT, nb + 0.035 + 0.004, u1 - 0.003), base = bg.attributes.position.array.slice();   /* 머리 = 아래 판 밑면, 나사산은 너트 밖 4 피치 */
+    const bg = boltGeo(T, RBo, u0, u1, false, 0.048, 0.035, PIT, u1 - 0.13, u1 - 0.003), base = bg.attributes.position.array.slice();   /* 머리 = 아래 판 밑면, 나사부 = 끝에서 26 mm × 5, 너트 밖 4 피치 */
     bg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(base.length), 3));
     const bolt = part(bg, kit.toon(0xffffff, {vertexColors:true}), {edges:0}); bolt.position.copy(W(BX, 0, 0.07)); G.add(bolt);
-    const nut = part(hexNut(T, 0.048, 0.035, 0.026, 0), M.dark, {edges:30}); nut.userData.u = nb + 0.0175; nut.position.copy(W(BX, nut.userData.u, 0.07)); G.add(nut);   /* 너트 = 맨 위에 맞닿음, 볼트와 같은 축 */
+    const nut = new T.Group(), AF = 0.048*Math.cos(Math.PI/6);   /* 너트 단면: 볼트 축을 지나는 면으로 자른 두 조각 (맞변 거리 / 2 → 구멍) */
+    [-1, 1].forEach(sd => { const w = AF - RBo, b = part(new T.BoxGeometry(w, 0.035, 0.02), M.dark, {edges:30}); b.position.set(sd*(RBo + w/2), 0, 0); nut.add(b); });
+    nut.userData.u = nb + 0.0175; nut.position.copy(W(BX, nut.userData.u, 0.07)); G.add(nut);   /* 너트 = 맨 위에 맞닿음, 볼트와 같은 축 */
     const sp = spacers.map(([y0, y1]) => yCyl(0.039, y0, y1, 20, M.steel, 0));
     /* 로드엔드 (그림 1과 같은 모양, 5배): 볼트 축 = 세로, 몸통 = 화면 오른쪽 */
     const rod = ROD_END(kit, K); G.add(rod);
