@@ -888,7 +888,7 @@ function IA_GRAPH_BUILD(kit){
   const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
   const axX = new T.Object3D(); axX.position.copy(W(1.0, 0)); root.add(axX);
   const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
-  function pose(u){ const p = u < 0.08 ? 0 : u < 0.7 ? (u - 0.08)/0.62*1.0 : u < 0.92 ? 1.0 : 0; cR(Math.min(p, 1)*1.0); cA(Math.min(p, 1)*1.0); }
+  function pose(u){ const p = u < 0.35 ? 0 : u < 0.7 ? (u - 0.35)/0.35 : u < 0.85 ? 1 : 0; cR(p); cA(p); }   /* 그림 1과 같은 구간: 벽이 닿는 0.35 → 찌그러짐 끝 0.7, 0.85 까지 머묾 */
   pose(0.8);
   return { root, pose,
     legends:[
