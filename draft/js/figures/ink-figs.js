@@ -819,7 +819,7 @@ function SIS_BUILD(kit){
 }
 
 /* ============================================================
-   프레임 시스템 · 충격 흡수 장치 · 안티 인트루전 플레이트 카드 그림 2장 (2026-12-01 시안)
+   프레임 시스템 · 충격 흡수 장치 · 안티 인트루전 플레이트 카드 그림 2장 (2026-12-01 확정)
    - 그림 1: 앞 벌크헤드(사각 틀) 앞에 안티 인트루전 플레이트, 그 앞에 충격 흡수 장치(블록). 벽이 와서 부딪히면 블록이 앞에서부터
              접히며 짧아지고(주름 = 조금 불룩), 플레이트 · 벌크헤드는 그대로. 블록 크기는 규정 예시 최소(폭 0.2 · 높이 0.1 · 깊이 0.2 m)보다 크게
    - 그림 2: 힘 – 찌그러진 거리. 같은 에너지(넓이)를 장치 없음(짧은 거리 · 큰 힘)과 장치 있음(긴 거리 · 거의 일정한 작은 힘)으로 비교
@@ -900,6 +900,79 @@ function IA_GRAPH_BUILD(kit){
     ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 방화벽 카드 그림 2장 (2026-12-01 시안)
+   - 그림 1: 메인 롤후프 바로 뒤, 드라이버와 배터리(고전압) 사이를 감싸는 방화벽: 등 뒤(세로 판) · 어깨 높이(위 판) · 옆(양 옆 판).
+             두 층: 배터리 쪽 = 알루미늄(회색), 드라이버 쪽 = 불연 절연층(황토색). 두께는 보이도록 과장
+   - 그림 2: 두 층 판 확대. 관통하는 고전압 선은 그로밋으로 밀봉, 배터리 쪽 불꽃(일렁임), 누설 전류가 알루미늄판 → 접지선 → 프레임 관으로 흐름(점)
+   ============================================================ */
+const FW = { x:0.63, y0:0.07, y1:0.42, z:0.27, xb:0.50, tAl:0.004, tIn:0.008 };   /* 등 뒤 판 x, 높이 범위, 반폭, 어깨 · 옆 판이 뒤로 가는 끝 x, 두께(과장) */
+function FW_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T);
+  F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.28; root.add(g); });
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  root.add(DRIVER(kit));
+  /* 배터리 (고전압): 방화벽 뒤 */
+  const bat = part(new T.BoxGeometry(0.40, 0.28, 0.40).translate(0.29, 0.22, 0), kit.toon(0x6b7380), {edges:30}); root.add(bat);
+  root.add(part(new T.BoxGeometry(0.004, 0.06, 0.12).translate(0.492, 0.30, 0), kit.toon(0xe8590c), {edges:0}));   /* 고전압 표지 */
+  /* 방화벽 판: 알루미늄(배터리 쪽) + 절연층(드라이버 쪽) 두 장 */
+  const al = kit.toon(0x9aa3b0), ins = kit.toon(0xd8c08a), F2 = FW;
+  const slab = (w, h, d, x, y, z, m) => { const q = part(new T.BoxGeometry(w, h, d).translate(x, y, z), m, {edges:30}); root.add(q); return q; };
+  const H = F2.y1 - F2.y0, YC = (F2.y0 + F2.y1)/2, L = F2.x - F2.xb;
+  /* 등 뒤: x = FW.x 세로 판. 알루미늄이 뒤(배터리 쪽, x 작은 쪽) */
+  const back = slab(F2.tAl, H, 2*F2.z, F2.x - F2.tAl/2, YC, 0, al); slab(F2.tIn, H, 2*F2.z, F2.x + F2.tIn/2, YC, 0, ins);
+  /* 어깨 높이: y = FW.y1 위 판, 뒤로 FW.xb 까지. 알루미늄이 아래(배터리 쪽) */
+  const top = slab(L, F2.tAl, 2*F2.z, F2.xb + L/2, F2.y1 - F2.tAl/2, 0, al); slab(L, F2.tIn, 2*F2.z, F2.xb + L/2, F2.y1 + F2.tIn/2, 0, ins);
+  /* 옆: z = ±FW.z 세로 판. 알루미늄이 안쪽(배터리 쪽) */
+  const sides = [1, -1].map(sg => { const a = slab(L, H, F2.tAl, F2.xb + L/2, YC, sg*(F2.z - F2.tAl/2), al); slab(L, H, F2.tIn, F2.xb + L/2, YC, sg*(F2.z + F2.tIn/2), ins); return a; });
+  return { root,
+    callouts:[
+      { name:'등 뒤 방화벽', at:v => v.set(F2.x + F2.tIn, YC - 0.04, -0.12), side:'B' },
+      { name:'어깨 높이 방화벽', at:v => v.set(F2.xb + L*0.4, F2.y1 + F2.tIn, 0.12), side:'T' },
+      { name:'옆 방화벽', at:v => v.set(F2.xb + L*0.5, YC, F2.z + F2.tIn), side:'B' },
+      { name:'배터리 (고전압, 방화벽 뒤)', at:v => v.set(0.20, 0.36, 0.1), side:'T' },
+    ] };
+}
+
+/* 그림 2: 두 층 판 확대 (판 = y–z 면, 배터리 쪽 = +x, 드라이버 쪽 = −x) */
+function FW_LAYER_BUILD(kit){
+  const { T, scene, M, part, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const S = 0.9, al = kit.toon(0x9aa3b0), ins = kit.toon(0xd8c08a);
+  const alP = part(new T.BoxGeometry(0.02, S, S).translate(0.01, 0, 0), al, {edges:30}); root.add(alP);   /* 알루미늄 (배터리 쪽) */
+  const inP = part(new T.BoxGeometry(0.03, S, S).translate(-0.10, 0, 0), ins, {edges:30}); root.add(inP);   /* 절연층 (드라이버 쪽), 사이 틈은 보이도록 */
+  /* 관통하는 고전압 선 + 그로밋 (두 판 모두) */
+  const cy = 0.22, cz = -0.12, hv = kit.toon(0xe8590c);
+  root.add(part(cylBetween(new T.Vector3(-0.45, cy, cz), new T.Vector3(0.55, cy, cz), 0.018, 16), hv, {edges:0}));
+  [0.021, -0.07, -0.13].forEach(x => root.add(part(new T.TorusGeometry(0.03, 0.011, 10, 24).rotateY(Math.PI/2).translate(x, cy, cz), M.dark, {edges:0})));
+  /* 프레임 관 (아래) + 접지선: 알루미늄판 아래쪽 탭 → 관 */
+  const tube = new T.Vector3(0.22, -0.56, 0.25), tab = new T.Vector3(0.025, -0.36, 0.25);
+  root.add(part(cylBetween(new T.Vector3(0.22, -0.56, -0.5), new T.Vector3(0.22, -0.56, 0.55), 0.025, 16), M.steel, {edges:0}));
+  root.add(part(new T.BoxGeometry(0.008, 0.05, 0.05).translate(tab.x, tab.y, tab.z), kit.toon(0xc9a43a), {edges:30}));
+  const strapPts = [tab, new T.Vector3(0.12, -0.42, 0.25), new T.Vector3(0.2, -0.53, 0.25)];
+  root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3(strapPts), 30, 0.008, 8), kit.toon(0xc9a43a), {edges:0}));
+  /* 누설 전류 경로: 선이 판을 지나는 곳 가까이 → 알루미늄판 표면 → 탭 → 접지선 → 관 */
+  const path = new T.CatmullRomCurve3([new T.Vector3(0.025, cy - 0.05, cz), new T.Vector3(0.025, 0.0, 0.05), new T.Vector3(0.025, -0.25, 0.2), tab, ...strapPts.slice(1), new T.Vector3(0.22, -0.53, 0.0)], false, 'catmullrom', 0.3);
+  const dotM = new T.MeshBasicMaterial({color:0x1d5fb8}), dots = []; for(let k = 0; k < 7; k++){ const d = new T.Mesh(new T.SphereGeometry(0.014, 10, 8), dotM); root.add(d); dots.push(d); }
+  /* 불꽃 (배터리 쪽): 원뿔 몇 개가 일렁임 */
+  const flame = new T.Group(); root.add(flame); const fm = [kit.toon(0xf6b04a), kit.toon(0xf28c28)];
+  const cones = [[0.16, -0.30, -0.25, 0.07, 0.34], [0.22, -0.32, -0.10, 0.055, 0.26], [0.13, -0.33, 0.02, 0.05, 0.22]].map(([x, y, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, y, z); flame.add(c); return c; });
+  function pose(u){ const t = u*2*Math.PI;
+    cones.forEach((c, i) => { c.scale.set(1, 1 + 0.18*Math.sin(3*t + i*1.7) + 0.08*Math.sin(7*t + i), 1); c.rotation.z = 0.08*Math.sin(5*t + i*2.1); });
+    dots.forEach((d, k) => d.position.copy(path.getPointAt(((u*3 + k/dots.length) % 1)))); }
+  pose(0);
+  return { root, pose,
+    callouts:[
+      { name:'배터리 쪽: 알루미늄판 (차체에 접지)', at:v => v.set(0.02, 0.36, 0.3), side:'T' },
+      { name:'드라이버 쪽: 불연 절연층', at:v => v.set(-0.10, 0.44, 0.30), side:'T' },   /* 알루미늄판 뒤, 위로 보이는 가장자리 */
+      { name:'관통부: 그로밋으로 밀봉', at:v => v.set(0.03, cy + 0.03, cz), side:'T' },
+    ],
+    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.2, -0.36, -0.3], dx:0, dy:18 }, { obj:dots[0].parent, text:'누설 전류 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.22, -0.56, -0.3], dx:20, dy:22 } ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -925,13 +998,17 @@ const INK_FIGS = {
   sis: () => [
     { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버. 옆에서 부딪히면 위 부재가 두 롤후프 노드 사이에서 보처럼 휨 (끌면 회전)' },
   ],
+  ia: () => [
+    { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
+    { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
+  ],
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
-  ia: () => [
-    { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
-    { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
+  firewall: () => [
+    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.50, 0.30, 0), th:2.35, ph:0.95, r:2.4 }, margin:10, px:0.75, controls:false, aria:'메인 롤후프 뒤, 드라이버와 배터리 사이의 등 뒤 · 어깨 높이 · 옆 방화벽 (끌면 회전)' },
+    { build:FW_LAYER_BUILD, view:{ target:new THREE.Vector3(0.0, -0.05, 0), th:0.55, ph:1.15, r:2.4 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, fixed:true, aria:'방화벽 두 층: 배터리 쪽 알루미늄판(접지) · 드라이버 쪽 절연층, 관통부 그로밋, 불과 누설 전류의 길' },
   ],
 };
