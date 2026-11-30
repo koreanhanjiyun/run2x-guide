@@ -494,7 +494,7 @@ function PANEL_BUILD(kit){
 }
 
 /* ============================================================
-   프레임 시스템 · 브래킷 카드 그림 2장 (2026-12-01 시안)
+   프레임 시스템 · 브래킷 카드 그림 2장 (2026-12-01 확정)
    - 그림 1: 왼쪽 아래 A암 안쪽 고정점 둘(노드 Fb · Ab). 너트 → 볼트 → A암 순서로 분해했다가 거꾸로 조립 (반복 애니메이션). 수평 브래킷 두 장을 세로 관 모양대로 깎아(노칭) 감싸 용접(아래 판은 가로 관 위),
              A암 로드엔드를 스페이서와 함께 그 사이에 끼우고 세로 볼트가 두 장을 모두 지남(이중 전단). 같은 쪽 다른 A암 다리 · 주변 관은 고스트
    - 그림 2: 그림 1 체결부를 앞에서 본 모습. 같은 하중에서 한 장(단일 전단) vs 두 장(이중 전단). 볼트 처짐 · 굽힘 색 = 보 이론
@@ -658,6 +658,111 @@ function SHEAR_BUILD(kit){
     legends:[ { obj:cA.G.children[cA.G.children.length - 1], text:'하중', color:'#3a4550', anchor:[-0.12, 0.06, 0], dx:0, dy:-6 }, { obj:cB.G.children[cB.G.children.length - 1], text:'같은 하중', color:'#3a4550', anchor:[-0.12, 0.06, 0], dx:0, dy:-6 } ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 메인 롤후프 · 프론트 롤후프 카드 그림 2장 (2026-12-01 시안)
+   - 그림 1: 스페이스 프레임(고스트) 위 메인 · 프론트 롤후프(주인공), 브레이스(메인 = 뒤로 Mt → Rt, 프론트 = 앞으로 Ft → Ut → Bt 벌크헤드까지), 앞 벌크헤드(닫힌 사각 틀), 드라이버(고스트)
+   - 그림 2: 옆에서 본 두 경우. 뒤집혔을 때의 땅이 내려와 맨 먼저 닿는 곳에 멈춤.
+             왼쪽 = 두 롤후프 꼭대기를 잇는 선 아래에 헬멧 → 땅이 두 꼭대기에 닿고 헬멧과 땅 사이에 틈.
+             오른쪽 = 메인 롤후프만 낮춘 경우 → 땅이 헬멧에 먼저 닿음. (움직임 = 원리 → 애니메이션)
+   드라이버 치수(대략, m): 헬멧 가운데 (0.80, 0.86) 반지름 0.13 → 꼭대기 0.99. 선 높이(x 0.80) = 1.047 → 틈 약 57 mm
+   ============================================================ */
+const HELM = { x:0.80, y:0.86, r:0.13 };
+/* 드라이버 (옆 · 3D 공용): 헬멧 · 몸통 · 팔 · 다리, 왼쪽 팔다리만(가운데 z 0 부근). ghost = true 면 고스트 */
+function DRIVER(kit, ghostAll){ const { T, M, part, ghost, cylBetween } = kit; const g = new T.Group();
+  const P = (x, y, z) => new T.Vector3(x, y, z || 0);
+  const add = (geo, mat) => { if(ghostAll){ const q = ghost(geo, 20); q.children[1].material = kit.ghostLine.clone(); q.children[1].material.opacity = 0.35; g.add(q); return q; } const m = part(geo, mat, {edges:0}); g.add(m); return m; };
+  const body = kit.toon(0xe9edf3);
+  const limb = (a, b, r) => add(cylBetween(a, b, r, 14), body);
+  const hip = P(0.95, 0.17), sh = P(0.79, 0.60), neck = P(0.79, 0.70);
+  limb(hip, sh, 0.11); limb(sh, neck, 0.05);
+  [0.17, -0.17].forEach(z => { const s = P(0.79, 0.58, z), el = P(1.02, 0.47, z*1.1), hd = P(1.25, 0.56, z*0.9);   /* 팔: 핸들을 잡음 */
+    limb(s, el, 0.04); limb(el, hd, 0.035);
+    const hp = P(0.95, 0.17, z*0.6), kn = P(1.45, 0.34, z*0.6), an = P(1.95, 0.24, z*0.5);   /* 다리: 페달까지 */
+    limb(hp, kn, 0.065); limb(kn, an, 0.05); });
+  const helmet = add(new T.SphereGeometry(HELM.r, 32, 24).translate(HELM.x, HELM.y, 0), kit.toon(0xf4f6fa));
+  if(!ghostAll){ const vz = part(new T.SphereGeometry(HELM.r*1.005, 32, 12, -0.55, 1.1, 1.25, 0.45).translate(HELM.x, HELM.y, 0), M.dark, {edges:0}); vz.rotation.y = 0; g.add(vz); }
+  /* 핸들 (작은 고리) */
+  add(new T.TorusGeometry(0.13, 0.012, 8, 32).rotateY(Math.PI/2).rotateZ(-0.35).translate(1.27, 0.53, 0), kit.toon(0x8a93a3));
+  g.userData.helmet = helmet; return g; }
+
+function HOOPS_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), N = FRAME_NODES;
+  const isK = (v, k) => [1, -1].some(sg => Math.abs(v.x - N[k][0]) < 1e-6 && Math.abs(v.y - N[k][1]) < 1e-6 && Math.abs(v.z - sg*N[k][2]) < 1e-6);
+  const tubeIs = (a, b, k1, k2) => (isK(a, k1) && isK(b, k2)) || (isK(a, k2) && isK(b, k1));
+  const brace = (a, b) => tubeIs(a, b, 'Mt', 'Rt') || tubeIs(a, b, 'Ft', 'Ut') || tubeIs(a, b, 'Ut', 'Bt');
+  const bulk = (a, b) => ['Bb', 'Bt'].every(k => isK(a, k) || isK(b, k)) || (isK(a, 'Bb') && isK(b, 'Bb')) || (isK(a, 'Bt') && isK(b, 'Bt'));
+  F.tubes.forEach(([a, b, r]) => { if(brace(a, b)) root.add(part(cylBetween(a, b, r*1.15, 16), M.hero2, {edges:0}));
+    else if(bulk(a, b)) root.add(part(cylBetween(a, b, r*1.1, 16), M.steel, {edges:0}));
+    else { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.3; root.add(g); } });
+  const mh = part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.hero, {edges:0}), fh = part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.hero, {edges:0});
+  root.add(mh, fh);
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  root.add(DRIVER(kit, true));
+  const L = k => new T.Vector3(...N[k]);
+  return { root,
+    callouts:[
+      { name:'메인 롤후프', at:v => v.set(0.67, 1.11, 0.06), side:'T' },
+      { name:'메인 롤후프 브레이스 (뒤로)', at:v => v.copy(L('Mt')).lerp(L('Rt'), 0.5), side:'T' },
+      { name:'프론트 롤후프', at:v => v.set(1.42, 0.62, 0.05), side:'T' },
+      { name:'프론트 롤후프 브레이스 (앞으로, 벌크헤드까지)', at:v => v.copy(L('Ut')).lerp(L('Bt'), 0.5), side:'B' },
+      { name:'앞 벌크헤드', at:v => v.copy(L('Bb')).lerp(L('Bt'), 0.4), side:'B' },
+    ] };
+}
+
+/* 그림 2: 옆에서 본 두 경우. 앞 = 화면 왼쪽. 오른쪽 경우는 x 를 DX 만큼 옮김 */
+function TIP_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), DX = -2.35;
+  const tops = (mainH) => [new T.Vector2(0.67, mainH), new T.Vector2(1.42, 0.625)];
+  function makeCase(ox, mainH){ const G = new T.Group(); G.position.x = ox; root.add(G);
+    /* 프레임 (얇은 관, 위치만) · 바퀴 */
+    F.tubes.forEach(([a, b]) => { if(a.z < 0 || b.z < 0) return; const g = ghost(cylBetween(a, b, 0.008, 8), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.35; G.add(g); });
+    [[1.61, 0.24], [0.0, 0.22]].forEach(([x, w]) => { const c = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); c.children[1].material = kit.ghostLine.clone(); c.children[1].material.opacity = 0.25; c.position.set(x, 0.262, 0.6); G.add(c); });
+    /* 롤후프 (옆모습 = 굽힌 관 한 줄): 메인은 높이 mainH 까지 */
+    const mh = new T.CatmullRomCurve3([new T.Vector3(0.67, 0.07, 0.3), new T.Vector3(0.67, 0.36, 0.33), new T.Vector3(0.67, mainH - 0.11, 0.15), new T.Vector3(0.67, mainH, 0.0)]);
+    G.add(part(new T.TubeGeometry(mh, 60, 0.016, 12), M.hero, {edges:0}));
+    G.add(part(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(1.42, 0.14, 0.2), new T.Vector3(1.42, 0.36, 0.21), new T.Vector3(1.42, 0.58, 0.19), new T.Vector3(1.42, 0.625, 0.0)]), 60, 0.016, 12), M.hero, {edges:0}));
+    G.add(part(cylBetween(new T.Vector3(0.67, mainH - 0.12, 0.15), new T.Vector3(0.13, 0.36, 0.23), 0.012, 10), M.hero2, {edges:0}));
+    const drv = DRIVER(kit, false); G.add(drv);
+    /* 뒤집혔을 때의 땅: 맨 먼저 닿는 두 점을 잇는 선 위에 멈춤 */
+    const [A, B] = tops(mainH), hc = new T.Vector2(HELM.x, HELM.y);
+    let p0 = A, dir = B.clone().sub(A).normalize();
+    const nrm = new T.Vector2(-dir.y, dir.x);   /* 위쪽 법선 */
+    const dHelm = hc.clone().sub(A).dot(nrm) + HELM.r;   /* 헬멧 꼭대기가 선 위로 나온 정도 (+면 헬멧이 먼저 닿음) */
+    let restA = A, restDir = dir, hit = false;
+    if(dHelm > 0){ hit = true;   /* 프론트 꼭대기에서 헬멧 원에 그은 위쪽 접선 */
+      const d = hc.clone().sub(B), Ld = d.length(), ang = Math.atan2(d.y, d.x) - Math.asin(HELM.r/Ld);
+      restA = B; restDir = new T.Vector2(Math.cos(ang), Math.sin(ang)); if(restDir.x > 0) restDir.negate(); }
+    const rn = new T.Vector2(-restDir.y, restDir.x); if(rn.y < 0) rn.negate();
+    const gr = new T.Group(); G.add(gr);
+    const len = 1.05, bar = part(new T.BoxGeometry(len, 0.035, 0.1).translate(0, 0.0175, 0), M.dark, {edges:30}); gr.add(bar);
+    for(let k = 0; k < 8; k++){ const x = -len/2 + 0.08 + k*0.12; gr.add(part(cylBetween(new T.Vector3(x, 0.035, 0), new T.Vector3(x + 0.07, 0.11, 0), 0.006, 6), M.dark, {edges:0})); }
+    const mid = hit ? B.clone().add(hc).multiplyScalar(0.5) : A.clone().add(B).multiplyScalar(0.5);   /* 땅 조각 = 닿는 두 점 사이 가운데 */
+    const base = restA.clone().add(restDir.clone().multiplyScalar(mid.clone().sub(restA).dot(restDir)));
+    gr.rotation.z = Math.atan2(restDir.y, restDir.x) + (restDir.x < 0 ? Math.PI : 0);
+    /* 두 꼭대기를 잇는 선 (점선) */
+    const ln = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(A.x - 0.35*dir.x, A.y - 0.35*dir.y, 0.4), new T.Vector3(B.x + 0.45*dir.x, B.y + 0.45*dir.y, 0.4)]), new T.LineDashedMaterial({color:0x5b6270, dashSize:0.04, gapSize:0.03}));
+    ln.computeLineDistances(); G.add(ln);
+    const helmMat = drv.userData.helmet.children[0].material, white = helmMat.color.clone(), red = new T.Color(0xe5482f);
+    function pose(k){ const off = 0.9*(1 - k); gr.position.set(base.x + rn.x*off, base.y + rn.y*off, 0.2);
+      if(hit) helmMat.color.copy(white).lerp(red, Math.max(0, (k - 0.9)/0.1)); }
+    return { G, pose, gr, hit, A, B }; }
+  const cA = makeCase(0, 1.135), cB = makeCase(DX, 0.95);
+  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  function pose(u){ const e = u < 0.15 ? 0 : u < 0.55 ? ease((u - 0.15)/0.4) : u < 0.85 ? 1 : 1 - ease((u - 0.85)/0.15); cA.pose(e); cB.pose(e); }
+  pose(1); pose(0);
+  const gapTop = new T.Vector3(HELM.x, HELM.y + HELM.r + 0.03, 0.3);
+  return { root, pose,
+    callouts:[
+      { name:'두 꼭대기를 잇는 선 아래에 헬멧 → 틈이 남음', at:v => v.set(HELM.x, HELM.y + HELM.r, 0.2), side:'B' },
+      { name:'메인 롤후프가 낮음 → 헬멧이 먼저 닿음', at:v => v.set(HELM.x + DX, HELM.y + HELM.r, 0.2), side:'B' },
+    ],
+    legends:[ { obj:cA.gr, text:'뒤집혔을 때의 땅', color:'#3a4550', anchor:[-0.38, 0.32, 0], dx:0, dy:-4 }, { obj:cB.gr, text:'뒤집혔을 때의 땅', color:'#3a4550', anchor:[-0.38, 0.32, 0], dx:0, dy:-4 } ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -672,11 +777,15 @@ const INK_FIGS = {
     { build:MONO_BUILD, view:{ target:new THREE.Vector3(1.0, 0.36, 0), th:1.05, ph:1.08, r:4.1 }, margin:10, px:0.75, controls:false, aria:'탄소 샌드위치 풀 모노코크, 옆면 절개로 외피 · 벌집 코어 · 내피, 강관 롤후프와 지지대 (끌면 회전)' },
     { build:PANEL_BUILD, view:{ target:new THREE.Vector3(-1.45, 0.45, 0), half:1.2, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'같은 옆 하중: 스페이스 프레임 대각 칸은 관을 따라, 모노코크 벌집 판은 판 전체로 받음' },
   ],
-};
-/* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
-const INK_PILOT = {
   bracket: () => [
     { build:BRACKET_BUILD, view:{ target:new THREE.Vector3(1.60, 0.16, 0.26), th:0.62, ph:0.85, r:0.62 }, anim:{ period:7 }, margin:10, px:0.75, controls:false, aria:'프레임 앞 아래 노드 옆, 관 모양대로 깎아 용접한 브래킷 두 장이 A암 로드엔드를 볼트로 잡음 (끌면 회전)' },
     { build:SHEAR_BUILD, view:{ target:new THREE.Vector3(-1.22, 0.17, 0), half:0.78, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'같은 하중에서 브래킷 한 장(단일 전단)과 두 장(이중 전단)의 볼트 굽힘' },
+  ],
+};
+/* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
+const INK_PILOT = {
+  hoops: () => [
+    { build:HOOPS_BUILD, view:{ target:new THREE.Vector3(1.0, 0.50, 0), th:0.78, ph:1.10, r:4.4 }, margin:10, px:0.75, controls:false, aria:'메인 · 프론트 롤후프와 브레이스, 앞 벌크헤드, 드라이버 (끌면 회전)' },
+    { build:TIP_BUILD, view:{ target:new THREE.Vector3(-0.15, 0.62, 0), half:1.55, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'뒤집혔을 때 땅이 두 롤후프 꼭대기에 닿는 경우와 헬멧에 먼저 닿는 경우' },
   ],
 };
