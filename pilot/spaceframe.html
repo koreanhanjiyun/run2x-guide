@@ -7,7 +7,7 @@
 <title>시범: 강관 스페이스 프레임</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="ink.css">
+<link rel="stylesheet" href="ink.css?v=1130b">
 </head>
 <body>
 <main>
@@ -22,11 +22,11 @@
 </main>
 <script src="../vendor/three/three.min.js"></script>
 <script src="../js/figures/view3d.js"></script>
-<script src="ink3d.js"></script>
-<script src="frame-figs.js"></script>
+<script src="ink3d.js?v=1130b"></script>
+<script src="frame-figs.js?v=1130b"></script>
 <script>
-  window.__f1 = INK3D.mount(document.getElementById('f1'), { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.0 }, margin:10, px:0.75, controls:false });
-  window.__f2 = INK3D.mount(document.getElementById('f2'), { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:0.98, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true });
+  window.__f1 = INK3D.mount(document.getElementById('f1'), { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false });
+  window.__f2 = INK3D.mount(document.getElementById('f2'), { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true });
 </script>
 </body>
 </html>
