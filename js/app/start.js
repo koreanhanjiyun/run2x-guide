@@ -18,7 +18,7 @@ function techRail(items){ return `<div class="f1t-rail"><button type="button" cl
 function techHTML(items, cls=''){ return `<div class="f1t-list${cls}">${items.map(t=>`<article class="f1t"><div class="f1t-h"><span class="f1t-y">${esc(t.y||'')}</span><b>${t.n}</b>${t.en?`<span class="muted">${esc(t.en)}</span>`:''}</div>
   <dl><dt>원리</dt><dd>${bgMark(t.how)}</dd><dt>무엇이 빨라졌나</dt><dd>${bgMark(t.gain)}</dd>${t.end?`<dt>어떻게 끝났나</dt><dd>${bgMark(t.end)}</dd>`:''}</dl></article>`).join('')}</div>`; }
 function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
-  const fig=ink ? `<div class="ink-slot" data-ink="${c.id}" data-k="0"></div><div class="ink-slot" data-ink="${c.id}" data-k="1"></div>` : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
+  const fig=ink ? Array.from({length:(typeof INK_N!=='undefined' && INK_N[c.id]) || 2},(_,k)=>`<div class="ink-slot" data-ink="${c.id}" data-k="${k}"></div>`).join('') : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
