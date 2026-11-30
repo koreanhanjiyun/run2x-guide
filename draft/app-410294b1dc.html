@@ -16345,14 +16345,9 @@ function BODY_BUILD(kit){
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   /* 카울 세 장: 같은 계열 색, 판마다 명도만 다름 */
   const cN = kit.toon(0x6f86c2, {side:T.DoubleSide}), cS = kit.toon(0x93a6d6, {side:T.DoubleSide}), cU = kit.toon(0x56679a, {side:T.DoubleSide});
-  const fast = M.hero2, dzus = () => new T.CylinderGeometry(0.022, 0.022, 0.01, 20);
-  const pin = (g, x, y, z, ax) => { const m = part(dzus(), fast, {edges:0}); if(ax === 'z') m.rotation.x = Math.PI/2; m.position.set(x, y, z); g.add(m); return m; };
   const nose = new T.Group(); nose.add(part(noseGeo(T), cN, {edges:0})); root.add(nose);
   const sideL = new T.Group(), sideR = new T.Group(); sideL.add(part(sideGeo(T, 1), cS, {edges:0})); sideR.add(part(sideGeo(T, -1), cS, {edges:0})); root.add(sideL, sideR);
   const under = new T.Group(); under.add(part(underGeo(T), cU, {edges:35})); root.add(under);
-  /* 퀵 패스너 (노즈 뒤 테두리 · 사이드 카울 네 귀) */
-  pin(nose, 1.47, 0.36, 0.262, 'z'); pin(nose, 1.47, 0.36, -0.262, 'z'); const pN = pin(nose, 1.47, 0.62, 0.12);
-  [[sideL, 1], [sideR, -1]].forEach(([g, sg]) => { pin(g, 0.78, 0.40, sg*0.36, 'z'); pin(g, 1.25, 0.40, sg*0.30, 'z'); pin(g, 0.78, 0.09, sg*0.36, 'z'); pin(g, 1.25, 0.09, sg*0.30, 'z'); });
   /* 떼었다 붙이기: 머묾 → 떨어짐 → 머묾 → 붙음 (한 주기 u 0 → 1) */
   const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
   function pose(u){ const e = u < 0.18 ? 0 : u < 0.45 ? ease((u - 0.18)/0.27) : u < 0.68 ? 1 : u < 0.95 ? 1 - ease((u - 0.68)/0.27) : 0;
@@ -16364,7 +16359,6 @@ function BODY_BUILD(kit){
       { name:'노즈 카울', at:at(nose, 2.30, 0.47, 0.10), side:'T' },
       { name:'사이드 카울', at:at(sideL, 1.05, 0.30, 0.36), side:'B' },
       { name:'언더 카울 (바닥 판)', at:at(under, 2.05, 0.045, 0.16), side:'B' },
-      { name:'퀵 패스너', at:v => v.copy(pN.position).add(nose.position), side:'T' },
     ] };
 }
 
