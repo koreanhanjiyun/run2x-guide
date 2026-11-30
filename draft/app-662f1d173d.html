@@ -17090,30 +17090,32 @@ function FW_BUILD(kit){
   root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.2; g.position.set(x, 0.262, z); root.add(g); });
   const drv = DRIVER(kit); drv.position.x = 0.10; root.add(drv);
+  const xb = y => y < 0.403 ? 0.832 - 1.088*(y - 0.25) : 0.59 - 0.575*(y - 0.534);   /* 등 뒤 판 배터리 쪽 면의 x: REF4 아래 판(법선 0.68, 0.74) · 위 판(0.87, 0.50), y 0.403 에서 꺾임 */
   /* 방화벽: 알루미늄층(REF4 셸) + 절연층(드라이버 쪽으로 옮긴 복사) */
   const geo = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(FW_V, 3)); g.setIndex(FW_F); g.computeVertexNormals(); return g; };
   root.add(part(geo(), kit.toon(0x9aa3b0, {side:T.DoubleSide}), {edges:25}));
   root.add(part(geo().translate(0.008, 0.006, 0), kit.toon(0xd8c08a, {side:T.DoubleSide}), {edges:0}));
-  /* 배터리 (REF4 acc) + 모터 컨트롤러 */
-  root.add(part(new T.BoxGeometry(0.40, 0.314, 0.51).translate(0.516, 0.247, 0), kit.toon(0x6b7380), {edges:30}));
+  /* 배터리 (REF4 acc 바깥 모양: 뒤 x 0.316 → 앞 0.66 높이 0.09 → 0.404, 앞쪽 아래 계단 x 0.66 → 0.716 높이 0.104 → 0.35, 폭 ±0.255 · 앞 계단 ±0.239)
+     앞 위 모서리가 계단으로 깎여 있어 기운 방화벽 아래로 들어감 */
+  const batM = kit.toon(0x6b7380);
+  root.add(part(new T.BoxGeometry(0.344, 0.314, 0.51).translate(0.488, 0.247, 0), batM, {edges:30}), part(new T.BoxGeometry(0.056, 0.246, 0.478).translate(0.688, 0.227, 0), batM, {edges:30}));
   root.add(part(new T.BoxGeometry(0.004, 0.06, 0.14).translate(0.314, 0.30, 0), kit.toon(0xe8590c), {edges:0}));   /* 고전압 표지 (뒤쪽 면) */
-  root.add(part(new T.BoxGeometry(0.284, 0.09, 0.398).translate(0.401, 0.457, 0), kit.toon(0x8a93a3), {edges:30}));
-  /* 방화벽을 지나는 저전압 배선 + 그로밋 (등 뒤 판, y 0.50) */
-  const xb = y => 0.53 + (0.64 - y)/0.55*0.47;   /* 등 뒤 판 가운데 선의 x (REF4 단면을 읽은 값) */
-  const gy = 0.50, gz = -0.10, gx = xb(gy);
-  root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0.50, 0.50, gz), new T.Vector3(gx, gy, gz), new T.Vector3(gx + 0.25, 0.56, gz - 0.02), new T.Vector3(1.2, 0.58, gz)]), 40, 0.007, 8), kit.toon(0x2b3038), {edges:0}));
-  root.add(part(new T.TorusGeometry(0.016, 0.006, 10, 24).rotateY(Math.PI/2).rotateZ(-0.86).translate(gx + 0.004, gy, gz), M.dark, {edges:0}));
+  root.add(part(new T.BoxGeometry(0.284, 0.09, 0.398).translate(0.401, 0.457, 0), kit.toon(0x8a93a3), {edges:30}));   /* 모터 컨트롤러 (REF4 mc) */
+  /* 저전압 배선: 모터 컨트롤러 → 오른쪽 어깨 날개를 그로밋으로 관통 → 오른쪽 위 측면 부재(Ms → Fs) 위를 따라 앞으로 (드라이버와 떨어짐) */
+  const gx = 0.625, gy = 0.47, gz = -0.30;
+  root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0.53, 0.47, -0.17), new T.Vector3(0.585, 0.47, -0.255), new T.Vector3(gx, gy, gz), new T.Vector3(0.66, 0.43, -0.345), new T.Vector3(0.74, 0.388, -0.325), new T.Vector3(1.05, 0.388, -0.272), new T.Vector3(1.36, 0.388, -0.22), new T.Vector3(1.42, 0.45, -0.18)]), 80, 0.006, 8), kit.toon(0x2b3038), {edges:0}));
+  root.add(part(new T.TorusGeometry(0.014, 0.005, 10, 24).translate(gx, gy, gz), M.dark, {edges:0}));   /* 그로밋 (날개 면, 축 = z) */
   /* 불 (배터리 앞 위, 방화벽 뒤): 원뿔이 일렁임 */
   const flame = new T.Group(); root.add(flame); const fm = [kit.toon(0xf6b04a), kit.toon(0xf28c28)];
-  /* 모터 컨트롤러(z ±0.2) 옆 배터리 위에서. 판이 배터리 쪽으로 기울어 있으므로 불꽃은 판에 닿지 않는 자리 · 크기 (판 가운데 선 x(y) = 0.53 + (0.64 − y)·0.8545 에서 끝 y 0.566 → 판 x 0.593 > 불꽃 축 0.575) */
-  const cones = [[0.575, 0.405, 0.222, 0.02, 0.11], [0.578, 0.405, 0.242, 0.022, 0.12], [0.575, 0.405, -0.232, 0.02, 0.1]].map(([x, y, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, y, z); flame.add(c); return c; });
+  /* 모터 컨트롤러 앞(x 0.585 > 0.543) 배터리 위, 어깨 날개(|z| 0.25 넘음)와 떨어진 가운데에서. 판이 배터리 쪽으로 기울어 있으므로 불꽃은 판에 닿지 않는 자리 · 크기 (판 가운데 선 x(y) = 0.53 + (0.64 − y)·0.8545 에서 끝 y 0.566 → 판 x 0.593 > 불꽃 축 0.575) */
+  const cones = [[0.585, 0.405, -0.08, 0.022, 0.11], [0.585, 0.405, 0.0, 0.026, 0.125], [0.585, 0.405, 0.09, 0.022, 0.1]].map(([x, y, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, y, z); flame.add(c); return c; });
   /* 고전압 선: 배터리 앞면 → 방화벽 뒷면을 따라 올라가 → 모터 컨트롤러 위. 판에 쓸린 곳의 피복이 벗겨져 구리선이 알루미늄층에 닿음(단락) */
-  const yC = 0.56, zC = -0.15, C = new T.Vector3(xb(yC) - 0.013, yC, zC);   /* 닿은 곳 (판 뒷면 바로 앞, 선 반지름만큼) */
+  const yC = 0.53, zC = -0.15, C = new T.Vector3(xb(yC) - 0.008, yC, zC);   /* 닿은 곳 (판 배터리 쪽 면, 선 반지름만큼) */
   const hvM = kit.toon(0xe8590c), cuM = kit.toon(0xc77b3a);
-  const seg1 = new T.CatmullRomCurve3([new T.Vector3(0.716, 0.34, -0.15), new T.Vector3(0.71, 0.43, -0.15), new T.Vector3(xb(0.50) - 0.014, 0.50, zC), C.clone().add(new T.Vector3(0.011, -0.013, 0))]);
-  const seg2 = new T.CatmullRomCurve3([C.clone().add(new T.Vector3(-0.011, 0.013, 0)), new T.Vector3(xb(0.62) - 0.016, 0.62, zC), new T.Vector3(0.50, 0.62, zC), new T.Vector3(0.44, 0.505, zC)]);
+  const seg1 = new T.CatmullRomCurve3([new T.Vector3(0.70, 0.352, zC), new T.Vector3(xb(0.41) - 0.028, 0.41, zC), new T.Vector3(xb(0.47) - 0.024, 0.47, zC), C.clone().add(new T.Vector3(0.007, -0.013, 0))]);   /* 배터리 앞 계단 위에서 시작, 판에서 2 cm 넘게 떨어져 올라감 */
+  const seg2 = new T.CatmullRomCurve3([C.clone().add(new T.Vector3(-0.007, 0.013, 0)), new T.Vector3(xb(0.58) - 0.026, 0.58, zC), new T.Vector3(0.50, 0.565, zC), new T.Vector3(0.46, 0.51, zC)]);   /* 모터 컨트롤러 위로 */
   root.add(part(new T.TubeGeometry(seg1, 40, 0.007, 10), hvM, {edges:0}), part(new T.TubeGeometry(seg2, 40, 0.007, 10), hvM, {edges:0}));
-  root.add(part(cylBetween(C.clone().add(new T.Vector3(0.012, -0.014, 0)), C.clone().add(new T.Vector3(-0.012, 0.014, 0)), 0.0045, 10), cuM, {edges:0}));   /* 벗겨진 구리선 */
+  root.add(part(cylBetween(C.clone().add(new T.Vector3(0.008, -0.014, 0)), C.clone().add(new T.Vector3(-0.008, 0.014, 0)), 0.0045, 10), cuM, {edges:0}));   /* 벗겨진 구리선 */
   /* 불꽃 튐 (닿은 곳, 깜빡임) */
   const spark = new T.Group(); spark.position.copy(C); root.add(spark); const spM = new T.MeshBasicMaterial({color:0xffd23a});
   for(let k = 0; k < 7; k++){ const a = k/7*Math.PI*2; spark.add(new T.Mesh(cylBetween(new T.Vector3(0, 0, 0), new T.Vector3(-0.02, 0.028*Math.cos(a), 0.028*Math.sin(a)), 0.0018, 4), spM)); }
@@ -17121,7 +17123,7 @@ function FW_BUILD(kit){
   const tab = new T.Vector3(0.655, 0.43, -0.30), tubeP = new T.Vector3(0.67, 0.36, -0.33);
   root.add(part(new T.BoxGeometry(0.03, 0.025, 0.006).translate(tab.x, tab.y, tab.z), kit.toon(0xc9a43a), {edges:30}));
   root.add(part(cylBetween(tab, tubeP, 0.004, 8), kit.toon(0xc9a43a), {edges:0}));
-  const path = new T.CatmullRomCurve3([C.clone().add(new T.Vector3(-0.004, 0, 0)), new T.Vector3(xb(0.58) - 0.012, 0.58, -0.22), new T.Vector3(0.615, 0.50, -0.28), tab, tubeP], false, 'catmullrom', 0.2);
+  const path = new T.CatmullRomCurve3([C.clone(), new T.Vector3(xb(0.51) - 0.004, 0.51, -0.22), new T.Vector3(xb(0.47) - 0.004, 0.47, -0.27), tab, tubeP], false, 'catmullrom', 0.2);   /* 판 배터리 쪽 면을 따라 */
   const dotM = new T.MeshBasicMaterial({color:0x1d5fb8}), dots = []; for(let k = 0; k < 6; k++){ const d = new T.Mesh(new T.SphereGeometry(0.011, 10, 8), dotM); root.add(d); dots.push(d); }
   function pose(u){ const t = u*2*Math.PI;
     cones.forEach((c, i) => c.scale.set(1, 1 + 0.18*Math.sin(3*t + i*1.7) + 0.08*Math.sin(7*t + i), 1));   /* 최대 1.26 배 */
@@ -17136,7 +17138,7 @@ function FW_BUILD(kit){
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
       { name:'피복이 벗겨진 고전압 선 (판에 닿아 단락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.62, 0.72, -0.2], dx:0, dy:0 }, { obj:dots[0].parent, text:'누설 전류 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-30, dy:26 } ] };
+    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.62, 0.72, -0.2], dx:0, dy:0 }, { obj:dots[0].parent, text:'닿은 판 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-30, dy:26 } ] };
 }
 
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
