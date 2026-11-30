@@ -131,8 +131,8 @@ function CELL_BUILD(kit){
 }
 
 /* ============================================================
-   프레임 시스템 · 카울 카드 그림 2장 (2026-11-30 시안)
-   - 그림 1: 프레임(숨은선) 위 노즈 · 사이드 · 언더 카울. 하중을 받지 않는 껍데기라 떼었다 붙임 → 애니메이션
+   프레임 시스템 · 카울 카드 그림 2장 (2026-11-30 확정)
+   - 그림 1: 프레임(강관) 위 노즈 · 사이드 · 언더 카울. 하중을 받지 않는 껍데기라 떼었다 붙임 → 애니메이션
    - 그림 2: 옆에서 본 공기 흐름. 위 = 카울 없음(관에 부딪혀 흩어짐), 아래 = 카울 있음(노즈에서 위 · 아래로 갈라져 매끄럽게)
    치수는 FRAME_GEO 프레임을 덮는 값 (노즈 끝 x 2.47, 노즈 반경 35 mm 이상)
    ============================================================ */
@@ -250,17 +250,156 @@ function FLOW_BUILD(kit){
     ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 모노코크 카드 그림 2장 (2026-11-30 시안)
+   - 그림 1: 탄소 샌드위치 통(앞 벌크헤드 x 2.18 → 메인 롤후프 뒤 x 0.55) + 강관 롤후프(볼트 고정) + 서스 체결 금속 인서트.
+             잘린 모서리마다 외피 · 허니콤 코어 · 내피 세 겹이 보이고, 앞쪽 띠는 외피를 벗겨 코어를 보임
+   - 그림 2: 같은 외피 두 장을 바로 붙인 판 vs 사이에 허니콤 코어를 끼운 판, 같은 가운데 하중 (움직임 = 원리 → 애니메이션)
+   ============================================================ */
+/* 통 단면: x, 반폭 w, 아래 yb, 위 yt (초타원 지수 5) */
+const MONO_SEC = [[0.55, 0.31, 0.06, 0.40], [0.67, 0.33, 0.06, 0.42], [1.05, 0.30, 0.07, 0.47], [1.42, 0.26, 0.09, 0.50], [1.80, 0.215, 0.12, 0.50], [2.18, 0.19, 0.14, 0.48]];
+const MONO_N = 5, MONO_X0 = 0.55, MONO_X1 = 2.18;
+function monoAt(x){ const S = MONO_SEC; if(x <= S[0][0]) return S[0]; for(let i = 1; i < S.length; i++){ if(x <= S[i][0]){ const a = S[i-1], b = S[i], t = (x - a[0])/(b[0] - a[0]); return a.map((v, k) => v + (b[k] - v)*t); } } return S[S.length - 1]; }
+/* 통 바깥 면 위 (x, y) 점의 옆 위치 z (왼쪽) */
+function monoZ(x, y){ const [, w, yb, yt] = monoAt(x), q = Math.min(1, Math.abs((y - (yb + yt)/2)/((yt - yb)/2))); return w*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
+/* 콕핏 구멍: x 0.60 → 1.38 에서 이 높이 위는 잘라 냄 */
+const monoCut = x => 0.38 + (0.45 - 0.38)*(x - 0.60)/0.78;
+/* 통 껍데기: 외피(0 → 2 mm 를 5 mm 로 과장) · 코어 · 내피. 두께는 보이도록 과장 (전체 30 mm) */
+function monoGeo(T){ const NX = 130, NA = 140, L0 = 0.005, L1 = 0.025, L2 = 0.03, XP = 1.98;   /* XP 보다 앞은 외피를 벗겨 코어를 보임 */
+  const xs = []; for(let i = 0; i <= NX; i++) xs.push(MONO_X0 + (MONO_X1 - MONO_X0)*i/NX);
+  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt] = monoAt(x), yc = (yb + yt)/2, a = j/NA*Math.PI*2, c = Math.cos(a), s = Math.sin(a), e = 2/MONO_N;
+    const w = w0 - off, h = (yt - yb)/2 - off; return [x, yc + h*Math.sign(s)*Math.pow(Math.abs(s), e), w*Math.sign(c)*Math.pow(Math.abs(c), e)]; };
+  const keep = (i, j) => { const x = (xs[i] + xs[i + 1])/2, y = (P(i, j, 0)[1] + P(i, (j + 1)%NA, 0)[1])/2; return !(x > 0.60 && x < 1.38 && y > monoCut(x)); };
+  const K = []; for(let i = 0; i < NX; i++){ K.push([]); for(let j = 0; j < NA; j++) K[i].push(keep(i, j)); }
+  const k0 = (i, j) => K[i][j] && xs[i + 1] <= XP + 1e-9;
+  const B = { carbon:{pos:[], uv:[]}, core:{pos:[], uv:[]} };
+  const quad = (o, a, b, c, d, uv) => { [a, b, c, a, c, d].forEach((p, n) => { o.pos.push(...p); const t = uv ? uv[[0, 1, 2, 0, 2, 3][n]] : [0, 0]; o.uv.push(...t); }); };
+  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ if(!K[i][j]) continue; const j1 = (j + 1)%NA;
+    quad(B.carbon, P(i, j1, L2), P(i + 1, j1, L2), P(i + 1, j, L2), P(i, j, L2));                       /* 내피 (안쪽을 봄) */
+    if(k0(i, j)) quad(B.carbon, P(i, j, 0), P(i + 1, j, 0), P(i + 1, j1, 0), P(i, j1, 0));                /* 외피 */
+    else quad(B.core, P(i, j, L0), P(i + 1, j, L0), P(i + 1, j1, L0), P(i, j1, L0), [[xs[i]*2.4, j/NA*3], [xs[i + 1]*2.4, j/NA*3], [xs[i + 1]*2.4, (j + 1)/NA*3], [xs[i]*2.4, (j + 1)/NA*3]]); }
+  /* 잘린 모서리: 세 겹 띠 (외피 · 코어 · 내피) */
+  const band = (pa, pb, o0, o1, tgt) => quad(tgt, pa(o0), pb(o0), pb(o1), pa(o1));
+  const edgeBands = (pa, pb, full) => { if(full !== false) band(pa, pb, 0, L0, B.carbon); band(pa, pb, L0, L1, B.core); band(pa, pb, L1, L2, B.carbon); };
+  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ if(!K[i][j]) continue; const j1 = (j + 1)%NA;
+    const outer0 = k0(i, j);
+    /* x 방향 이웃 (앞 · 뒤 끝 또는 콕핏 구멍 가장자리) */
+    [[i - 1, i, 0], [i + 1, i + 1, 1]].forEach(([n, e]) => { const full = n < 0 || n >= NX || !K[n][j];
+      const pa = o => P(e, j, o), pb = o => P(e, j1, o);
+      if(full) edgeBands(pa, pb, outer0); else if(outer0 && !k0(n, j)) band(pa, pb, 0, L0, B.carbon); });
+    /* 둘레 방향 이웃 */
+    [[(j - 1 + NA)%NA, j], [j1, j1]].forEach(([n, e]) => { if(!K[i][n]){ edgeBands(o => P(i, e, o), o => P(i + 1, e, o), outer0); } }); }
+  const mk = o => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(o.uv, 2)); g.computeVertexNormals(); return g; };
+  return { carbon:mk(B.carbon), core:mk(B.core) }; }
+/* 허니콤 무늬 (육각 칸 선) */
+function honeyTex(T){ const c = document.createElement('canvas'); c.width = 256; c.height = 148; const x = c.getContext('2d');
+  x.fillStyle = '#e2c97f'; x.fillRect(0, 0, 256, 148); x.strokeStyle = '#7d6228'; x.lineWidth = 5;
+  const r = 21.3, h = r*Math.sqrt(3)/2;
+  for(let cy = -1; cy < 5; cy++) for(let cx = -1; cx < 6; cx++){ const ox = cx*3*r/2*2 + (cy%2 ? 1.5*r : 0), oy = cy*h*2; x.beginPath();   /* 지그재그 대신 육각 */
+    for(let k = 0; k <= 6; k++){ const a = Math.PI/3*k; x.lineTo(ox + r*Math.cos(a), oy + r*Math.sin(a)); } x.stroke(); }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+
+function MONO_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), N = FRAME_NODES;
+  const carbon = kit.toon(0x4b525e, {side:T.DoubleSide}), core = kit.toon(0xffffff, {side:T.DoubleSide}); core.map = honeyTex(T); core.needsUpdate = true;
+  const G = monoGeo(T);
+  root.add(part(G.carbon, carbon, {edges:0}), part(G.core, core, {edges:0}));
+  /* 롤후프: 강관, 통 위로 나온 부분 + 볼트 판 */
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
+  /* 메인 롤후프 버팀: 꼭대기 근처 → 통 위 가장자리 (앞쪽으로) */
+  [1, -1].forEach(sg => { const a = F.P(0.67, 1.00, sg*0.16), yb = monoCut(1.12) - 0.01, b = F.P(1.12, yb, sg*monoZ(1.12, yb)); root.add(part(cylBetween(a, b, 0.0105, 12), M.steel, {edges:0})); });
+  const bolt = (x, y, sg) => { const z = monoZ(x, y), d = part(new T.CylinderGeometry(0.03, 0.03, 0.008, 20).rotateX(Math.PI/2), M.dark, {edges:30}); d.position.set(x, y, sg*(z + 0.004)); root.add(d); };
+  [1, -1].forEach(sg => { bolt(0.67, 0.36, sg); bolt(0.67, 0.20, sg); });
+  /* 바퀴 (고스트) */
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  /* 앞 A암 (고스트) + 통 겉면의 금속 인서트 (안쪽 끝 = 통 겉면) */
+  const ins = [];
+  [1, -1].forEach(sg => ARM_PTS().slice(0, 4).forEach(([a, b]) => { const z = monoZ(a[0], a[1]), A = new T.Vector3(a[0], a[1], sg*z), Bv = new T.Vector3(b[0], b[1], sg*b[2]);
+    const g = ghost(cylBetween(A, Bv, 0.009, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.45; root.add(g);
+    const d = part(new T.CylinderGeometry(0.032, 0.032, 0.012, 20).rotateX(Math.PI/2), M.alloy, {edges:30}); d.position.set(a[0], a[1], sg*(z + 0.005)); root.add(d); if(sg > 0) ins.push(d); }));
+  const yS = 0.27;
+  return { root,
+    callouts:[
+      { name:'모노코크 (탄소 샌드위치 껍데기)', at:v => v.set(1.0, yS, monoZ(1.0, yS)), side:'B' },
+      { name:'메인 롤후프 (강관, 볼트 고정)', at:v => v.set(0.67, 0.80, 0.25), side:'T' },
+      { name:'금속 인서트 (서스 체결 자리)', at:v => v.copy(ins[3].position), side:'B' },
+      { name:'외피 · 허니콤 코어 · 내피', at:v => v.set(2.12, 0.40, monoZ(2.12, 0.40) - 0.005), side:'T' },
+    ] };
+}
+
+/* 그림 2: 옆에서 본 두 판, 같은 가운데 하중. 왼쪽 = 외피 두 장을 바로 붙인 판, 오른쪽 = 같은 외피 사이에 허니콤 코어.
+   그린 치수(외피 0.03, 코어 0.15)로 계산: 굽힘 강성비 I_s / I_l = ((0.21³ − 0.15³)/12) / (0.06³/12) ≈ 27 → 처짐은 1/27,
+   외피 힘(응력) 비 ≈ (0.105/I_s) / (0.03/I_l) ≈ 0.13 (코어 강성은 무시) */
+function SAND_BUILD(kit){
+  const { T, scene, M, part } = kit;
+  const root = new T.Group(); scene.add(root);
+  const S = (u, v) => new T.Vector3(-u, v, 0);
+  const LEN = 1.3, tS = 0.03, tC = 0.15, u1 = 0, u2 = 1.75, D0 = 0.13;
+  const Il = Math.pow(2*tS, 3)/12, Is = (Math.pow(2*tS + tC, 3) - Math.pow(tC, 3))/12;
+  const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = a => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - a)));
+    const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };
+  const STEEL = M.steel.color.clone(), mix = v => STEEL.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
+  const shape = xi => { const t = xi <= 0.5 ? xi : 1 - xi; return 3*t - 4*t*t*t; };   /* 가운데 하중 단순 지지 처짐 (가운데 = 1) */
+  const mom = xi => (xi <= 0.5 ? xi : 1 - xi)*2;                                       /* 굽힘 모멘트 (가운데 = 1) */
+  /* 층 하나: 앞면만 보이는 얇은 판 (x 60칸 × 두께 4칸), 꼭짓점 색 = 외피 힘 */
+  const layers = [];
+  function layer(u0, y0, y1, mat, colorFn){ const nx = 60, ny = 4, g = new T.BoxGeometry(LEN, y1 - y0, 0.3, nx, ny, 1); g.translate(0, (y0 + y1)/2, 0);
+    const base = g.attributes.position.array.slice(); if(colorFn) g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(base.length), 3));
+    const m = part(g, mat, {edges:0}); m.position.copy(S(u0 + LEN/2, 0)); root.add(m); layers.push({g, base, colorFn}); return m; }
+  const lamM = kit.toon(0xffffff, {vertexColors:true}), skM = kit.toon(0xffffff, {vertexColors:true}), coreM = kit.toon(0xe9d59c);
+  const yc = 0.5;
+  /* 왼쪽: 외피 두 장 (가운데 y 0.5) */
+  const lamSig = (xi, y) => mom(xi)*Math.abs(y - yc)/Il, sigMax = (2*tS/2)/Il;
+  const swSig = (xi, y) => mom(xi)*Math.abs(y - yc)/Is;
+  const lam = [layer(u1, yc - tS, yc, lamM, lamSig), layer(u1, yc, yc + tS, lamM, lamSig)];
+  const sw = [layer(u2, yc - tC/2 - tS, yc - tC/2, skM, swSig), layer(u2, yc - tC/2, yc + tC/2, coreM, null), layer(u2, yc + tC/2, yc + tC/2 + tS, skM, swSig)];
+  /* 코어 벽 (옆에서 보면 세로 선) */
+  const wallN = 26, wallG = new T.BufferGeometry(), wallP = new Float32Array(wallN*6); wallG.setAttribute('position', new T.BufferAttribute(wallP, 3));
+  const walls = new T.LineSegments(wallG, new T.LineBasicMaterial({color:0xa88f4f})); root.add(walls);
+  /* 받침 (세모) · 하중 화살표 */
+  const sup = u => { const c = part(new T.ConeGeometry(0.05, 0.08, 3), M.dark, {edges:30}); c.position.copy(S(u, 0)); root.add(c); return c; };
+  const arrow = () => { const g = new T.Group(), mt = new T.MeshBasicMaterial({color:0x3a4550}); const sh = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.26, 12), mt); sh.position.y = 0.2; g.add(sh);
+    const c = new T.Mesh(new T.ConeGeometry(0.04, 0.09, 16), mt); c.rotation.z = Math.PI; c.position.y = 0.045; g.add(c); root.add(g); return g; };
+  const sups = [[u1, yc - tS], [u1 + LEN, yc - tS], [u2, yc - tC/2 - tS], [u2 + LEN, yc - tC/2 - tS]].map(([u, y]) => { const c = sup(u); c.position.y = y - 0.04; return c; });
+  const ar1 = arrow(), ar2 = arrow();
+  function pose(u){ const k = 0.5 - 0.5*Math.cos(2*Math.PI*u), dL = D0*k, dS = D0*k*Il/Is;
+    layers.forEach((L, n) => { const p = L.g.attributes.position.array, isLam = n < 2, d = isLam ? dL : dS;
+      for(let i = 0; i < p.length; i += 3){ const xi = (L.base[i] + LEN/2)/LEN; p[i + 1] = L.base[i + 1] - d*shape(xi); }
+      L.g.attributes.position.needsUpdate = true; L.g.computeVertexNormals();
+      if(L.colorFn){ const c = L.g.attributes.color.array; for(let i = 0; i < p.length; i += 3){ const xi = (L.base[i] + LEN/2)/LEN, col = mix(k*L.colorFn(xi, L.base[i + 1])/sigMax); c[i] = col.r; c[i + 1] = col.g; c[i + 2] = col.b; } L.g.attributes.color.needsUpdate = true; } });
+    for(let w = 0; w < wallN; w++){ const xi = (w + 0.5)/wallN, x = S(u2 + xi*LEN, 0).x, dy = -dS*shape(xi); wallP.set([x, yc - tC/2 + dy, 0.151, x, yc + tC/2 + dy, 0.151], w*6); }
+    wallG.attributes.position.needsUpdate = true;
+    const s = 0.5 + 0.5*k; ar1.position.copy(S(u1 + LEN/2, yc + tS - dL)); ar1.scale.setScalar(s); ar2.position.copy(S(u2 + LEN/2, yc + tC/2 + tS - dS)); ar2.scale.setScalar(s); }
+  pose(0);
+  const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
+  const overlay = `<div class="ink-cbar"><b>외피 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
+  return { root, pose, overlay,
+    callouts:[
+      { name:'외피 두 장을 바로 붙인 판', at:v => v.copy(S(u1 + LEN*0.82, yc - tS - 0.05)), side:'B' },
+      { name:'같은 외피 사이에 허니콤 코어', at:v => v.copy(S(u2 + LEN*0.3, yc - tC/2 - tS)), side:'B' },
+      { name:'허니콤 코어', at:v => v.copy(S(u2 + LEN*0.8, yc)), side:'T' },
+    ],
+    legends:[ { obj:ar1, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 }, { obj:ar2, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 },
+      { obj:lam[1], text:'위 면: 줄어듦', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'아래 면: 늘어남', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
     { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false, aria:'강관 스페이스 프레임 전체 (끌면 회전)' },
     { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'사각형 칸과 대각 부재를 넣은 칸에 같은 옆 하중' },
   ],
-};
-/* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
-const INK_PILOT = {
   bodywork: () => [
     { build:BODY_BUILD, view:{ target:new THREE.Vector3(1.20, 0.25, 0), th:0.70, ph:1.10, r:5.0 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'프레임 위 노즈 · 사이드 · 언더 카울, 떼었다 붙임 (끌면 회전)' },
     { build:FLOW_BUILD, view:{ target:new THREE.Vector3(1.33, 1.17, 0), half:1.32, mode:'side' }, anim:{ period:5 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 공기 흐름: 카울 없음과 카울 있음' },
+  ],
+};
+/* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
+const INK_PILOT = {
+  monocoque: () => [
+    { build:MONO_BUILD, view:{ target:new THREE.Vector3(1.30, 0.32, 0), th:0.70, ph:1.10, r:4.3 }, margin:10, px:0.75, controls:false, aria:'탄소 샌드위치 모노코크와 강관 롤후프, 서스 체결 인서트 (끌면 회전)' },
+    { build:SAND_BUILD, view:{ target:new THREE.Vector3(-1.53, 0.42, 0), half:1.12, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'외피 두 장을 붙인 판과 사이에 허니콤 코어를 끼운 판에 같은 하중' },
   ],
 };
