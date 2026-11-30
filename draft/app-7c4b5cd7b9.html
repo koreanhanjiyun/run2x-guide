@@ -16855,9 +16855,9 @@ function DRIVER(kit, o){ o = o || {}; const { T, M, part, cylBetween } = kit; co
     const hd = P(...hp), el = s0.clone().lerp(hd, 0.5).add(new T.Vector3(0.02, -0.09, sd*0.05));
     limb(s0, el, 0.04); limb(el, hd, 0.035); const hand = part(new T.SphereGeometry(0.042, 16, 12).translate(hd.x, hd.y, hd.z), skin, {edges:0}); g.add(hand); hands.push(hand);
     const hq = P(0.95, 0.17, sd*0.1), kn = P(1.45, 0.34, sd*0.11), an = P(1.95, 0.24, sd*0.09);
-    limb(hq, kn, 0.065); limb(kn, an, 0.05); g.add(part(new T.BoxGeometry(0.1, 0.05, 0.07).translate(1.99, 0.26, sd*0.09), M.dark, {edges:30})); });
+    limb(hq, kn, 0.065); limb(kn, an, 0.05); });
   const helmet = part(new T.SphereGeometry(HELM.r, 32, 24).translate(HELM.x, HELM.y, 0), kit.toon(0xf4f6fa), {edges:0}); g.add(helmet);
-  const vz = part(new T.SphereGeometry(HELM.r*1.01, 32, 12, -0.6, 1.2, 1.2, 0.5).rotateY(Math.PI/2).translate(HELM.x, HELM.y, 0), M.dark, {edges:0}); g.add(vz);
+  const vz = part(new T.SphereGeometry(HELM.r*1.01, 32, 12, Math.PI - 0.6, 1.2, 1.2, 0.5).translate(HELM.x, HELM.y, 0), kit.toon(0x2b3038), {edges:0}); g.add(vz);   /* 바이저: 앞(+x)을 봄 (phi = π 가 +x) */
   g.add(part(new T.TorusGeometry(WHEEL.r, 0.012, 8, 40).rotateY(Math.PI/2).rotateZ(WHEEL.tilt).translate(WHEEL.x, WHEEL.y, 0), kit.toon(0x5b6270), {edges:0}));
   g.add(part(cylBetween(P(WHEEL.x, WHEEL.y), P(1.55, 0.42), 0.012, 10), kit.toon(0x5b6270), {edges:0}));   /* 조향축 */
   g.userData = { helmet, hands }; return g; }
