@@ -141,18 +141,12 @@ const NOSE_SEC = [[2.47, 0.035, 0.205, 0.275, 2.2], [2.445, 0.09, 0.15, 0.33, 2.
   [2.18, 0.24, 0.065, 0.55, 4.5], [1.95, 0.25, 0.055, 0.60, 4.5], [1.70, 0.255, 0.05, 0.64, 4.5], [1.42, 0.262, 0.05, 0.67, 4.5]];
 function noseAt(x){ const S = NOSE_SEC; if(x >= S[0][0]) return S[0]; for(let i = 1; i < S.length; i++){ if(x >= S[i][0]){ const a = S[i], b = S[i-1], t = (x - a[0])/(b[0] - a[0]); return a.map((v, k) => v + (b[k] - v)*t); } } return S[S.length - 1]; }
 /* 초타원 단면을 x 방향으로 이은 껍데기 (끝은 점으로 모음) */
-/* A암이 노즈 옆면을 뚫고 나가는 점 (노즈 단면 경계와 만나는 곳, 왼쪽 · 오른쪽) */
-function noseHoles(){ const H = []; ARM_PTS().slice(0, 4).forEach(([a, b]) => { for(let t = 0; t <= 1; t += 0.002){ const x = a[0] + (b[0] - a[0])*t, y = a[1] + (b[1] - a[1])*t, z = a[2] + (b[2] - a[2])*t;
-    if(x < 1.42 || x > 2.47) continue; const [, w, yb, yt, n] = noseAt(x), yc = (yb + yt)/2, h = (yt - yb)/2, q = Math.abs((y - yc)/h); if(q >= 1) continue;
-    const zEdge = w*Math.pow(1 - Math.pow(q, n), 1/n); if(z >= zEdge){ H.push([x, y]); break; } } }); return H; }
-function noseGeo(T){ const NX = 140, NA = 96, pos = [], idx = [], HOLE = noseHoles(), RH = 0.032;
+function noseGeo(T){ const NX = 140, NA = 96, pos = [], idx = [];
   for(let i = 0; i <= NX; i++){ const t = i/NX, x = 1.42 + (2.47 - 1.42)*(1 - Math.pow(1 - t, 1.3)); const [, w, yb, yt, n] = noseAt(x), yc = (yb + yt)/2, h = (yt - yb)/2;
     const sh = i === NX ? 0.0 : 1;   /* 마지막 고리는 점으로 */
     for(let j = 0; j < NA; j++){ const a = j/NA*Math.PI*2, c = Math.cos(a), s = Math.sin(a), e = 2/n;
       pos.push(x + (i === NX ? 0.012 : 0), yc + sh*h*Math.sign(s)*Math.pow(Math.abs(s), e), sh*w*Math.sign(c)*Math.pow(Math.abs(c), e)); } }
   for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ const a = i*NA + j, b = i*NA + (j + 1)%NA, c = a + NA, d = b + NA;
-    const cx = (pos[a*3] + pos[c*3])/2, cy = (pos[a*3 + 1] + pos[b*3 + 1])/2, cz = pos[a*3 + 2];
-    if(Math.abs(cz) > 0.15 && HOLE.some(([hx, hy]) => Math.hypot((cx - hx)/1.3, cy - hy) < RH)) continue;   /* 구멍 (앞뒤로 조금 긴 타원) */
     idx.push(a, c, b, b, c, d); }
   /* 뒤(x 1.42) 막음: 가운데 점 하나로 부채꼴 */
   const [, , yb0, yt0] = noseAt(1.42), cI = pos.length/3; pos.push(1.42, (yb0 + yt0)/2, 0); for(let j = 0; j < NA; j++) idx.push(cI, (j + 1)%NA, j);
@@ -213,7 +207,7 @@ function BODY_BUILD(kit){
 function FLOW_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
-  const F = FRAME_GEO(T), DY = 1.0, ZF = 0.75;   /* 흐름 선 · 알갱이는 차보다 카메라 쪽(z 0.75)에 */
+  const F = FRAME_GEO(T), DY = 1.24, ZF = 0.75;   /* 흐름 선 · 알갱이는 차보다 카메라 쪽(z 0.75)에 */
   const top = new T.Group(); top.position.y = DY; root.add(top);
   /* 위 줄: 프레임 (얇은 관) */
   F.tubes.forEach(([a, b]) => top.add(part(cylBetween(a, b, 0.009, 8), M.steel, {edges:0})));
@@ -222,7 +216,10 @@ function FLOW_BUILD(kit){
   const bot = new T.Group(); root.add(bot);
   const cN = kit.toon(0x6f86c2, {side:T.DoubleSide}), cS = kit.toon(0x93a6d6, {side:T.DoubleSide}), cU = kit.toon(0x56679a, {side:T.DoubleSide});
   bot.add(part(noseGeo(T), cN, {edges:0}), part(sideGeo(T, 1), cS, {edges:0}), part(sideGeo(T, -1), cS, {edges:0}), part(underGeo(T), cU, {edges:35}));
-  GHOST_ARMS(kit, top); GHOST_ARMS(kit, bot);   /* A암: 노즈 옆 구멍으로 지나감 */
+  GHOST_ARMS(kit, top); GHOST_ARMS(kit, bot);
+  /* 아래 줄에도 같은 프레임 (카울 안쪽 뼈대) */
+  F.tubes.forEach(([a, b]) => bot.add(part(cylBetween(a, b, 0.009, 8), M.steel, {edges:0})));
+  [['Mb', 'Ms', 'Mt', 1.135, 0.67], ['Fb', 'Fs', 'Ft', 0.625, 1.42]].forEach(([a, b, c, h, x]) => bot.add(part(F.hoop([a, b, c], F.P(x, h, 0)), M.steel, {edges:0})));
   /* 바퀴 · 땅 (두 줄 모두, 위치만) */
   [top, bot].forEach(g => { [[1.61, 0.24], [0.0, 0.22]].forEach(([x, w]) => { const c = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); c.children[1].material = kit.ghostLine.clone(); c.children[1].material.opacity = 0.3; c.position.set(x, 0.262, 0.6); g.add(c); });
     const gr = new T.Mesh(new T.BoxGeometry(3.6, 0.006, 0.01), new T.MeshBasicMaterial({color:0xb8bfca})); gr.position.set(1.15, -0.003, ZF); g.add(gr); });
@@ -267,6 +264,6 @@ const INK_FIGS = {
 const INK_PILOT = {
   bodywork: () => [
     { build:BODY_BUILD, view:{ target:new THREE.Vector3(1.20, 0.25, 0), th:0.70, ph:1.10, r:5.0 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'프레임 위 노즈 · 사이드 · 언더 카울, 떼었다 붙임 (끌면 회전)' },
-    { build:FLOW_BUILD, view:{ target:new THREE.Vector3(1.33, 1.06, 0), half:1.2, mode:'side' }, anim:{ period:5 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 공기 흐름: 카울 없음과 카울 있음' },
+    { build:FLOW_BUILD, view:{ target:new THREE.Vector3(1.33, 1.17, 0), half:1.32, mode:'side' }, anim:{ period:5 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 공기 흐름: 카울 없음과 카울 있음' },
   ],
 };
