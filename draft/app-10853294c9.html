@@ -16422,9 +16422,9 @@ function FLOW_BUILD(kit){
    - 그림 2: 같은 외피 두 장을 바로 붙인 판 vs 사이에 허니콤 코어를 끼운 판, 같은 가운데 하중 (움직임 = 원리 → 애니메이션)
    ============================================================ */
 /* 풀 모노코크 통 단면: x, 반폭 w, 아래 yb, 위 yt (초타원 지수 MONO_N).
-   뒤 벌크헤드 x −0.12 → 메인 롤후프 0.67 → 프론트 롤후프 1.42 (위가 롤후프 꼭대기 바로 아래) → 앞 벌크헤드 2.18. 앞부분은 노즈 카울과 같은 모양을 벌크헤드에서 자른 것 */
-const MONO_SEC = [[-0.12, 0.21, 0.08, 0.40], [0.13, 0.25, 0.06, 0.41], [0.45, 0.31, 0.05, 0.42], [0.67, 0.34, 0.05, 0.43], [1.05, 0.31, 0.05, 0.53],
-  [1.42, 0.262, 0.05, 0.60], [1.70, 0.255, 0.05, 0.58], [1.95, 0.25, 0.055, 0.55], [2.18, 0.24, 0.065, 0.51]];
+   뒤 벌크헤드 x −0.12 → 메인 롤후프 0.67 → 프론트 롤후프 1.42 (롤후프가 통 안에 들고 내피 위가 롤후프 꼭대기에 닿음) → 앞 벌크헤드 2.18. 앞부분은 노즈 카울과 같은 모양을 벌크헤드에서 자른 것 */
+const MONO_SEC = [[-0.12, 0.21, 0.08, 0.40], [0.13, 0.25, 0.06, 0.41], [0.45, 0.31, 0.05, 0.42], [0.67, 0.37, 0.05, 0.43], [1.05, 0.32, 0.05, 0.55],
+  [1.42, 0.262, 0.05, 0.675], [1.70, 0.255, 0.05, 0.63], [1.95, 0.25, 0.055, 0.575], [2.18, 0.24, 0.065, 0.52]];
 const MONO_N = 4.6, MONO_X0 = -0.12, MONO_X1 = 2.18;
 const MONO_L = [0.005, 0.03, 0.035];   /* 외피 바깥 → 외피 안 · 코어 안 · 내피 안 (보이도록 과장, 전체 35 mm) */
 function monoAt(x){ const S = MONO_SEC; if(x <= S[0][0]) return S[0]; for(let i = 1; i < S.length; i++){ if(x <= S[i][0]){ const a = S[i-1], b = S[i], t = (x - a[0])/(b[0] - a[0]); return a.map((v, k) => v + (b[k] - v)*t); } } return S[S.length - 1]; }
@@ -16432,36 +16432,48 @@ function monoAt(x){ const S = MONO_SEC; if(x <= S[0][0]) return S[0]; for(let i 
 function monoZ(x, y, off){ off = off || 0; const [, w, yb, yt] = monoAt(x), h = (yt - yb)/2 - off, q = Math.min(1, Math.abs((y - (yb + yt)/2)/h)); return (w - off)*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
 function monoTop(x, z){ const [, w, yb, yt] = monoAt(x), q = Math.min(1, Math.abs(z/w)); return (yb + yt)/2 + (yt - yb)/2*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
 /* 콕핏 구멍: x 0.69 → 1.41, 이 높이 위를 잘라 냄 (앞으로 갈수록 올라가 프론트 롤후프 꼭대기에서 닫힘) */
-const monoCut = x => { const t = (x - 0.69)/0.72; return 0.40 + 0.06*t + 0.13*t*t*t; };
-const inCockpit = (x, y) => x > 0.69 && x < 1.41 && y > monoCut(x);
+const MONO_CK = [0.67, 1.30];
+const monoCut = x => { const t = Math.min(1, Math.max(0, (x - 0.69)/0.60)); return 0.40 + 0.08*t*t; };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a)/(b - a))); return t*t*(3 - 2*t); };
+/* 단면 x 에서 콕핏 구멍이 벌어진 각(윗면 가운데에서 잰 반각). 앞 · 뒤 끝 0.05 m 에서 0 으로 둥글게 */
+function monoGap(x, off){ const [, w, yb, yt] = monoAt(x), yc = (yb + yt)/2, h = (yt - yb)/2 - off;
+  const env = smooth(MONO_CK[0], MONO_CK[0] + 0.05, x)*(1 - smooth(MONO_CK[1] - 0.10, MONO_CK[1], x)); if(env <= 0) return 0;
+  const yc2 = yt - (yt - monoCut(x))*env, r = Math.min(1, Math.max(0, (yc2 - off - yc)/h)); return Math.acos(Math.pow(r, MONO_N/2)); }
 /* 옆면 계단식 절개 (왼쪽): 큰 타원 = 외피를 벗김, 작은 타원 = 코어까지 벗겨 내피가 보임 */
 const MONO_WS = 1;   /* 절개하는 옆면 (기본 시점에서 보이는 쪽) */
-const MONO_WIN = { x:1.02, y:0.25, ax:0.33, ay:0.14, bx:0.18, by:0.075 };
+const MONO_WIN = { x:1.06, y:0.25, ax:0.29, ay:0.14, bx:0.16, by:0.075 };
 const winE = (x, y, ax, ay) => Math.pow((x - MONO_WIN.x)/ax, 2) + Math.pow((y - MONO_WIN.y)/ay, 2);
-function monoGeo(T){ const NX = 260, NA = 180, [L0, L1, L2] = MONO_L;
+function monoGeo(T){ const NX = 300, NA = 200, [L0, L1, L2] = MONO_L;
   const xs = []; for(let i = 0; i <= NX; i++) xs.push(MONO_X0 + (MONO_X1 - MONO_X0)*i/NX);
-  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt] = monoAt(x), yc = (yb + yt)/2, a = j/NA*Math.PI*2, c = Math.cos(a), s = Math.sin(a), e = 2/MONO_N;
+  const gap = xs.map(x => monoGap(x, 0));
+  /* 고리 i 의 j 번째 점: 윗면 가운데에서 잰 각 θ = gap → 2π − gap (구멍 가장자리가 j = 0 · NA 선에 정확히 놓임) */
+  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt] = monoAt(x), yc = (yb + yt)/2, th = gap[i] + (2*Math.PI - 2*gap[i])*j/NA, a = Math.PI/2 + th, c = Math.cos(a), s = Math.sin(a), e = 2/MONO_N;
     return [x, yc + ((yt - yb)/2 - off)*Math.sign(s)*Math.pow(Math.abs(s), e), (w0 - off)*Math.sign(c)*Math.pow(Math.abs(c), e)]; };
-  const cen = (i, j) => { const A = P(i, j, 0), B = P(i + 1, (j + 1)%NA, 0); return [(A[0] + B[0])/2, (A[1] + B[1])/2, (A[2] + B[2])/2]; };
-  const K = [], O = [];   /* K = 벽이 있음 (콕핏 구멍 아님), O = 외피가 있음 (절개창 아님) */
-  for(let i = 0; i < NX; i++){ K.push([]); O.push([]); for(let j = 0; j < NA; j++){ const [x, y, z] = cen(i, j); K[i].push(!inCockpit(x, y)); O[i].push(!(MONO_WS*z > 0.05 && winE(x, y, MONO_WIN.ax, MONO_WIN.ay) < 1)); } }
+  const cen = (i, j) => { const A = P(i, j, 0), B = P(i + 1, j + 1, 0); return [(A[0] + B[0])/2, (A[1] + B[1])/2, (A[2] + B[2])/2]; };
+  const O = [];   /* O = 외피가 있음 (옆면 절개창 아님) */
+  for(let i = 0; i < NX; i++){ O.push([]); for(let j = 0; j < NA; j++){ const [x, y, z] = cen(i, j); O[i].push(!(MONO_WS*z > 0.05 && winE(x, y, MONO_WIN.ax, MONO_WIN.ay) < 1)); } }   /* (벌집 코어 위치 참고용) */
   const B = { carbon:[], inner:[] };
   const quad = (o, a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d);
   const band = (pa, pb, o0, o1, tgt) => quad(tgt, pa(o0), pb(o0), pb(o1), pa(o1));
-  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){ if(!K[i][j]) continue; const j1 = (j + 1)%NA;
-    quad(B.carbon, P(i, j1, L2), P(i + 1, j1, L2), P(i + 1, j, L2), P(i, j, L2));                                 /* 내피 안쪽 면 */
-    if(O[i][j]) quad(B.carbon, P(i, j, 0), P(i + 1, j, 0), P(i + 1, j1, 0), P(i, j1, 0));                           /* 외피 */
-    else { quad(B.inner, P(i, j, L1), P(i + 1, j, L1), P(i + 1, j1, L1), P(i, j1, L1));                              /* 절개창: 내피 바깥 면 (벌집 칸 바닥) */ }
-    /* 가장자리 띠: 콕핏 구멍 가장자리 = 외피로 감싼 마감 (0 → L2 한 장), 절개창 가장자리 = 외피 두께만 */
-    const nb = [[i - 1, j, o => P(i, j, o), o => P(i, j1, o)], [i + 1, j, o => P(i + 1, j, o), o => P(i + 1, j1, o)], [i, (j - 1 + NA)%NA, o => P(i, j, o), o => P(i + 1, j, o)], [i, j1, o => P(i, j1, o), o => P(i + 1, j1, o)]];
-    nb.forEach(([ni, nj, pa, pb]) => { const out = ni < 0 || ni >= NX;
-      if(!out && !K[ni][nj]) band(pa, pb, 0, L2, B.carbon);
-      else if(!out && O[i][j] && !O[ni][nj]) band(pa, pb, 0, L0, B.carbon); }); }
+  for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){
+    quad(B.carbon, P(i, j + 1, L2), P(i + 1, j + 1, L2), P(i + 1, j, L2), P(i, j, L2));                             /* 내피 안쪽 면 */
+    const cs = [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)], inW = c => MONO_WS*c[2] > 0.05 && winE(c[0], c[1], MONO_WIN.ax, MONO_WIN.ay) < 1, nIn = cs.filter(inW).length;
+    if(nIn === 0) quad(B.carbon, ...cs);                                                                           /* 외피 */
+    else if(nIn === 4) quad(B.inner, P(i, j, L1), P(i + 1, j, L1), P(i + 1, j + 1, L1), P(i, j + 1, L1));          /* 절개창: 내피 바깥 면 (벌집 칸 바닥) */
+    else { const S = 8, q0 = [P(i, j, L1), P(i + 1, j, L1), P(i + 1, j + 1, L1), P(i, j + 1, L1)];                    /* 경계 칸: 잘게 나눠 안 · 밖 */
+      const bl = (Q, u, v) => [0, 1, 2].map(k => (1 - u)*(1 - v)*Q[0][k] + u*(1 - v)*Q[1][k] + u*v*Q[2][k] + (1 - u)*v*Q[3][k]);
+      for(let a = 0; a < S; a++) for(let b = 0; b < S; b++){ const u0 = a/S, u1 = (a + 1)/S, v0 = b/S, v1 = (b + 1)/S, m = bl(cs, (u0 + u1)/2, (v0 + v1)/2), Q = inW(m) ? q0 : cs;
+        quad(inW(m) ? B.inner : B.carbon, bl(Q, u0, v0), bl(Q, u1, v0), bl(Q, u1, v1), bl(Q, u0, v1)); } } }
+  /* 절개창 가장자리 = 외피 두께 띠, 타원을 그대로 따라감 */
+  { const W = MONO_WIN, n = 240, pt = (t, o) => { const x = W.x + W.ax*Math.cos(t), y = W.y + W.ay*Math.sin(t); return [x, y, MONO_WS*monoZ(x, y, o)]; };
+    for(let k = 0; k < n; k++){ const t0 = k/n*2*Math.PI, t1 = (k + 1)/n*2*Math.PI; band(o => pt(t0, o), o => pt(t1, o), 0, L0, B.carbon); } }
+  /* 콕핏 가장자리 = 외피로 감싼 마감 (j = 0 · NA 선을 따라 0 → L2 한 장, 매끄러운 곡선) */
+  for(let i = 0; i < NX; i++){ if(!gap[i] && !gap[i + 1]) continue; [0, NA].forEach(j => band(o => P(i, j, o), o => P(i + 1, j, o), 0, L2, B.carbon)); }
   /* 앞 · 뒤 벌크헤드: 막힘 */
   [[0, -1], [NX, 1]].forEach(([i, sg]) => { const x = xs[i], [, , yb, yt] = monoAt(x), c = [x, (yb + yt)/2, 0];
-    for(let j = 0; j < NA; j++){ const A = P(i, j, 0), Bp = P(i, (j + 1)%NA, 0); if(sg > 0) B.carbon.push(...c, ...A, ...Bp); else B.carbon.push(...c, ...Bp, ...A); } });
+    for(let j = 0; j < NA; j++){ const A = P(i, j, 0), Bp = P(i, j + 1, 0); if(sg > 0) B.carbon.push(...c, ...A, ...Bp); else B.carbon.push(...c, ...Bp, ...A); } });
   /* 벌집 코어: 같은 크기 정육각형이 모서리를 나눠 갖는 벽만 (속은 빔). 절개창 두 타원 사이에만, 벽 높이 = 외피 안 → 코어 안 */
-  const R = 0.036, H3 = Math.sqrt(3), wall = [], top = [], seen = new Set(), key = (x, y) => Math.round(x*2e4) + ',' + Math.round(y*2e4);
+  const R = 0.026, H3 = Math.sqrt(3), wall = [], top = [], seen = new Set(), key = (x, y) => Math.round(x*2e4) + ',' + Math.round(y*2e4);
   const W = MONO_WIN;
   for(let r = -8; r <= 8; r++) for(let q = -12; q <= 12; q++){ const cx = W.x + q*H3*R + (r & 1 ? H3*R/2 : 0), cy = W.y + r*1.5*R;
     const v = []; for(let k = 0; k < 6; k++){ const t = Math.PI/6 + k*Math.PI/3; v.push([cx + R*Math.cos(t), cy + R*Math.sin(t)]); }
@@ -16484,8 +16496,6 @@ function MONO_BUILD(kit){
   root.add(new T.LineSegments(G.wallLine, new T.LineBasicMaterial({color:0x7d6228})));
   /* 강관: 프론트 롤후프 · 메인 롤후프 · 메인 롤후프 지지대 (뒤에서 받침) */
   root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
-  const bolt = (x, y, sg) => { const z = monoZ(x, y), d = part(new T.CylinderGeometry(0.026, 0.026, 0.008, 20).rotateX(Math.PI/2), M.dark, {edges:30}); d.position.set(x, y, sg*(z + 0.004)); root.add(d); };
-  [1, -1].forEach(sg => { bolt(0.67, 0.36, sg); bolt(0.67, 0.18, sg); bolt(1.42, 0.40, sg); bolt(1.42, 0.22, sg); });
   /* 지지대 연결점: 통 윗면에 금속 판(인서트 위) + 두 귀(클레비스) + 볼트, 지지대 끝은 그 사이에 */
   const braceEnds = [];
   [1, -1].forEach(sg => { const xb = 0.10, zb = 0.15, yb = monoTop(xb, zb), top = F.P(0.67, 0.99, sg*0.155), foot = F.P(xb, yb + 0.035, sg*zb);
