@@ -16933,8 +16933,8 @@ function TIP_BUILD(kit){
 
 /* ============================================================
    프레임 시스템 · 측면 충격 구조 카드 그림 (2026-12-01 시안)
-   - 그림 1: 프레임(고스트) 옆면의 측면 충격 구조 세 부재(위 Ms → Fs · 아래 Mb → Fb · 대각 Mb → Fs, 양쪽)를 주인공으로,
-             두 롤후프(실선) · 드라이버(실선) · 옆에서 오는 충격 화살표(범례)
+   - 그림 1장: 프레임(고스트) 옆면의 측면 충격 구조 세 부재(위 Ms → Fs · 아래 Mb → Fb · 대각 Mb → Fs, 양쪽)를 주인공으로,
+             두 롤후프(실선) · 드라이버(실선). 옆에서 오는 물체가 위 부재를 밀어 보처럼 휘는 애니메이션
    ============================================================ */
 function SIS_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
@@ -16943,75 +16943,47 @@ function SIS_BUILD(kit){
   const isK = (v, k) => [1, -1].some(sg => Math.abs(v.x - N[k][0]) < 1e-6 && Math.abs(v.y - N[k][1]) < 1e-6 && Math.abs(v.z - sg*N[k][2]) < 1e-6);
   const isT = (a, b, k1, k2) => (isK(a, k1) && isK(b, k2)) || (isK(a, k2) && isK(b, k1));
   const SIS = [['Ms', 'Fs'], ['Mb', 'Fb'], ['Mb', 'Fs']];
-  F.tubes.forEach(([a, b, r]) => { if(SIS.some(([k1, k2]) => isT(a, b, k1, k2)) && a.z*b.z > 0) root.add(part(cylBetween(a, b, r*1.25, 16), M.hero, {edges:0}));
+  F.tubes.forEach(([a, b, r]) => { const sis = SIS.some(([k1, k2]) => isT(a, b, k1, k2)) && a.z*b.z > 0;
+    if(sis && a.z > 0 && isT(a, b, 'Ms', 'Fs')) return;   /* 왼쪽 위 부재는 아래에서 휘는 형상으로 */
+    if(sis) root.add(part(cylBetween(a, b, r*1.25, 16), M.hero, {edges:0}));
     else { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.3; root.add(g); } });
   root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   root.add(DRIVER(kit));
-  /* 옆에서 오는 충격 (범례형 화살표, 왼쪽 옆면 가운데를 향함) */
-  const ar = new T.Group(), am = new T.MeshBasicMaterial({color:0x3a4550});
-  ar.add(new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.32, 12).rotateX(Math.PI/2).translate(0, 0, 0.26), am), new T.Mesh(new T.ConeGeometry(0.055, 0.12, 18).rotateX(-Math.PI/2).translate(0, 0, 0.06), am));
-  ar.position.set(1.05, 0.24, 0.34); root.add(ar);
+  /* 왼쪽 위 부재 (Ms → Fs): 옆에서 오는 물체가 가운데를 밀면 두 롤후프 노드에 양 끝이 잡힌 보처럼 안쪽으로 휨.
+     처짐 모양 = 양단 고정보 가운데 하중, 색 = |굽힘| (끝 · 가운데 최대). 처짐은 보이도록 과장 */
+  const A = new T.Vector3(...N.Ms), B = new T.Vector3(...N.Fs), Ln = A.distanceTo(B), d = B.clone().sub(A).normalize(), nIn = new T.Vector3(d.z, 0, -d.x);
+  const R = F.r2*1.25, D0 = 0.075;
+  const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = q => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - q)));
+    const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };
+  const BASE = M.hero.color.clone(), mix = v => BASE.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
+  const g = new T.CylinderGeometry(R, R, Ln, 16, 80); g.rotateZ(-Math.PI/2);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), d)); g.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2);
+  const base = g.attributes.position.array.slice(); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(base.length), 3));
+  root.add(part(g, kit.toon(0xffffff, {vertexColors:true}), {edges:0}));
+  const w = xi => { const t = xi <= 0.5 ? xi : 1 - xi; return 4*t*t*(3 - 4*t); }, m = xi => { const t = xi <= 0.5 ? xi : 1 - xi; return Math.abs(4*t - 1); };
+  /* 부딪히는 물체 (다른 차 앞부분, 반투명) */
+  const mid = A.clone().lerp(B, 0.5), imp = new T.Group(); root.add(imp);
+  imp.add(part(new T.BoxGeometry(0.34, 0.26, 0.5).translate(0, 0, 0.25), kit.toon(0x8a93a3, {transparent:true, opacity:0.45, depthWrite:false}), {edges:30, outline:false}));
+  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  function pose(u){ const a = u < 0.1 ? 0 : u < 0.4 ? ease((u - 0.1)/0.3) : 1, k = u < 0.4 ? 0 : u < 0.55 ? ease((u - 0.4)/0.15) : u < 0.8 ? 1 : 1 - ease((u - 0.8)/0.2), back = u < 0.8 ? 0 : ease((u - 0.8)/0.2);
+    const p = g.attributes.position.array, c = g.attributes.color.array, v = new T.Vector3(), ax = new T.Vector3();
+    for(let i = 0; i < p.length; i += 3){ v.set(base[i], base[i + 1], base[i + 2]); const xi = Math.min(1, Math.max(0, v.clone().sub(A).dot(d)/Ln)); ax.copy(A).addScaledVector(d, xi*Ln); const rr = v.clone().sub(ax).dot(nIn)/R;
+      v.addScaledVector(nIn, k*D0*w(xi)); p[i] = v.x; p[i + 1] = v.y; p[i + 2] = v.z; const col = mix(k*m(xi)*Math.abs(rr)); c[i] = col.r; c[i + 1] = col.g; c[i + 2] = col.b; }
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeVertexNormals();
+    const s0 = (1 - a)*0.55 + back*0.55;   /* 멀리서 다가와 부재 가운데에 닿고, 부재와 같이 밀려 들어감 */
+    imp.position.copy(mid).addScaledVector(nIn, -(R + s0) + k*D0); imp.quaternion.setFromUnitVectors(new T.Vector3(0, 0, -1), nIn); }
+  pose(0);
+  const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
+  const overlay = `<div class="ink-cbar"><b>부재 굽힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   const L = k => new T.Vector3(...N[k]);
-  return { root,
+  return { root, pose, overlay,
     callouts:[
-      { name:'위 부재 (드라이버 몸통 높이)', at:v => v.copy(L('Ms')).lerp(L('Fs'), 0.35), side:'T' },
+      { name:'위 부재 (드라이버 몸통 높이)', at:v => v.copy(A).lerp(B, 0.22), side:'T' },
       { name:'대각 부재', at:v => v.copy(L('Mb')).lerp(L('Fs'), 0.7), side:'T' },
       { name:'아래 부재', at:v => v.copy(L('Mb')).lerp(L('Fb'), 0.3), side:'B' },
     ],
-    legends:[ { obj:ar, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0, 0, 0.45], dx:0, dy:16 } ] };
-}
-
-/* 그림 2: 위에서 본 측면 충격. 옆에서 오는 물체(다른 차 앞부분)가 몸통 높이의 위 부재 가운데를 밈 →
-   위 부재는 두 롤후프 노드(Ms · Fs)에 양 끝이 잡힌 보처럼 안쪽으로 휨(처짐 모양 = 양단 고정보 가운데 하중, 색 = 굽힘 |M|, 끝 · 가운데 최대).
-   노드에서 안쪽으로 힘이 넘어감(화살표). 처짐은 보이도록 과장 */
-function SIS_BEND_BUILD(kit){
-  const { T, scene, M, part, ghost, cylBetween } = kit;
-  const root = new T.Group(); scene.add(root);
-  const F = FRAME_GEO(T), N = FRAME_NODES;
-  F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.3; root.add(g); });
-  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));
-  root.add(DRIVER(kit));
-  /* 휘는 위 부재 (왼쪽 Ms → Fs) */
-  const A = new T.Vector3(...N.Ms), B = new T.Vector3(...N.Fs), Ln = A.distanceTo(B), d = B.clone().sub(A).normalize(), nIn = new T.Vector3(d.z, 0, -d.x);   /* 수평면에서 안쪽(−z 쪽) 법선 */
-  const R = F.r2*1.4, D0 = 0.075;   /* 처짐 과장 */
-  const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = q => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - q)));
-    const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };
-  const BASE = new T.Color(0xa57be6), mix = v => BASE.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
-  const g = new T.CylinderGeometry(R, R, Ln, 16, 80); g.rotateZ(-Math.PI/2);   /* 축 = x */
-  const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), d); g.applyQuaternion(q); g.translate((A.x + B.x)/2, (A.y + B.y)/2, (A.z + B.z)/2);
-  const base = g.attributes.position.array.slice(); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(base.length), 3));
-  const mem = part(g, kit.toon(0xffffff, {vertexColors:true}), {edges:0}); root.add(mem);
-  const w = xi => { const t = xi <= 0.5 ? xi : 1 - xi; return 4*t*t*(3 - 4*t); }, m = xi => { const t = xi <= 0.5 ? xi : 1 - xi; return Math.abs(4*t - 1); };   /* 양단 고정보 가운데 하중: 처짐(가운데 1) · |굽힘|(끝 · 가운데 1) */
-  /* 다른 두 부재 (아래 · 대각): 그대로 */
-  [['Mb', 'Fb'], ['Mb', 'Fs']].forEach(([k1, k2]) => root.add(part(cylBetween(new T.Vector3(...N[k1]), new T.Vector3(...N[k2]), F.r2*1.25, 16), M.hero, {edges:0})));
-  /* 부딪히는 물체: 둥근 앞부분 상자 */
-  const mid = A.clone().lerp(B, 0.5), imp = new T.Group(); root.add(imp);
-  const box = part(new T.BoxGeometry(0.34, 0.26, 0.5).translate(0, 0, 0.25), kit.toon(0x8a93a3, {transparent:true, opacity:0.45, depthWrite:false}), {edges:30, outline:false}); imp.add(box);   /* 반투명: 밀리는 부재가 가려지지 않게 */
-  /* 노드로 넘어가는 힘 (화살표, 안쪽) */
-  const arrow = p0 => { const gr = new T.Group(), mt = new T.MeshBasicMaterial({color:0x3a4550});
-    gr.add(new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.16, 12).rotateX(Math.PI/2).translate(0, 0, -0.08), mt), new T.Mesh(new T.ConeGeometry(0.04, 0.09, 16).rotateX(-Math.PI/2).translate(0, 0, -0.2), mt));
-    gr.position.copy(p0); root.add(gr); return gr; };
-  const arA = arrow(A.clone().setY(A.y + 0.02)), arB = arrow(B.clone().setY(B.y + 0.02));
-  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
-  function pose(u){ const a = u < 0.1 ? 0 : u < 0.4 ? ease((u - 0.1)/0.3) : 1, k = u < 0.4 ? 0 : u < 0.55 ? ease((u - 0.4)/0.15) : u < 0.8 ? 1 : 1 - ease((u - 0.8)/0.2), back = u < 0.8 ? 0 : ease((u - 0.8)/0.2);
-    const p = g.attributes.position.array, c = g.attributes.color.array;
-    for(let i = 0; i < p.length; i += 3){ const v = new T.Vector3(base[i], base[i + 1], base[i + 2]), xi = Math.min(1, Math.max(0, v.clone().sub(A).dot(d)/Ln)), ax = A.clone().addScaledVector(d, xi*Ln), rr = v.clone().sub(ax).dot(nIn)/R;
-      v.addScaledVector(nIn, k*D0*w(xi)); p[i] = v.x; p[i + 1] = v.y; p[i + 2] = v.z; const col = mix(k*m(xi)*Math.abs(rr)); c[i] = col.r; c[i + 1] = col.g; c[i + 2] = col.b; }
-    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true; g.computeVertexNormals();
-    const s0 = (1 - a)*0.55 + back*0.55;   /* 물체가 멀리서 다가와 부재 가운데에 닿고, 부재와 같이 밀려 들어감 */
-    imp.position.copy(mid).addScaledVector(nIn, -(R + s0) + k*D0); imp.quaternion.setFromUnitVectors(new T.Vector3(0, 0, -1), nIn);
-    [arA, arB].forEach(ar => { ar.scale.setScalar(Math.max(0.001, k)); ar.visible = k > 0.02; }); }
-  pose(0.6);
-  const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
-  const overlay = `<div class="ink-cbar"><b>부재 굽힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
-  return { root, pose, overlay,
-    callouts:[
-      { name:'위 부재: 두 롤후프 노드 사이에서 보처럼 휨', at:v => v.copy(A).lerp(B, 0.3).addScaledVector(nIn, 0.01), side:'B' },
-      { name:'메인 롤후프 노드', at:v => v.copy(A), side:'T' },
-      { name:'프론트 롤후프 노드', at:v => v.copy(B), side:'B' },
-    ],
-    legends:[ { obj:imp, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0.17, 0, 0.3], dx:96, dy:-8 }, { obj:arA, text:'노드로 전달', color:'#3a4550', anchor:[0, 0, -0.26], dx:34, dy:0 } ] };
+    legends:[ { obj:imp, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
 }
 
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
@@ -17037,11 +17009,12 @@ const INK_FIGS = {
     { build:TIP_BUILD, view:{ target:new THREE.Vector3(1.0, 0.52, 0), half:0.88, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'차와 드라이버가 옆으로 굴러 뒤집혔을 때, 헬멧과 핸들을 돌려 올라간 손이 두 롤후프 꼭대기를 잇는 선 안쪽에 남음' },
   ],
 };
+/* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
+const INK_N = { sis:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   sis: () => [
-    { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버 (끌면 회전)' },
-    { build:SIS_BEND_BUILD, view:{ target:new THREE.Vector3(1.0, 0.3, 0.1), half:0.72, mode:'top' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'위에서 본 측면 충격: 위 부재가 두 롤후프 노드 사이에서 보처럼 휘고 힘이 노드로 넘어감' },
+    { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버. 옆에서 부딪히면 위 부재가 두 롤후프 노드 사이에서 보처럼 휨 (끌면 회전)' },
   ],
 };
 </script>
@@ -21284,7 +21257,7 @@ function techRail(items){ return `<div class="f1t-rail"><button type="button" cl
 function techHTML(items, cls=''){ return `<div class="f1t-list${cls}">${items.map(t=>`<article class="f1t"><div class="f1t-h"><span class="f1t-y">${esc(t.y||'')}</span><b>${t.n}</b>${t.en?`<span class="muted">${esc(t.en)}</span>`:''}</div>
   <dl><dt>원리</dt><dd>${bgMark(t.how)}</dd><dt>무엇이 빨라졌나</dt><dd>${bgMark(t.gain)}</dd>${t.end?`<dt>어떻게 끝났나</dt><dd>${bgMark(t.end)}</dd>`:''}</dl></article>`).join('')}</div>`; }
 function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
-  const fig=ink ? `<div class="ink-slot" data-ink="${c.id}" data-k="0"></div><div class="ink-slot" data-ink="${c.id}" data-k="1"></div>` : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
+  const fig=ink ? Array.from({length:(typeof INK_N!=='undefined' && INK_N[c.id]) || 2},(_,k)=>`<div class="ink-slot" data-ink="${c.id}" data-k="${k}"></div>`).join('') : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
