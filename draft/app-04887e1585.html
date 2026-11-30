@@ -16675,6 +16675,18 @@ function PANEL_BUILD(kit){
 function hull2(P){ P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]);
   const lo = [], up = []; for(const p of P){ while(lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
   for(const p of P.slice().reverse()){ while(up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+/* 여러 형상을 한 메시로 합침 (볼트 머리 + 몸통 + 나사산 = 한 솔리드, 외곽선도 하나) */
+function mergeGeo(T, geos){ const pos = []; geos.forEach(g => { const n = g.index ? g.toNonIndexed() : g; pos.push(...n.attributes.position.array); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }
+/* 육각 너트: 마주 보는 면 사이 2·r·cos30°, 가운데 볼트 구멍, 축 = y, 가운데 y = yc */
+function hexNut(T, r, h, rHole, yc){ const s = new T.Shape(); for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; k ? s.lineTo(r*Math.cos(a), r*Math.sin(a)) : s.moveTo(r, 0); } s.closePath();
+  const ho = new T.Path(); ho.absarc(0, 0, rHole, 0, Math.PI*2, true); s.holes.push(ho);
+  const g = new T.ExtrudeGeometry(s, {depth:h, bevelEnabled:false, curveSegments:24}); g.translate(0, 0, -h/2); g.rotateX(-Math.PI/2); g.translate(0, yc, 0); return g; }
+/* 볼트 (축 = y): 육각 머리(y0 → y0 + hh, 위쪽이 머리면 up = 1) + 몸통 + 나사산 고리(피치 p, 구간 t0 → t1) */
+function boltGeo(T, r, yBot, yTop, headAtTop, rh, hh, p, t0, t1){ const gs = [new T.CylinderGeometry(r, r, yTop - yBot, 20, 60).translate(0, (yBot + yTop)/2, 0)];
+  const hy = headAtTop ? yTop + hh/2 : yBot - hh/2; gs.push(new T.CylinderGeometry(rh, rh, hh, 6).rotateY(Math.PI/6).translate(0, hy, 0));
+  for(let y = t0; y <= t1 + 1e-9; y += p) gs.push(new T.TorusGeometry(r, r*0.09, 6, 24).rotateX(Math.PI/2).translate(0, y, 0));
+  return mergeGeo(T, gs); }
 /* 로드엔드 (수 나사, 구면 베어링). 지역 좌표: X = 나사 몸통 방향, Z = 볼트 축, 원점 = 볼 중심. sc = 크기 배율 (그림 1 = 1, m)
    볼(폭 14.4 mm, 볼트 구멍) · 하우징(폭 10 mm, 눈 + 목이 좁아지는 물방울 모양) · 나사 몸통(골 표시) · 고정 너트(육각) */
 function ROD_END(kit, sc){ const { T, M, part } = kit; const g = new T.Group(), k = sc || 1;
@@ -16724,8 +16736,9 @@ function BRACKET_BUILD(kit){
     const pHi = plate(yHi); root.add(plate(yLo), pHi);
     const yC = (r, y0, y1, k) => new T.CylinderGeometry(r, r, y1 - y0, k || 16).rotateY(Math.PI/6).translate(n[0], (y0 + y1)/2, PZ);
     /* 볼트 + 머리 (위에서 빠짐), 너트 (아래로 빠짐) */
-    const bolt = new T.Group(); bolt.add(part(yC(0.005, yLo - TP/2 - 0.011, yHi + TP/2 + 0.007), M.dark, {edges:0}), part(yC(0.0095, yHi + TP/2, yHi + TP/2 + 0.007, 6), M.dark, {edges:30})); root.add(bolt);
-    const nut = part(yC(0.0095, yLo - TP/2 - 0.008, yLo - TP/2, 6), M.dark, {edges:30}); root.add(nut);
+    const yNb = yLo - TP/2 - 0.008, yEnd = yNb - 0.0065;   /* 너트 아래면, 볼트 끝 = 너트 밖으로 4 피치(1.5 mm × 4 ≈ 6 mm) */
+    const bolt = new T.Group(); bolt.add(part(boltGeo(T, 0.005, yEnd, yHi + TP/2, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yNb - 0.0005).translate(n[0], 0, PZ), M.dark, {edges:0})); root.add(bolt);
+    const nut = part(hexNut(T, 0.0095, 0.008, 0.0051, yNb + 0.004).translate(n[0], 0, PZ), M.dark, {edges:30}); root.add(nut);
     [[yLo + TP/2, PY - WB], [PY + WB, yHi - TP/2]].forEach(([a, b]) => arm.add(part(yC(0.0078, a, b, 20), M.steel, {edges:0})));
     const P = new T.Vector3(n[0], PY, PZ), rod = ROD_END(kit, 1); arm.add(rod); placeRod(T, rod, P, new T.Vector3(0, 1, 0), fL.clone().sub(P));
     const dh = fL.clone().sub(P).setY(0).normalize(); gT(P.clone().addScaledVector(dh, 0.06), fL, 0.0095, 0.5, arm);
@@ -16775,17 +16788,18 @@ function SHEAR_BUILD(kit){
     const pl = plates.map(([y0, y1]) => box(0.04, BX + 0.07, y0, y1, M.hero));
     let uc, u0, u1, wFn, mFn, spacers;
     let nb;   /* 너트 밑면 = 맨 위 판 또는 볼 윗면 */
-    if(kind === 1){ uc = tp + gapS + ballW/2; nb = tp + gapS + ballW; u0 = -0.035; u1 = nb + 0.047; spacers = [[tp, tp + gapS]];
+    if(kind === 1){ uc = tp + gapS + ballW/2; nb = tp + gapS + ballW; u0 = 0; u1 = nb + 0.035 + 0.03; spacers = [[tp, tp + gapS]];
       wFn = u => { const s = u - tp; if(s <= 0) return 0; if(s <= a) return s*s*(3*a - s)/(2*a*a*a); return 1 + 1.5*(s - a)/a; };
       mFn = u => { const s = u - tp; return s > 0 && s < a ? (a - s)/a : 0; }; }
-    else { uc = tp + spD + ballW/2; nb = 2*tp + 2*spD + ballW; u0 = -0.035; u1 = nb + 0.047; spacers = [[tp, tp + spD], [tp + spD + ballW, tp + 2*spD + ballW]];
+    else { uc = tp + spD + ballW/2; nb = 2*tp + 2*spD + ballW; u0 = 0; u1 = nb + 0.035 + 0.03; spacers = [[tp, tp + spD], [tp + spD + ballW, tp + 2*spD + ballW]];
       const xa = tp/2; wFn = u => { const x = (u - xa)/L; return x <= 0 || x >= 1 ? 0 : ratioW*16*x*x*(1 - x)*(1 - x); };
       mFn = u => { const x = (u - xa)/L; return x <= 0 || x >= 1 ? 0 : ratioM*Math.abs(6*x - 1 - 6*x*x); }; }
     /* 볼트: 세로 원통 80칸, 하중 방향(+sx)으로 휨, 꼭짓점 색 = 굽힘 응력 */
-    const bg = new T.CylinderGeometry(RBo, RBo, u1 - u0, 20, 80).translate(0, (u0 + u1)/2, 0), base = bg.attributes.position.array.slice();
+    const PIT = 0.0075;   /* M10 피치 1.5 mm × 그림 배율 */
+    const bg = boltGeo(T, RBo, u0, u1, false, 0.048, 0.035, PIT, nb + 0.035 + 0.004, u1 - 0.003), base = bg.attributes.position.array.slice();   /* 머리 = 아래 판 밑면, 나사산은 너트 밖 4 피치 */
     bg.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(base.length), 3));
     const bolt = part(bg, kit.toon(0xffffff, {vertexColors:true}), {edges:0}); bolt.position.copy(W(BX, 0, 0.07)); G.add(bolt);
-    const head = yCyl(0.048, -0.035, 0, 6, M.dark), nut = yCyl(0.048, nb, nb + 0.035, 6, M.dark);   /* 머리 = 아래 판 밑면, 너트 = 맨 위에 맞닿음 */
+    const nut = part(hexNut(T, 0.048, 0.035, 0.026, 0), M.dark, {edges:30}); nut.userData.u = nb + 0.0175; nut.position.copy(W(BX, nut.userData.u, 0.07)); G.add(nut);   /* 너트 = 맨 위에 맞닿음, 볼트와 같은 축 */
     const sp = spacers.map(([y0, y1]) => yCyl(0.039, y0, y1, 20, M.steel, 0));
     /* 로드엔드 (그림 1과 같은 모양, 5배): 볼트 축 = 세로, 몸통 = 화면 오른쪽 */
     const rod = ROD_END(kit, K); G.add(rod);
@@ -16796,7 +16810,7 @@ function SHEAR_BUILD(kit){
       bg.attributes.position.needsUpdate = true; bg.attributes.color.needsUpdate = true; bg.computeVertexNormals();
       const slope = u => (wFn(u + 0.002) - wFn(u - 0.002))/0.004*k*D0;
       placeRod(T, rod, W(BX + k*D0*wFn(uc), uc), new T.Vector3(-slope(uc), 1, 0), new T.Vector3(-1, 0, 0));
-      [head, nut].concat(sp).forEach(m => { const u = m.userData.u; m.position.copy(W(BX + k*D0*wFn(u), u)); m.rotation.z = slope(u); });
+      [nut].concat(sp).forEach(m => { const u = m.userData.u; m.position.copy(W(BX + k*D0*wFn(u), u, m === nut ? 0.07 : 0)); m.rotation.z = slope(u); });
       ar.position.copy(W(BX + k*D0*wFn(uc) + 0.33, uc)); ar.scale.setScalar(0.5 + 0.5*k); }
     return { G, pose, pl, rod, uc, bolt, u1 }; }
   const cA = makeCase(0, 1), cB = makeCase(1.3, 2);
