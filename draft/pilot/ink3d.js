@@ -98,7 +98,8 @@ const INK3D = (() => {
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
     (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
-    const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; box.appendChild(ctl);
+    if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
+    const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */
     ctl.innerHTML = (o.anim ? '<button type="button" data-k="play" aria-pressed="true">❚❚ 멈춤</button>' : '') + V3D.viewBtns(orb.st.mode).replace(/^<div[^>]*>|<\/div>$/g, '') + '<button type="button" data-k="cam">시점 값</button><code class="ink-cam"></code>';
     const sync = () => ctl.querySelectorAll('[data-v3v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v3v === orb.st.mode)));
     const camTxt = ctl.querySelector('.ink-cam'); camTxt.hidden = true;
@@ -106,7 +107,7 @@ const INK3D = (() => {
       if(b.dataset.v3v){ orb.set(b.dataset.v3v); sync(); dirty = true; }
       else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
       else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
-    V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
+    if(o.fixed) cv.style.cursor = 'default'; else V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     function frame(now){ const dt = Math.min(0.05, (now - last)/1000); last = now;
       if(play){ t += dt; u = (t % o.anim.period)/o.anim.period; dirty = true; }
