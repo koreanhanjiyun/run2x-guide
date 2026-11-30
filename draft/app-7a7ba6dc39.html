@@ -16579,6 +16579,82 @@ function SAND_BUILD(kit){
       { obj:lam[1], text:'위 면: 줄어듦', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'아래 면: 늘어남', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
 }
 
+/* 그림 2 (A안): 스페이스 프레임 그림 2와 같은 옆 하중. 왼쪽 = 대각 부재 칸 (힘이 관을 따라 선으로), 오른쪽 = 모노코크 벌집 판 정면 (힘이 판 전체에 면으로).
+   판 정면 오른쪽 아래 모서리는 외피를 벗겨 벌집(속 빈 정육각 칸)이 보이고, 판 오른쪽에 같은 판의 단면(외피 · 코어 · 내피).
+   색: 칸 = 부재 힘 (정역학, 그림 2 스페이스 프레임과 같음), 판 = 전단으로 판 전체가 고르게 받는다는 것만 보이는 정성 색 (한 색) */
+function PANEL_BUILD(kit){
+  const { T, scene, M, part, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const S = (u, v, z) => new T.Vector3(-u, v, z || 0);
+  const r = 0.028, A = 1.0, u1 = 0, u2 = 1.7;
+  const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = a => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - a)));
+    const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };
+  const STEEL = M.steel.color.clone(), CARB = new T.Color(0x5d6470);
+  const mixS = v => STEEL.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15))), mixC = v => CARB.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
+  function ground(u0){ const g = new T.Group(); g.add(part(new T.BoxGeometry(A + 0.5, 0.05, 0.12).translate(0, -0.025 - r, 0), M.dark, {edges:30}));
+    for(let k = 0; k < 12; k++) g.add(part(cylBetween(S(-0.7 + k*0.13, -r - 0.05), S(-0.78 + k*0.13, -r - 0.15), 0.008, 8), M.dark, {edges:0}));
+    g.position.copy(S(u0 + A/2, 0)); root.add(g); }
+  ground(u1); ground(u2);
+  /* 왼쪽: 대각 부재 칸 */
+  const bar = (a, b) => { const m = kit.toon(0xffffff), g = part(cylBetween(a, b, r, 20), m, {edges:0}); root.add(g); g.userData.mat = m; return g; };
+  const b0 = S(u1, 0), b1 = S(u1 + A, 0), t0 = S(u1, A), t1 = S(u1 + A, A);
+  const tr = { B:bar(b0, b1), L:bar(b0, t0), R:bar(b1, t1), T:bar(t0, t1), D:bar(b0, t1) };
+  [b0, b1, t0, t1].forEach(p => { const s = part(new T.SphereGeometry(r*1.7, 20, 14), M.alloy, {edges:0}); s.position.copy(p); root.add(s); });
+  /* 오른쪽: 벌집 판 정면 (두께 0.03), 오른쪽 아래 모서리는 외피를 벗김 */
+  const PT = 0.03, PEEL = (x, y) => Math.pow((x - (u2 + A))/0.42, 2) + Math.pow(y/0.36, 2) < 1;   /* x, y = 판 위 (u, v) */
+  const skinM = kit.toon(0xffffff, {side:2}), pos = [], N = 60;
+  for(let i = 0; i < N; i++) for(let j = 0; j < N; j++){ const ua = u2 + A*i/N, ub = u2 + A*(i + 1)/N, va = A*j/N, vb = A*(j + 1)/N; if(PEEL((ua + ub)/2, (va + vb)/2)) continue;
+    const q = [S(ua, va, PT/2), S(ub, va, PT/2), S(ub, vb, PT/2), S(ua, vb, PT/2)]; [0, 2, 1, 0, 3, 2].forEach(k => pos.push(q[k].x, q[k].y, q[k].z)); }
+  const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); fg.computeVertexNormals();
+  const skin = part(fg, skinM, {edges:0, outline:false}); root.add(skin);
+  /* 판 테두리 (두께가 보이는 옆면 대신 외곽선) */
+  const rim = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(A, A, PT)), new T.LineBasicMaterial({color:0x2b3038})); rim.position.copy(S(u2 + A/2, A/2)); root.add(rim);
+  /* 벗긴 곳: 내피 (칸 바닥) + 벌집 벽 (정면에서 보면 같은 크기 정육각형이 모서리를 나눔) */
+  const back = new T.Mesh(new T.PlaneGeometry(A, A), kit.toon(0x6b7380)); back.position.copy(S(u2 + A/2, A/2, -PT/2 + 0.002)); root.add(back);
+  const R = 0.045, H3 = Math.sqrt(3), wall = [], seen = new Set(), W2 = 0.006;
+  for(let rr = -1; rr <= 10; rr++) for(let qq = -1; qq <= 14; qq++){ const cx = u2 + A - qq*H3*R - (rr & 1 ? H3*R/2 : 0), cy = rr*1.5*R;
+    for(let k = 0; k < 6; k++){ const ta = Math.PI/6 + k*Math.PI/3, tb = ta + Math.PI/3, p1 = [cx + R*Math.cos(ta), cy + R*Math.sin(ta)], p2 = [cx + R*Math.cos(tb), cy + R*Math.sin(tb)];
+      const mx = (p1[0] + p2[0])/2, my = (p1[1] + p2[1])/2, id = Math.round(mx*1e4) + ',' + Math.round(my*1e4); if(seen.has(id)) continue; seen.add(id);
+      if(!PEEL(mx, my) || mx > u2 + A || my < 0) continue;
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1], L = Math.hypot(dx, dy), nx = -dy/L*W2/2, ny = dx/L*W2/2;
+      const q = [S(p1[0] + nx, p1[1] + ny, 0.004), S(p2[0] + nx, p2[1] + ny, 0.004), S(p2[0] - nx, p2[1] - ny, 0.004), S(p1[0] - nx, p1[1] - ny, 0.004)];
+      [0, 1, 2, 0, 2, 3].forEach(k => wall.push(q[k].x, q[k].y, q[k].z)); } }
+  const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(wall, 3));
+  const coreFill = new T.MeshBasicMaterial({color:0xc9ad5f, side:T.DoubleSide}); root.add(new T.Mesh(wg, coreFill));
+  /* 벗긴 가장자리 (외피 끝선) */
+  { const pts = []; for(let k = 0; k <= 60; k++){ const t = Math.PI/2 + k/60*Math.PI/2, x = u2 + A + 0.42*Math.cos(t), y = 0.36*Math.sin(t); pts.push(S(Math.max(u2, x), Math.max(0, y), PT/2 + 0.001)); }
+    root.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({color:0x2b3038}))); }
+  /* 판 오른쪽: 같은 판의 단면 (외피 · 벌집 코어 · 내피, 세로로 자른 면) */
+  const sx = u2 + A + 0.16, tS = 0.022, tC = 0.09, sec = new T.Group(); root.add(sec);
+  const slab = (x0, x1, mat) => { const m = part(new T.BoxGeometry(x1 - x0, A, 0.02), mat, {edges:30}); m.position.copy(S((x0 + x1)/2, A/2)); sec.add(m); return m; };
+  const secSkin = kit.toon(0x5d6470), secCore = kit.toon(0xe2c97f);
+  slab(sx, sx + tS, secSkin); const coreSlab = slab(sx + tS, sx + tS + tC, secCore); slab(sx + tS + tC, sx + 2*tS + tC, secSkin);
+  { const ls = []; for(let k = 1; k < 14; k++){ const y = A*k/14; ls.push(S(sx + tS, y, 0.011), S(sx + tS + tC, y, 0.011)); }   /* 벽 단면 (가로 줄) */
+    sec.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(ls), new T.LineBasicMaterial({color:0x7d6228}))); }
+  /* 옆 하중 화살표 (범례형): 왼쪽 위 모서리를 오른쪽으로 */
+  const arrow = () => { const g = new T.Group(), m = new T.MeshBasicMaterial({color:0x3a4550}); const sh = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.3, 12), m); sh.rotation.z = Math.PI/2; sh.position.x = 0.15; g.add(sh);
+    const c = new T.Mesh(new T.ConeGeometry(0.04, 0.09, 16), m); c.rotation.z = Math.PI/2; c.position.x = -0.015; g.add(c); root.add(g); return g; };
+  const ar1 = arrow(), ar2 = arrow();
+  const PANEL_V = 0.45;   /* 판 색 (정성): 같은 하중이 판 전체로 퍼짐 */
+  function pose(u){ const k = 0.5 - 0.5*Math.cos(2*Math.PI*u);
+    ar1.position.copy(t0); ar1.position.x += 0.1; ar1.scale.setScalar(0.4 + 0.6*k);
+    ar2.position.copy(S(u2, A)); ar2.position.x += 0.1; ar2.scale.setScalar(0.4 + 0.6*k);
+    const paint = (g, v) => g.userData.mat.color.copy(mixS(v));
+    paint(tr.D, k); paint(tr.T, k/Math.SQRT2); paint(tr.R, k/Math.SQRT2); paint(tr.L, 0); paint(tr.B, 0);
+    skinM.color.copy(mixC(PANEL_V*k)).multiplyScalar(0.8); }   /* 넓은 평면은 툰 밝은 단에 걸려 관보다 밝게 보여 낮춤 */
+  pose(0);
+  const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mixS(v).getHexString()).join(',');
+  const overlay = `<div class="ink-cbar"><b>받는 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
+  return { root, pose, overlay,
+    callouts:[
+      { name:'스페이스 프레임: 관을 따라 선으로', at:v => v.copy(tr.B.position), side:'B' },
+      { name:'모노코크: 판 전체가 면으로', at:v => v.copy(S(u2 + 0.35, 0.02, PT/2)), side:'B' },
+      { name:'외피를 벗긴 벌집 코어', at:v => v.copy(S(u2 + A - 0.12, 0.10, 0.005)), side:'T' },
+      { name:'단면: 외피 · 코어 · 내피', at:v => v.copy(coreSlab.position).setY(A*0.8), side:'T' },
+    ],
+    legends:[ { obj:ar1, text:'옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -16594,7 +16670,7 @@ const INK_FIGS = {
 const INK_PILOT = {
   monocoque: () => [
     { build:MONO_BUILD, view:{ target:new THREE.Vector3(1.0, 0.36, 0), th:1.05, ph:1.08, r:4.1 }, margin:10, px:0.75, controls:false, aria:'탄소 샌드위치 풀 모노코크, 옆면 절개로 외피 · 벌집 코어 · 내피, 강관 롤후프와 지지대 (끌면 회전)' },
-    { build:SAND_BUILD, view:{ target:new THREE.Vector3(-1.53, 0.42, 0), half:1.12, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'외피 두 장을 붙인 판과 사이에 허니콤 코어를 끼운 판에 같은 하중' },
+    { build:PANEL_BUILD, view:{ target:new THREE.Vector3(-1.45, 0.45, 0), half:1.2, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'같은 옆 하중: 스페이스 프레임 대각 칸은 관을 따라, 모노코크 벌집 판은 판 전체로 받음' },
   ],
 };
 </script>
