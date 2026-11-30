@@ -16756,10 +16756,10 @@ function BRACKET_BUILD(kit){
   const [qF, qA] = parts;
   return { root, pose,
     callouts:[
-      { name:'브래킷 (두 장, 관 모양대로 깎아 용접)', at:v => v.set(qF.n[0], qF.yHi + TP/2, qF.n[2] + ZC + 0.008), side:'T' },   /* 뒤 고정점(Fb) 위 판 끝 */
+      { name:'브래킷', at:v => v.set(qF.n[0], qF.yHi + TP/2, qF.n[2] + ZC + 0.008), side:'T' },   /* 뒤 고정점(Fb) 위 판 끝 */
       { name:'볼트 · 너트', at:v => v.set(qA.n[0] + 0.006, qA.yHi + TP/2 + 0.004, qA.P.z + 0.004).add(qA.bolt.position), side:'T' },   /* 앞 고정점(Ab) 볼트 머리 */
       { name:'A암 로드엔드', at:v => v.copy(qA.P).addScaledVector(qA.dh, 0.03).setY(qA.P.y + 0.0055).add(arm.position), side:'B' },
-      { name:'노드 (관 여러 개가 만나는 점)', at:v => v.set(qA.n[0] - 0.004, qA.yHi + TP/2 + 0.025, qA.n[2] + RT), side:'B' },
+      { name:'노드 (관 여러 개가 만나는 점)', at:v => v.set(qA.n[0] - 0.006, qA.n[1] + RT, qA.n[2] - 0.016), side:'B' },   /* Ab: 가로 관 · 세로 관 · 가로지르는 관이 만나는 윗면 (브래킷 안쪽) */
     ] };
 }
 
