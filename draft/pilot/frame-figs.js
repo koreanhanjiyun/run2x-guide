@@ -48,6 +48,13 @@ function FRAME_BUILD(kit){
   const nodeK = 'Ms', node = part(new T.SphereGeometry(0.042, 24, 16), M.hero, {edges:0}); node.position.copy(L(nodeK)); root.add(node);
   /* 바퀴 (고스트): REF4 위치 · 크기 */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  /* A암 (고스트): 안쪽 끝 = 프레임 노드 · 세로 부재 위 받침, 바깥 끝 = 바퀴 안 볼조인트 (REF4 서스 위치를 읽은 값) */
+  const gArm = (p, q) => { const g = ghost(cylBetween(p, q, 0.009, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.3; root.add(g); };
+  const lerpK = (a, b, y) => { const A = L(a), B = L(b); return A.lerp(B, (y - A.y)/(B.y - A.y)); };
+  [1, -1].forEach(sg => { const Z = v => v.clone().setZ(v.z*sg);
+    const fL = P(1.62, 0.15, 0.55), fU = P(1.60, 0.37, 0.50), rL = P(0.0, 0.16, 0.52), rU = P(0.0, 0.36, 0.49);
+    [[L('Fb'), fL], [L('Ab'), fL], [lerpK('Fb', 'Fs', 0.30), fU], [lerpK('Ab', 'As', 0.30), fU],
+     [L('Zb'), rL], [L('Rb'), rL], [L('Zt'), rU], [L('Rt'), rU]].forEach(([i, o]) => gArm(Z(i), Z(o))); });
   return { root,
     callouts:[
       { name:'노드 (관 여러 개가 만나는 점)', at:v => v.copy(L(nodeK)), side:'T' },
