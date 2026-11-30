@@ -108,6 +108,10 @@ const INK3D = (() => {
       if(b.dataset.v3v){ orb.set(b.dataset.v3v); sync(); dirty = true; }
       else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
       else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
+    /* 돌릴 수 있는 그림만 오른쪽 아래에 3D 배지 (2026-11-30, 시점 고정 그림과 구분) */
+    if(!o.fixed){ const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
+      bd.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.2 6.2A5.4 5.4 0 0 0 3 5.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6 2.4v3.1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 9.8A5.4 5.4 0 0 0 13 10.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.4 13.6v-3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3D</span>';
+      fig.insertBefore(bd, lb); }   /* 라벨 층 아래: 돌리다 라벨이 겹쳐도 글자가 위 */
     let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     /* 화면 밖이면 그리지 않음 */

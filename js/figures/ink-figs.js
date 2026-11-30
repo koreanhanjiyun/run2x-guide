@@ -283,16 +283,17 @@ function monoGeo(T){ const NX = 300, NA = 200, [L0, L1, L2] = MONO_L;
   const xs = []; for(let i = 0; i <= NX; i++) xs.push(MONO_X0 + (MONO_X1 - MONO_X0)*i/NX);
   const gap = xs.map(x => monoGap(x, 0));
   /* 고리 i 의 j 번째 점: 윗면 가운데에서 잰 각 θ = gap → 2π − gap (구멍 가장자리가 j = 0 · NA 선에 정확히 놓임) */
-  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt, n] = monoAt(x), yc = (yb + yt)/2, th = gap[i] + (2*Math.PI - 2*gap[i])*j/NA, a = Math.PI/2 + th, c = Math.cos(a), s = Math.sin(a), e = 2/n;
+  /* 양 끝 고리의 안쪽 겹(off > 0)은 벽 두께만큼 안으로 들여서, 벌크헤드가 두께 있는 벽으로 막히게 함 */
+  const P = (i, j, off) => { const x = xs[i] + (i === 0 ? off : i === NX ? -off : 0), [, w0, yb, yt, n] = monoAt(xs[i]), yc = (yb + yt)/2, th = gap[i] + (2*Math.PI - 2*gap[i])*j/NA, a = Math.PI/2 + th, c = Math.cos(a), s = Math.sin(a), e = 2/n;
     return [x, yc + ((yt - yb)/2 - off)*Math.sign(s)*Math.pow(Math.abs(s), e), (w0 - off)*Math.sign(c)*Math.pow(Math.abs(c), e)]; };
   const cen = (i, j) => { const A = P(i, j, 0), B = P(i + 1, j + 1, 0); return [(A[0] + B[0])/2, (A[1] + B[1])/2, (A[2] + B[2])/2]; };
   const O = [];   /* O = 외피가 있음 (옆면 절개창 아님) */
   for(let i = 0; i < NX; i++){ O.push([]); for(let j = 0; j < NA; j++){ const [x, y, z] = cen(i, j); O[i].push(!(MONO_WS*z > 0.05 && winE(x, y, MONO_WIN.ax, MONO_WIN.ay) < 1)); } }   /* (벌집 코어 위치 참고용) */
-  const B = { carbon:[], inner:[] };
+  const B = { carbon:[], inner:[], back:[] };   /* back = 내피 안쪽 면 · 안쪽 판 (외곽선 없이: 외곽선이 바깥 판을 뚫고 비치지 않게) */
   const quad = (o, a, b, c, d) => o.push(...a, ...b, ...c, ...a, ...c, ...d);
   const band = (pa, pb, o0, o1, tgt) => quad(tgt, pa(o0), pb(o0), pb(o1), pa(o1));
   for(let i = 0; i < NX; i++) for(let j = 0; j < NA; j++){
-    quad(B.carbon, P(i, j + 1, L2), P(i + 1, j + 1, L2), P(i + 1, j, L2), P(i, j, L2));                             /* 내피 안쪽 면 */
+    quad(B.back, P(i, j + 1, L2), P(i + 1, j + 1, L2), P(i + 1, j, L2), P(i, j, L2));                               /* 내피 안쪽 면 */
     const cs = [P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)], inW = c => MONO_WS*c[2] > 0.05 && winE(c[0], c[1], MONO_WIN.ax, MONO_WIN.ay) < 1, nIn = cs.filter(inW).length;
     if(nIn === 0) quad(B.carbon, ...cs);                                                                           /* 외피 */
     else if(nIn === 4) quad(B.inner, P(i, j, L1), P(i + 1, j, L1), P(i + 1, j + 1, L1), P(i, j + 1, L1));          /* 절개창: 내피 바깥 면 (벌집 칸 바닥) */
@@ -305,9 +306,10 @@ function monoGeo(T){ const NX = 300, NA = 200, [L0, L1, L2] = MONO_L;
     for(let k = 0; k < n; k++){ const t0 = k/n*2*Math.PI, t1 = (k + 1)/n*2*Math.PI; band(o => pt(t0, o), o => pt(t1, o), 0, L0, B.carbon); } }
   /* 콕핏 가장자리 = 외피로 감싼 마감 (j = 0 · NA 선을 따라 0 → L2 한 장, 매끄러운 곡선) */
   for(let i = 0; i < NX; i++){ if(!gap[i] && !gap[i + 1]) continue; [0, NA].forEach(j => band(o => P(i, j, o), o => P(i + 1, j, o), 0, L2, B.carbon)); }
-  /* 앞 · 뒤 벌크헤드: 막힘 */
-  [[0, -1], [NX, 1]].forEach(([i, sg]) => { const x = xs[i], [, , yb, yt] = monoAt(x), c = [x, (yb + yt)/2, 0];
-    for(let j = 0; j < NA; j++){ const A = P(i, j, 0), Bp = P(i, j + 1, 0); if(sg > 0) B.carbon.push(...c, ...A, ...Bp); else B.carbon.push(...c, ...Bp, ...A); } });
+  /* 앞 · 뒤 벌크헤드: 바깥 판(x 끝)과 안쪽 판(벽 두께만큼 안) 두 장 = 두께 있는 벽 */
+  [[0, -1], [NX, 1]].forEach(([i, sg]) => { const [, , yb, yt] = monoAt(xs[i]);
+    [[0, sg], [L2, -sg]].forEach(([off, f]) => { const c = [xs[i] - sg*off, (yb + yt)/2, 0];
+      const tg = off ? B.back : B.carbon; for(let j = 0; j < NA; j++){ const A = P(i, j, off), Bp = P(i, j + 1, off); if(f > 0) tg.push(...c, ...A, ...Bp); else tg.push(...c, ...Bp, ...A); } }); });
   /* 벌집 코어: 같은 크기 정육각형이 모서리를 나눠 갖는 벽만 (속은 빔). 절개창 두 타원 사이에만, 벽 높이 = 외피 안 → 코어 안 */
   const R = 0.026, H3 = Math.sqrt(3), wall = [], top = [], seen = new Set(), key = (x, y) => Math.round(x*2e4) + ',' + Math.round(y*2e4);
   const W = MONO_WIN;
@@ -320,7 +322,7 @@ function monoGeo(T){ const NX = 300, NA = 200, [L0, L1, L2] = MONO_L;
       quad(wall, a0, b0, b1, a1); top.push(...a0, ...b0, ...a1, ...b1); } }
   const mk = arr => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g; };
   const tl = new T.BufferGeometry(); tl.setAttribute('position', new T.Float32BufferAttribute(top, 3));
-  return { carbon:mk(B.carbon), inner:mk(B.inner), wall:mk(wall), wallLine:tl }; }
+  return { carbon:mk(B.carbon), back:mk(B.back), inner:mk(B.inner), wall:mk(wall), wallLine:tl }; }
 
 function MONO_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
@@ -328,7 +330,7 @@ function MONO_BUILD(kit){
   const F = FRAME_GEO(T);
   const carbon = kit.toon(0x4b525e, {side:T.DoubleSide}), innerM = kit.toon(0x6b7380, {side:T.DoubleSide}), coreM = kit.toon(0xe2c97f, {side:T.DoubleSide});
   const G = monoGeo(T);
-  root.add(part(G.carbon, carbon, {edges:0}), part(G.inner, innerM, {edges:0}), part(G.wall, coreM, {edges:0, outline:false}));
+  root.add(part(G.carbon, carbon, {edges:0}), part(G.back, carbon, {edges:0, outline:false}), part(G.inner, innerM, {edges:0}), part(G.wall, coreM, {edges:0, outline:false}));
   root.add(new T.LineSegments(G.wallLine, new T.LineBasicMaterial({color:0x7d6228})));
   /* 강관: 프론트 롤후프 · 메인 롤후프 · 메인 롤후프 지지대 (뒤에서 받침) */
   root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));

@@ -3904,3 +3904,7 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-cbar{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2)}
 .ink-cbar b{font-weight:600;color:var(--ink);margin-right:2px}
 .ink-cbar i{display:block;width:96px;height:9px;border:1px solid #8a93a3}
+
+/* 돌릴 수 있는 3D 그림 표시 (ink3d.js, 시점 고정 그림에는 없음). 그림 오른쪽 아래 고정 */
+.ink-3d{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 6px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.9);color:var(--ink-2);font-size:11.5px;font-weight:600;line-height:1;pointer-events:none}
+.ink-3d svg{display:block}
