@@ -4,47 +4,54 @@
    - 그림 2: 사각형 칸 vs 대각 부재를 넣은 칸, 같은 옆 하중 (움직임 = 원리 → 애니메이션)
    ============================================================ */
 /* --- 그림 1 --- */
+/* 노드 배치 · 비율 = REF4 프레임(사이트 img/3d/ref4s.glb 의 frame 메시를 세 방향 도면으로 읽은 값, m).
+   뒤 차축 x = 0 · 앞 차축 x = 1.61 · 메인 롤후프 x = 0.67 · 프론트 롤후프 x = 1.42 · 앞 벌크헤드 x = 2.18.
+   관 끝은 모두 노드에서 만나게 정리 (가공 브래킷 · 작은 보강관은 뺌) */
 function FRAME_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
   const P = (x, y, z) => new T.Vector3(x, y, z);
-  /* 한쪽(왼쪽 z > 0) 노드. 오른쪽은 z 를 뒤집어 씀 */
+  /* 왼쪽(z > 0) 노드. 오른쪽은 z 를 뒤집어 씀 */
   const N = {
-    Rb:[0.05, 0.13, 0.21], Rt:[0.05, 0.42, 0.21],                       // 맨 뒤
-    Qb:[0.42, 0.09, 0.26], Qt:[0.42, 0.43, 0.25],                       // 모터 · 배터리 칸 앞
-    Mb:[0.82, 0.05, 0.30], Ms:[0.82, 0.30, 0.31], Mu:[0.82, 0.45, 0.31], Mh:[0.82, 0.74, 0.27], Mt:[0.82, 1.04, 0.18],   // 메인 롤후프
-    Fb:[1.50, 0.05, 0.24], Fs:[1.50, 0.31, 0.27], Fu:[1.50, 0.44, 0.25], Ft:[1.50, 0.58, 0.17],                       // 프론트 롤후프
-    Bb:[2.05, 0.10, 0.15], Bt:[2.05, 0.40, 0.15],                       // 앞 벌크헤드
+    Zb:[-0.10, 0.10, 0.18], Zt:[-0.10, 0.33, 0.18],                     // 맨 뒤 (뒤 서스 · 구동계 받침)
+    Rb:[0.13, 0.07, 0.23], Rt:[0.13, 0.36, 0.23],                       // 메인 롤후프 버팀이 내려오는 뒤 노드
+    Qb:[0.27, 0.07, 0.29],                                              // 뒤 바닥 노드
+    Mb:[0.67, 0.07, 0.29], Ms:[0.67, 0.36, 0.33], Mt:[0.67, 1.02, 0.15],   // 메인 롤후프 (아래 · 측면 충격 높이 · 버팀 노드)
+    Fb:[1.42, 0.14, 0.20], Fs:[1.42, 0.36, 0.21], Ft:[1.42, 0.58, 0.19],   // 프론트 롤후프
+    Ab:[1.77, 0.14, 0.18], As:[1.77, 0.36, 0.18],                       // 앞 서스 뒤쪽 A암 받침 칸
+    Ut:[1.60, 0.565, 0.185],                                            // 프론트 롤후프 버팀 중간 노드
+    Bb:[2.18, 0.17, 0.18], Bt:[2.18, 0.52, 0.18],                       // 앞 벌크헤드
   };
   const L = k => P(N[k][0], N[k][1], N[k][2]), Rr = k => P(N[k][0], N[k][1], -N[k][2]);
-  const r1 = 0.0127, r2 = 0.0105;   /* 굵은 부재(롤후프 등) · 일반 부재 — 화면 굵기 차이만 */
-  const tubes = [];   /* [a, b, r, mat] */
-  const both = (a, b, r) => { tubes.push([L(a), L(b), r]); tubes.push([Rr(a), Rr(b), r]); };
-  const across = (a, b, r) => tubes.push([L(a), Rr(b || a), r]);
-  /* 옆면 */
-  ['Rb-Qb', 'Qb-Mb', 'Mb-Fb', 'Fb-Bb', 'Rt-Qt', 'Qt-Mu', 'Fs-Ms', 'Bt-Fu', 'Rb-Rt', 'Qb-Qt', 'Bb-Bt'].forEach(s => { const [a, b] = s.split('-'); both(a, b, r2); });
-  both('Rb', 'Qt', r2); both('Qb', 'Mu', r2); both('Bb', 'Fu', r2);                 // 옆면 대각
-  both('Ft', 'Bt', r2);                                                              // 프론트 롤후프 버팀
-  both('Mt', 'Qt', r2);                                                              // 메인 롤후프 버팀
-  both('Fb', 'Ms', r2);                                                              // 측면 충격 구조 대각 (주인공 하나는 아래에서 색을 바꿈)
+  const r1 = 0.0127, r2 = 0.0105;
+  const tubes = [];
+  const both = (a, b) => { tubes.push([L(a), L(b), r2]); tubes.push([Rr(a), Rr(b), r2]); };
+  const across = (a, b) => tubes.push([L(a), Rr(b || a), r2]);
+  /* 옆면: 뒤 칸 */
+  ['Zb-Zt', 'Zb-Rb', 'Zt-Rt', 'Zb-Rt', 'Rb-Rt', 'Rb-Qb', 'Qb-Mb', 'Rt-Ms', 'Rt-Qb', 'Qb-Ms'].forEach(s => both(...s.split('-')));
+  both('Mt', 'Rt');                                                     // 메인 롤후프 버팀
+  /* 옆면: 측면 충격 구조 (메인 ↔ 프론트 롤후프) */
+  ['Ms-Fs', 'Mb-Fb', 'Mb-Fs', 'Ms-Ft'].forEach(s => both(...s.split('-')));
+  /* 옆면: 앞 칸 (프론트 롤후프 ↔ 벌크헤드) */
+  ['Fb-Ab', 'Ab-Bb', 'Fs-As', 'Ab-As', 'Ft-Ut', 'Ut-Bt', 'Fs-Ut', 'Ut-As', 'As-Bt', 'As-Bb', 'Fb-As', 'Bb-Bt'].forEach(s => both(...s.split('-')));
   /* 가로 */
-  ['Rb', 'Rt', 'Qb', 'Qt', 'Mb', 'Mh', 'Fb', 'Bb', 'Bt'].forEach(k => across(k, k, r2));
-  across('Rb', 'Rt', r2); across('Bb', 'Bt', r2); across('Qb', 'Mb', r2); across('Mb', 'Fb', r2);   // 뒤 · 앞 · 바닥 대각
+  ['Zb', 'Zt', 'Rb', 'Rt', 'Qb', 'Mb', 'Fb', 'Ab', 'As', 'Ut', 'Bb', 'Bt'].forEach(k => across(k));
+  across('Zb', 'Zt'); across('Rb', 'Rt'); across('Qb', 'Mb'); across('Mb', 'Fb'); across('Fb', 'Ab'); across('Bb', 'Bt');   // 칸마다 대각 하나
   /* 롤후프 (굽힌 관 하나) */
-  const hoop = (ks, apex) => { const pts = ks.map(L).concat([apex], ks.slice().reverse().map(Rr)); return new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.2), 160, r1, 16); };
+  const hoop = (ks, apex) => { const pts = ks.map(L).concat([apex], ks.slice().reverse().map(Rr)); return new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.15), 200, r1, 16); };
   const steel = M.steel;
-  root.add(part(hoop(['Mb', 'Ms', 'Mu', 'Mh', 'Mt'], P(0.82, 1.10, 0)), steel, {edges:0}));
-  root.add(part(hoop(['Fb', 'Fs', 'Fu', 'Ft'], P(1.50, 0.62, 0)), steel, {edges:0}));
-  /* 주인공 대각 부재 하나 (왼쪽 측면 충격 구조 대각) · 주인공 노드 하나 (왼쪽 메인 롤후프 · 측면 충격 구조 만나는 점) */
-  const heroA = L('Fb'), heroB = L('Ms');
+  root.add(part(hoop(['Mb', 'Ms', 'Mt'], P(0.67, 1.135, 0)), steel, {edges:0}));
+  root.add(part(hoop(['Fb', 'Fs', 'Ft'], P(1.42, 0.625, 0)), steel, {edges:0}));
+  /* 주인공: 측면 충격 구조 대각 하나 · 노드 하나 (메인 롤후프 측면 충격 높이 = 관 다섯 개가 만나는 점) */
+  const heroA = L('Mb'), heroB = L('Fs');
   tubes.forEach(([a, b, r]) => { const hero = a.equals(heroA) && b.equals(heroB); root.add(part(cylBetween(a, b, hero ? r*1.25 : r, 16), hero ? M.hero : steel, {edges:0})); });
   const nodeK = 'Ms', node = part(new T.SphereGeometry(0.042, 24, 16), M.hero, {edges:0}); node.position.copy(L(nodeK)); root.add(node);
-  /* 바퀴 (고스트): 위치만 */
-  [[1.75, 0.62], [1.75, -0.62], [0.20, 0.62], [0.20, -0.62]].forEach(([x, z]) => { const g = ghost(new T.CylinderGeometry(0.26, 0.26, 0.2, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.26, z); root.add(g); });
+  /* 바퀴 (고스트): REF4 위치 · 크기 */
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   return { root,
     callouts:[
       { name:'노드 (관 여러 개가 만나는 점)', at:v => v.copy(L(nodeK)), side:'T' },
-      { name:'대각 부재 (칸을 삼각형으로)', at:v => v.copy(heroA).lerp(heroB, 0.45), side:'T' },
+      { name:'대각 부재 (칸을 삼각형으로)', at:v => v.copy(heroA).lerp(heroB, 0.55), side:'T' },
     ] };
 }
 
@@ -57,7 +64,7 @@ function CELL_BUILD(kit){
   const cT = 0x2f7de1, cC = 0xe5482f;   /* 인장 파랑 · 압축 빨강 (범례 글자와 같은 색) */
   /* 응력 색 (유한요소 결과처럼 무지개 색): v = |부재 힘| / 최대(√2 P) → 파랑 → 하늘 → 초록 → 노랑 → 빨강. 부재 하나 안은 축력이 같으므로 한 색 */
   const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = a => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - a)));
-    return new T.Color(f(3), f(2), f(1)).lerp(new T.Color(1, 1, 1), 0.45); };
+    const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };   /* 채도 · 밝기를 눌러 눈부심 줄임 */
   const own = () => kit.toon(0xffffff);
   function ground(u0){ const g = new T.Group(); const bar = part(new T.BoxGeometry(A + 0.5, 0.05, 0.12).translate(0, -0.025 - r, 0), M.dark, {edges:30}); g.add(bar);
     for(let k = 0; k < 12; k++){ const h = part(cylBetween(S(-0.7 + k*0.13, -r - 0.05), S(-0.78 + k*0.13, -r - 0.15), 0.008, 8), M.dark, {edges:0}); g.add(h); }

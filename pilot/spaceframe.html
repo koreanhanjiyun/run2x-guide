@@ -18,15 +18,15 @@
     <section class="card"><h2>그림 1 · 차체 전체</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 사각형 칸과 삼각형 칸</h2><div id="f2"></div></section>
   </div>
-  <p class="note">일반 FS 배치로 만든 그림입니다(REF4 아님).</p>
+  <p class="note">그림 1 노드 배치 · 비율은 REF4 프레임 기준.</p>
 </main>
 <script src="../vendor/three/three.min.js"></script>
 <script src="../js/figures/view3d.js"></script>
 <script src="ink3d.js"></script>
 <script src="frame-figs.js"></script>
 <script>
-  window.__f1 = INK3D.mount(document.getElementById('f1'), { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.36, 0), th:0.72, ph:1.02, r:3.75 }, margin:10, px:0.75, controls:false });
-  window.__f2 = INK3D.mount(document.getElementById('f2'), { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:0.98, mode:'side' }, anim:{ period:3 }, margin:10, controls:false, fixed:true });
+  window.__f1 = INK3D.mount(document.getElementById('f1'), { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.0 }, margin:10, px:0.75, controls:false });
+  window.__f2 = INK3D.mount(document.getElementById('f2'), { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:0.98, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true });
 </script>
 </body>
 </html>
