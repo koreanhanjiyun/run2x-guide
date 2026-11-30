@@ -1,0 +1,125 @@
+/* ============================================================
+   잉크 선 3D 그림 틀 (2026-11-26 시범)
+   - 3단 명암 툰 재질 + 잉크 모서리선 + 화면 기준 두께가 일정한 외곽선 + 점선 숨은선(고스트)
+   - 라벨: 그림 양옆 두 줄에 글자, 꺾인 연결선(진한 주황 + 흰 테두리)으로 부품 위 점에 이음
+   - three.js r147 전역(THREE) 기준. 사이트 공통 시점 · 조작(V3D)과 같이 씀
+   - 2026-11-30 사이트 부품 카드에 씀(js/figures/ink-figs.js 의 INK_FIGS). 화면에 보일 때만 그리고, destroy() 로 WebGL 을 놓음
+   일부 코드는 아래 MIT 저작물을 옮겨 r147 · 사이트 양식에 맞게 고침
+     Inkworks kit.js        — Copyright (c) 2026 exploraX (github.com/Moh4696/inkworks-skill), MIT License
+     open-3d-skills Labels  — Copyright (c) 2026 exploraX (github.com/Moh4696/open-3d-skills), MIT License
+   ============================================================ */
+const INK3D = (() => {
+  const INK_HEX = 0x161b26;
+
+  function makeKit(canvas){
+    const T = THREE, INK = new T.Color(INK_HEX);
+    const renderer = new T.WebGLRenderer({canvas, antialias:true, alpha:true});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
+    const scene = new T.Scene();
+    /* r147 은 예전 조명 단위 → Inkworks(r160대) 값 ÷ π */
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a96aa, 0.62)); const sun = new T.DirectionalLight(0xffffff, 0.78); sun.position.set(4, 8, 6); scene.add(sun);
+    /* 3단 명암: 손으로 칠한 도면처럼 */
+    const ramp = new T.DataTexture(new Uint8Array([150,150,150,255, 205,205,205,255, 255,255,255,255]), 3, 1);
+    ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+    const toon = (hex, x) => new T.MeshToonMaterial(Object.assign({color:hex, gradientMap:ramp, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}, x || {}));
+    const M = { steel:toon(0xc3ccd8), alloy:toon(0xeef1f5), dark:toon(0xa4afbe), rubber:toon(0x9aa2b0), hero:toon(0xa57be6), hero2:toon(0xf0c98e) };
+    const lineMat = new T.LineBasicMaterial({color:INK, transparent:true, opacity:0.85});
+    const ghostLine = new T.LineDashedMaterial({color:INK, transparent:true, opacity:0.4, dashSize:0.012, gapSize:0.009});
+    const ghostFill = new T.MeshBasicMaterial({color:0x6b8ab0, transparent:true, opacity:0.035, depthWrite:false, side:T.DoubleSide});
+    /* 외곽선: 뒤집은 껍데기를 화면에서 일정한 픽셀만큼 법선 방향으로 밀어냄. uPx = 1 px 의 세계 길이(깊이 1 기준), 정투영이면 uOrtho = 1 */
+    const outlineMat = new T.ShaderMaterial({
+      uniforms:{ uColor:{value:INK.clone()}, uPx:{value:0.002}, uOrtho:{value:0} },
+      vertexShader:`uniform float uPx; uniform float uOrtho;
+        void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal);
+          mv.xyz += n * uPx * mix(max(-mv.z, 0.1), 1.0, uOrtho); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader:`uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }`,
+      side:T.BackSide });
+    /* 부품: 툰 면 + 잉크 모서리 + 외곽선 */
+    function part(geo, mat, o){ o = o || {}; const g = new T.Group(); g.add(new T.Mesh(geo, mat));
+      if(o.edges !== 0) g.add(new T.LineSegments(new T.EdgesGeometry(geo, o.edges || 30), lineMat));
+      if(o.outline !== false) g.add(new T.Mesh(geo, outlineMat)); return g; }
+    /* 숨은선 고스트: 거의 안 보이는 면 + 점선 모서리 (위치만 알려 주는 주변 부품) */
+    function ghost(geo, th){ const g = new T.Group(); g.add(new T.Mesh(geo, ghostFill));
+      const l = new T.LineSegments(new T.EdgesGeometry(geo, th || 30), ghostLine); l.computeLineDistances(); g.add(l); return g; }
+    /* 두 점 사이 원통 (축 = 두 점 방향) */
+    const Y = new T.Vector3(0, 1, 0);
+    function cylBetween(a, b, r, seg){ const d = b.clone().sub(a), L = d.length(), g = new T.CylinderGeometry(r, r, L, seg || 24);
+      g.applyQuaternion(new T.Quaternion().setFromUnitVectors(Y, d.normalize())); g.translate((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2); return g; }
+    /* 축이 X 인 원통 (피벗 · 로드엔드 눈) */
+    const xCyl = (r, len, seg) => new T.CylinderGeometry(r, r, len, seg || 28).rotateZ(Math.PI/2);
+    /* 단위 높이(+Y) 코일 스프링 — scale.y 로 눌림 · 늘어남 */
+    function springGeo(r, turns, wire){ const pts = [], N = turns*24; for(let k = 0; k <= N; k++){ const a = k/N*turns*Math.PI*2; pts.push(new T.Vector3(Math.cos(a)*r, k/N, Math.sin(a)*r)); }
+      return new T.TubeGeometry(new T.CatmullRomCurve3(pts), N*2, wire, 6); }
+    /* 판 모양(앞에서 본 평면 z-y 의 다각형/곡선) → X 방향 두께 */
+    function plate(shape, t){ const g = new T.ExtrudeGeometry(shape, {depth:t, bevelEnabled:false, curveSegments:20}); g.translate(0, 0, -t/2); g.rotateY(-Math.PI/2); return g; }   /* 모양 x→Z, y→Y, 두께→X */
+    /* 카메라에 맞춰 외곽선 굵기(px) */
+    function outlinePx(cam, px){ const h = renderer.domElement.clientHeight || 400;
+      if(cam.isOrthographicCamera){ outlineMat.uniforms.uOrtho.value = 1; outlineMat.uniforms.uPx.value = px*(cam.top - cam.bottom)/h; }
+      else { outlineMat.uniforms.uOrtho.value = 0; outlineMat.uniforms.uPx.value = px*2*Math.tan(cam.fov*Math.PI/360)/h; } }
+    return { T, renderer, scene, INK, toon, M, lineMat, ghostLine, ghostFill, outlineMat, part, ghost, cylBetween, xCyl, springGeo, plate, outlinePx };
+  }
+
+  /* 라벨: 기준점의 화면 위치에 따라 왼쪽 · 오른쪽 줄로 나누고, 줄 안에서는 위아래 순서를 지키며 겹침만 밀어냄 → 선이 엇갈리지 않음.
+     범례(legend: true)는 연결선 없이 표시 바로 옆에 색 글자 */
+  class Labels {
+    constructor(box, canvas, o){ o = o || {}; this.box = box; this.canvas = canvas; this.margin = o.margin || 18; this.gap = o.gap || 8; this.items = [];
+      this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg.setAttribute('class', 'ink-lead'); box.appendChild(this.svg); }
+    add(obj, text, o){ o = o || {}; const el = document.createElement('div'); el.className = 'ink-lab' + (o.legend ? ' lg' : ''); el.textContent = text; if(o.color) el.style.color = o.color; this.box.appendChild(el);
+      const it = { obj, el, anchor:new THREE.Vector3(...(o.anchor || [0, 0, 0])), at:o.at || null, legend:!!o.legend, dx:o.dx || 0, dy:o.dy || 0, side:o.side || null };
+      if(!it.legend){ const NS = 'http://www.w3.org/2000/svg'; it.halo = document.createElementNS(NS, 'path'); it.halo.setAttribute('class', 'h'); it.line = document.createElementNS(NS, 'path'); it.dot = document.createElementNS(NS, 'circle'); it.dot.setAttribute('r', '3');
+        this.svg.append(it.halo, it.line, it.dot); }
+      this.items.push(it); return it; }
+    update(cam){ const W = this.canvas.clientWidth, H = this.canvas.clientHeight, mid = W/2, v = new THREE.Vector3(), shown = [];
+      for(const it of this.items){ if(it.at){ it.at(v); v.applyMatrix4(it.obj.matrixWorld); } else { v.copy(it.anchor); it.obj.localToWorld(v); } v.project(cam);
+        const vis = it.obj.visible !== false && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        it.el.style.display = vis ? '' : 'none'; if(it.line){ [it.halo, it.line, it.dot].forEach(e => e.style.display = vis ? '' : 'none'); } if(!vis) continue;
+        it.sx = (v.x*0.5 + 0.5)*W; it.sy = (-v.y*0.5 + 0.5)*H; it.h = it.el.offsetHeight || 18; it.w = it.el.offsetWidth || 60;
+        if(it.legend){ it.el.style.transform = `translate(${Math.round(it.sx + it.dx)}px, ${Math.round(it.sy + it.dy - it.h/2)}px)`; continue; }
+        shown.push(it); }
+      /* 위 · 아래 줄(side 'T' · 'B'): 글자를 위 · 아래 가장자리에 두고 기준점까지 곧은 선. 겹치면 오른쪽으로 밀고, 넘치면 왼쪽으로 당김 */
+      for(const sd of ['T', 'B']){ const row = shown.filter(it => it.side === sd).sort((a, b) => a.sx - b.sx); let x = this.margin;
+        for(const it of row){ it.lx = Math.max(it.sx - it.w/2, x); x = it.lx + it.w + 14; }
+        const over = x - 14 - (W - this.margin); if(over > 0) row.forEach(it => it.lx -= over);
+        for(const it of row){ const y = sd === 'T' ? this.margin : H - this.margin - it.h; it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
+          const ex = Math.min(Math.max(it.sx, it.lx + 8), it.lx + it.w - 8), ey = sd === 'T' ? y + it.h + 3 : y - 3, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
+          it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } }
+      for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = this.margin;
+        for(const it of col){ it.ly = Math.max(it.sy - it.h/2, y); y = it.ly + it.h + this.gap; }
+        const over = y - this.gap - (H - this.margin); if(over > 0) col.forEach(it => it.ly -= over);
+        for(const it of col){ const x = left ? this.margin : W - this.margin - it.w; it.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(it.ly)}px)`; it.el.style.textAlign = left ? 'left' : 'right';
+          const ex = left ? x + it.w + 6 : x - 6, ey = it.ly + it.h/2, bend = left ? ex + 16 : ex - 16, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${bend.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
+          it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } } }
+  }
+  /* 그림 하나 띄우기: box 안에 캔버스 · 라벨 · 조작 줄.
+     o = { build(kit) → {root, callouts:[{name, at(v) | anchor, side}], legends:[{obj, text, color, dx, dy}], pose(u)},
+           view:{target, th, ph, r, half, mode}, anim:{period}, real, px } */
+  function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
+    const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
+    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false}, o.view)); if(o.view && o.view.mode) orb.set(o.view.mode);
+    const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
+    (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor}));
+    let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
+    if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
+    const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */
+    ctl.innerHTML = (o.anim ? '<button type="button" data-k="play" aria-pressed="true">❚❚ 멈춤</button>' : '') + V3D.viewBtns(orb.st.mode).replace(/^<div[^>]*>|<\/div>$/g, '') + '<button type="button" data-k="cam">시점 값</button><code class="ink-cam"></code>';
+    const sync = () => ctl.querySelectorAll('[data-v3v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v3v === orb.st.mode)));
+    const camTxt = ctl.querySelector('.ink-cam'); camTxt.hidden = true;
+    ctl.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.v3v){ orb.set(b.dataset.v3v); sync(); dirty = true; }
+      else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
+      else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
+    const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
+    /* 화면 밖이면 그리지 않음 */
+    let seen = true, raf = 0, dead = false; const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; if(seen) dirty = true; }) : null; if(io) io.observe(fig);
+    function frame(now){ if(dead) return; const dt = Math.min(0.05, (now - last)/1000); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
+      if(play){ t += dt; u = (t % o.anim.period)/o.anim.period; dirty = true; }
+      if(dirty){ dirty = false; if(m.pose) m.pose(u); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
+        if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
+    raf = requestAnimationFrame(frame);
+    function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
+      kit.scene.traverse(x => { if(x.geometry) x.geometry.dispose(); });
+      kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); }
+    return { kit, orb, m, set(v){ play = false; u = v; dirty = true; }, destroy }; }
+  return { makeKit, Labels, mount };
+})();
