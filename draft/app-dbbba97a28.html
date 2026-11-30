@@ -16159,7 +16159,7 @@ const INK3D = (() => {
     /* 화면 밖이면 그리지 않음 */
     let seen = true, raf = 0, dead = false; const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; if(seen) dirty = true; }) : null; if(io) io.observe(fig);
     function frame(now){ if(dead) return; const dt = Math.min(0.05, (now - last)/1000); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
-      if(play){ t += dt; u = (t % o.anim.period)/o.anim.period; dirty = true; }
+      if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
       if(dirty){ dirty = false; if(m.pose) m.pose(u); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     raf = requestAnimationFrame(frame);
@@ -17061,7 +17061,7 @@ function IA_GRAPH_BUILD(kit){
   const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
   const axX = new T.Object3D(); axX.position.copy(W(1.0, 0)); root.add(axX);
   const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
-  function pose(u){ const p = u < 0.08 ? 0 : u < 0.7 ? (u - 0.08)/0.62*1.0 : u < 0.92 ? 1.0 : 0; cR(Math.min(p, 1)*1.0); cA(Math.min(p, 1)*1.0); }
+  function pose(u){ const p = u < 0.35 ? 0 : u < 0.7 ? (u - 0.35)/0.35 : u < 0.85 ? 1 : 0; cR(p); cA(p); }   /* 그림 1과 같은 구간: 벽이 닿는 0.35 → 찌그러짐 끝 0.7, 0.85 까지 머묾 */
   pose(0.8);
   return { root, pose,
     legends:[
