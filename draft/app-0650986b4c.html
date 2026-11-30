@@ -16421,24 +16421,25 @@ function FLOW_BUILD(kit){
              + 서스 체결 금속 인서트. 콕핏 가장자리는 외피로 감싼 마감, 옆면만 계단식으로 깎아 외피 · 벌집 코어(속 빈 정육각 칸) · 내피를 보임
    - 그림 2: 같은 외피 두 장을 바로 붙인 판 vs 사이에 허니콤 코어를 끼운 판, 같은 가운데 하중 (움직임 = 원리 → 애니메이션)
    ============================================================ */
-/* 풀 모노코크 통 단면: x, 반폭 w, 아래 yb, 위 yt (초타원 지수 MONO_N).
+/* 풀 모노코크 통 단면: x, 반폭 w, 아래 yb, 위 yt, 초타원 지수 n (뒤는 각지게 8, 앞은 노즈와 같은 4.6).
    뒤 벌크헤드 x −0.12 → 메인 롤후프 0.67 → 프론트 롤후프 1.42 (롤후프가 통 안에 들고 내피 위가 롤후프 꼭대기에 닿음) → 앞 벌크헤드 2.18. 앞부분은 노즈 카울과 같은 모양을 벌크헤드에서 자른 것 */
-const MONO_SEC = [[-0.12, 0.21, 0.08, 0.40], [0.13, 0.25, 0.06, 0.41], [0.45, 0.31, 0.05, 0.42], [0.67, 0.37, 0.05, 0.43], [1.05, 0.32, 0.05, 0.55],
-  [1.42, 0.262, 0.05, 0.675], [1.70, 0.255, 0.05, 0.63], [1.95, 0.25, 0.055, 0.575], [2.18, 0.24, 0.065, 0.52]];
-const MONO_N = 4.6, MONO_X0 = -0.12, MONO_X1 = 2.18;
+/* 메인 롤후프 뒤: 스페이스 프레임 뒤 칸(Zb · Zt · Rb · Rt · Qb · Mb 노드, 관 바깥면까지)이 내피 안에 들어가는 크기 */
+const MONO_SEC = [[-0.12, 0.25, 0.02, 0.39, 8], [0.13, 0.30, 0.02, 0.41, 8], [0.30, 0.375, 0.02, 0.42, 8], [0.67, 0.395, 0.02, 0.43, 7], [1.05, 0.33, 0.04, 0.55, 5],
+  [1.42, 0.262, 0.05, 0.675, 4.6], [1.70, 0.255, 0.05, 0.63, 4.6], [1.95, 0.25, 0.055, 0.575, 4.6], [2.18, 0.24, 0.065, 0.52, 4.6]];
+const MONO_X0 = -0.12, MONO_X1 = 2.18;
 const MONO_L = [0.005, 0.03, 0.035];   /* 외피 바깥 → 외피 안 · 코어 안 · 내피 안 (보이도록 과장, 전체 35 mm) */
 function monoAt(x){ const S = MONO_SEC; if(x <= S[0][0]) return S[0]; for(let i = 1; i < S.length; i++){ if(x <= S[i][0]){ const a = S[i-1], b = S[i], t = (x - a[0])/(b[0] - a[0]); return a.map((v, k) => v + (b[k] - v)*t); } } return S[S.length - 1]; }
 /* 안쪽으로 off 들어간 면 위 (x, y) 의 옆 위치 z (왼쪽) · (x, z) 의 윗면 높이 y */
-function monoZ(x, y, off){ off = off || 0; const [, w, yb, yt] = monoAt(x), h = (yt - yb)/2 - off, q = Math.min(1, Math.abs((y - (yb + yt)/2)/h)); return (w - off)*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
-function monoTop(x, z){ const [, w, yb, yt] = monoAt(x), q = Math.min(1, Math.abs(z/w)); return (yb + yt)/2 + (yt - yb)/2*Math.pow(1 - Math.pow(q, MONO_N), 1/MONO_N); }
+function monoZ(x, y, off){ off = off || 0; const [, w, yb, yt, n] = monoAt(x), h = (yt - yb)/2 - off, q = Math.min(1, Math.abs((y - (yb + yt)/2)/h)); return (w - off)*Math.pow(1 - Math.pow(q, n), 1/n); }
+function monoTop(x, z){ const [, w, yb, yt, n] = monoAt(x), q = Math.min(1, Math.abs(z/w)); return (yb + yt)/2 + (yt - yb)/2*Math.pow(1 - Math.pow(q, n), 1/n); }
 /* 콕핏 구멍: x 0.69 → 1.41, 이 높이 위를 잘라 냄 (앞으로 갈수록 올라가 프론트 롤후프 꼭대기에서 닫힘) */
 const MONO_CK = [0.67, 1.40];   /* 콕핏 구멍 뒤 · 앞 끝. 앞 끝 = 프론트 롤후프 관 뒷면(1.407) 바로 뒤 */
 const monoCut = x => { const t = Math.min(1, Math.max(0, (x - 0.69)/0.71)); return 0.40 + 0.08*t*t; };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a)/(b - a))); return t*t*(3 - 2*t); };
 /* 단면 x 에서 콕핏 구멍이 벌어진 각(윗면 가운데에서 잰 반각). 앞 · 뒤 끝 0.05 m 에서 0 으로 둥글게 */
-function monoGap(x, off){ const [, w, yb, yt] = monoAt(x), yc = (yb + yt)/2, h = (yt - yb)/2 - off;
+function monoGap(x, off){ const [, w, yb, yt, n] = monoAt(x), yc = (yb + yt)/2, h = (yt - yb)/2 - off;
   const env = smooth(MONO_CK[0], MONO_CK[0] + 0.05, x)*(1 - smooth(MONO_CK[1] - 0.04, MONO_CK[1], x)); if(env <= 0) return 0;
-  const yc2 = yt - (yt - monoCut(x))*env, r = Math.min(1, Math.max(0, (yc2 - off - yc)/h)); return Math.acos(Math.pow(r, MONO_N/2)); }
+  const yc2 = yt - (yt - monoCut(x))*env, r = Math.min(1, Math.max(0, (yc2 - off - yc)/h)); return Math.acos(Math.pow(r, n/2)); }
 /* 옆면 계단식 절개 (왼쪽): 큰 타원 = 외피를 벗김, 작은 타원 = 코어까지 벗겨 내피가 보임 */
 const MONO_WS = 1;   /* 절개하는 옆면 (기본 시점에서 보이는 쪽) */
 const MONO_WIN = { x:1.06, y:0.25, ax:0.29, ay:0.14, bx:0.16, by:0.075 };
@@ -16447,7 +16448,7 @@ function monoGeo(T){ const NX = 300, NA = 200, [L0, L1, L2] = MONO_L;
   const xs = []; for(let i = 0; i <= NX; i++) xs.push(MONO_X0 + (MONO_X1 - MONO_X0)*i/NX);
   const gap = xs.map(x => monoGap(x, 0));
   /* 고리 i 의 j 번째 점: 윗면 가운데에서 잰 각 θ = gap → 2π − gap (구멍 가장자리가 j = 0 · NA 선에 정확히 놓임) */
-  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt] = monoAt(x), yc = (yb + yt)/2, th = gap[i] + (2*Math.PI - 2*gap[i])*j/NA, a = Math.PI/2 + th, c = Math.cos(a), s = Math.sin(a), e = 2/MONO_N;
+  const P = (i, j, off) => { const x = xs[i], [, w0, yb, yt, n] = monoAt(x), yc = (yb + yt)/2, th = gap[i] + (2*Math.PI - 2*gap[i])*j/NA, a = Math.PI/2 + th, c = Math.cos(a), s = Math.sin(a), e = 2/n;
     return [x, yc + ((yt - yb)/2 - off)*Math.sign(s)*Math.pow(Math.abs(s), e), (w0 - off)*Math.sign(c)*Math.pow(Math.abs(c), e)]; };
   const cen = (i, j) => { const A = P(i, j, 0), B = P(i + 1, j + 1, 0); return [(A[0] + B[0])/2, (A[1] + B[1])/2, (A[2] + B[2])/2]; };
   const O = [];   /* O = 외피가 있음 (옆면 절개창 아님) */
