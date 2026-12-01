@@ -17542,7 +17542,7 @@ function TIRE_BUILD(kit){
   const mer = []; { const pr = []; const side = [[0.170, 0.090], [0.185, 0.100], [0.205, 0.110], [0.225, 0.108], [0.240, 0.100]]; const half = [...side]; for(let q = 1; q <= 6; q++){ const b = q/6*Math.PI/2; half.push([SUSP_W.R0 - 0.022 + 0.022*Math.sin(b), 0.078 + 0.022*Math.cos(b)]); }
     half.forEach(([r, w]) => pr.push([r*1.004, -w*1.01])); for(let q = 1; q < 8; q++) pr.push([SUSP_W.R0*1.004, -0.078 + q*0.156/8]); half.slice().reverse().forEach(([r, w]) => pr.push([r*1.004, w*1.01]));
     for(let j = 0; j < 24; j++){ const th = j/24*Math.PI*2; for(let i = 0; i < pr.length - 1; i++) [pr[i], pr[i + 1]].forEach(([r, w]) => mer.push(cx + r*Math.cos(th), cy + r*Math.sin(th), cz + w)); } }
-  const M0 = new Float32Array(mer), mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(mer), 3)); root.add(new T.LineSegments(mg, new T.LineBasicMaterial({color:0x8a94a6})));
+  const M0 = new Float32Array(mer), Mr = new Float32Array(mer.length), mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(mer), 3)); root.add(new T.LineSegments(mg, new T.LineBasicMaterial({color:0x8a94a6})));
   const deform = (src, dst, al, t) => { const c = Math.cos(al), s = Math.sin(al);
     for(let i = 0; i < src.length; i += 3){ const xl = src[i] - cx, y = src[i + 1], zl = src[i + 2] - cz, q = Math.min(1, Math.max(0, 1 - y/0.06)), w = q*q*(3 - 2*q);
       const d = Math.abs(xl) < a ? defl(xl/a, t)*k*a*w : 0;   /* n = (−sin α, 0, −cos α): 바퀴 옆 방향 */
@@ -17561,7 +17561,10 @@ function TIRE_BUILD(kit){
   const pTag = new T.Object3D(), sTag = new T.Object3D(); root.add(pTag, sTag);
   const V = (x, z) => new T.Vector3(x, 0, z);
   function pose(u){ const e = TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), s = Math.sin(al);
-    wg.rotation.y = al; deform(P0, tg.attributes.position.array, al, t); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals(); deform(M0, mg.attributes.position.array, al, t); mg.attributes.position.needsUpdate = true;
+    /* 굴러감: 휠과 고무 결 선이 바퀴 축 둘레로 돎 (앞으로 구름 = 위가 앞으로, 한 바퀴에 360°) */
+    const phi = -2*Math.PI*u, cp = Math.cos(phi), sp = Math.sin(phi); wh.rotation.z = phi;
+    for(let i = 0; i < M0.length; i += 3){ const x = M0[i] - cx, y = M0[i + 1] - cy; Mr[i] = cx + x*cp - y*sp; Mr[i + 1] = cy + x*sp + y*cp; Mr[i + 2] = M0[i + 2]; }
+    wg.rotation.y = al; deform(P0, tg.attributes.position.array, al, t); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals(); deform(Mr, mg.attributes.position.array, al, t); mg.attributes.position.needsUpdate = true;
     /* 접지면 띠: x = 1(앞끝) → −1(뒤끝), 고무 끝 = 바퀴 중심선 위 점 + n·변형, 옆으로 ± hw */
     const tip = x => { const xl = a*x, d = defl(x, t)*k*a; return V(cx + xl*c - s*d, cz - xl*s - c*d); }, nl = V(s, c).normalize();   /* 트레드 폭 방향 = 바퀴 옆(+z 쪽) */
     const tb = [], tr = [], ring = []; let ib = -1;
@@ -17573,7 +17576,8 @@ function TIRE_BUILD(kit){
     pL.geometry.dispose(); pL.geometry = new T.BufferGeometry().setFromPoints(ring);
     pTag.position.copy(tip(0.75)).setY(-0.001); sTag.visible = tr.length > 3; if(tr.length) sTag.position.copy(tr[tr.length - 1][0].clone().lerp(tr[tr.length - 1][1], 0.5)).setY(-0.001);
     /* 화살표: 앞끝 L 에서 */
-    const L = tip(1); trv.position.set(L.x, -0.0006, L.z); hdg.position.set(L.x, -0.0005, L.z); hdg.rotation.y = al; trTag.position.set(L.x + Lg, -0.001, L.z); hdTag.position.set(L.x + Lg*c, -0.001, L.z - Lg*s);
+    const L = tip(1), xb = Math.max(-1, t/Y0 - 1), Bk = tip(xb);   /* 붙은 곳 뒤끝 (1 − x)·t = Y0·(1 − x²) → x = t/Y0 − 1 */
+    trv.geometry.dispose(); trv.geometry = arrowGeo(L.x - Bk.x + Lg, 0.008); trv.position.set(Bk.x, -0.0006, Bk.z); hdg.position.set(L.x, -0.0005, L.z); hdg.rotation.y = al; trTag.position.set(L.x + Lg, -0.001, L.z); hdTag.position.set(L.x + Lg*c, -0.001, L.z - Lg*s);
     const R = 0.12, ap = []; for(let j = 0; j <= 16; j++){ const q = al*j/16; ap.push(V(L.x + R*Math.cos(q), L.z - R*Math.sin(q)).setY(-0.0005)); } arc.geometry.dispose(); arc.geometry = new T.BufferGeometry().setFromPoints(al > 0.02 ? ap : []);
     alTag.visible = al > 0.08; alTag.position.set(L.x + (R + 0.02)*Math.cos(al/2), -0.001, L.z - (R + 0.02)*Math.sin(al/2)); hdTag.visible = e > 0.3; }
   pose(0.75);
@@ -17614,6 +17618,10 @@ function TIRE_SLIP_BUILD(kit){
   const arcL = line(0x3a4550), alTag = new T.Object3D(); root.add(alTag);
   const hdL = line(0x3a4550), hdH = line(0x3a4550), headTag = new T.Object3D(); root.add(headTag);
   const patchL = line(0x8a94a6), tipB = line(0x2f6fd0), tipR = line(0xe5482f);
+  /* 미끄러지는 한계 = μ × 누르는 압력 (가운데 크고 양 끝 0, 대칭) — 점선 */
+  const limL = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({color:0x8a94a6, dashSize:0.014, gapSize:0.01})); root.add(limL); const limTag = new T.Object3D(); root.add(limTag);
+  /* 구름: 고무가 앞끝으로 들어와 뒤끝으로 지나감 (바퀴 기준 앞 → 뒤) */
+  const rlL = line(0x3a4550), rlH = line(0x3a4550), rlTag = new T.Object3D(); root.add(rlTag);
   const dB = new T.MeshBasicMaterial({color:0x2f6fd0}), dR = new T.MeshBasicMaterial({color:0xe5482f});
   const fib = []; for(let i = 0; i < N; i++){ const l = line(0x2f6fd0), d = new T.Mesh(new T.CircleGeometry(0.0075, 12), dB); root.add(d); fib.push({l, d}); }
   const FaM = new T.MeshBasicMaterial({color:0x2f6fd0}), Fa = new T.Group(); root.add(Fa);
@@ -17629,20 +17637,29 @@ function TIRE_SLIP_BUILD(kit){
   const linTag = new T.Object3D(); linTag.position.copy(W(G[0] + GW*0.16, G[1] + GH*0.50)); root.add(linTag);
   const satTag = new T.Object3D(); satTag.position.copy(W(G[0] + GW*0.62, G[1] + GH + 0.03)); root.add(satTag);
   const gx = t => G[0] + GW*t/tMax, gy = f => G[1] + GH*f/FyMax;
+  /* 기울기 삼각형 (Δα, ΔF_y): 파란 구간은 크게, 빨간 구간은 거의 0 */
+  const tri = (t1, t2, col) => { const F1 = Fy(t1), F2 = Fy(t2), l = new T.Line(new T.BufferGeometry().setFromPoints([W(gx(t1), gy(F1), 0.01), W(gx(t2), gy(F1), 0.01), W(gx(t2), gy(F2), 0.01)]), new T.LineDashedMaterial({color:col, dashSize:0.008, gapSize:0.006}));
+    l.computeLineDistances(); root.add(l); const da = new T.Object3D(), df = new T.Object3D(); da.position.copy(W((gx(t1) + gx(t2))/2, gy(F1))); df.position.copy(W(gx(t2), (gy(F1) + gy(F2))/2)); root.add(da, df); return {l, da, df, t2}; };
+  const triB = tri(0.06*tMax, 0.24*tMax, 0x2f6fd0), triR = tri(0.72*tMax, 0.96*tMax, 0xe5482f);
   function pose(u){ const e = TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), sn = Math.sin(al);
     const S = (xl, yl) => V(P[0] + xl*c - yl*sn, P[1] + xl*sn + yl*c);   /* 바퀴 좌표(앞 = +x, 옆 = +y) → 화면 좌표 */
-    const hp = S(a + 0.16, 0); arrow(hdL, hdH, S(-a - 0.10, 0), hp, 0.028); headTag.position.copy(W(hp.x, hp.y));
+    const hp = S(a + 0.16, 0), hs = S(-a - 0.10, 0); arrow(hdL, hdH, hs, hp, 0.028); headTag.position.copy(W(hs.x, hs.y));
     const Lp = S(a, 0), tp = V(Lp.x + 0.16*c + 0.0, Lp.y); arrow(trL, trH, V(P[0] - a*c - 0.10, Lp.y), V(Lp.x + (a + 0.16 - a)*1.0 + 0.0, Lp.y), 0.028); travelTag.position.copy(W(Lp.x + 0.16, Lp.y));
     const ra = 0.13, arc = []; for(let j = 0; j <= 16; j++){ const q2 = al*j/16; arc.push(W(Lp.x + ra*Math.cos(q2), Lp.y + ra*Math.sin(q2))); } setL(arcL, al > 0.02 ? arc : []);
     alTag.visible = al > 0.08; alTag.position.copy(W(Lp.x + (ra + 0.03)*Math.cos(al/2), Lp.y + (ra + 0.03)*Math.sin(al/2)));
-    setL(patchL, [S(-a, -hb), S(a, -hb), S(a, hb), S(-a, hb), S(-a, -hb)].map(p => W(p.x, p.y)));
-    const tb = [], tr = [];
-    fib.forEach((f, i) => { const x = 1 - 2*i/(N - 1), xl = a*x, d = defl(x, t), sl = d < (1 - x)*t - 1e-6;
-      const b = S(xl, 0), tip = S(xl, d*k*a);   /* 붙은 곳: 끝이 앞끝을 지나는 가로선 위 */
-      setL(f.l, [W(b.x, b.y), W(tip.x, tip.y)]); f.l.material.color.set(sl ? 0xe5482f : 0x2f6fd0); f.d.position.copy(W(tip.x, tip.y)); f.d.material = sl ? dR : dB;
-      (sl ? tr : tb).push(W(tip.x, tip.y)); });
+    setL(patchL, []);   /* 접지면 테두리는 그리지 않음 (고무 가닥 · 끝 선이 모양을 보여 줌) */
+    /* 고무 끝 모양(촘촘히): 붙은 곳 파랑 · 미끄러지는 곳 빨강 */
+    const tb = [], tr = []; for(let j = 0; j <= 48; j++){ const x = 1 - 2*j/48, d = defl(x, t), sl = d < (1 - x)*t - 1e-6, q = S(a*x, d*k*a); (sl ? tr : tb).push(W(q.x, q.y)); }
     if(tr.length && tb.length) tr.unshift(tb[tb.length - 1]);
     setL(tipB, tb); setL(tipR, tr.length > 1 ? tr : []);
+    /* 고무 가닥: 앞끝으로 들어와 뒤로 흘러감 (한 바퀴에 9 칸 → 이음 없이 반복). 각 가닥의 변형은 지금 자리의 값 */
+    const ph = (u*9) % 1;
+    fib.forEach((f, i) => { const x = 1 - 2*((i + ph) % N)/N, xl = a*x, d = defl(x, t), sl = d < (1 - x)*t - 1e-6;
+      const b = S(xl, 0), tip = S(xl, d*k*a);
+      setL(f.l, [W(b.x, b.y), W(tip.x, tip.y)]); f.l.material.color.set(sl ? 0xe5482f : 0x2f6fd0); f.d.position.copy(W(tip.x, tip.y)); f.d.material = sl ? dR : dB; });
+    const lp = []; for(let j = 0; j <= 40; j++){ const x = 1 - 2*j/40, q = S(a*x, Y0*(1 - x*x)*k*a); lp.push(W(q.x, q.y)); } setL(limL, lp); limL.computeLineDistances();
+    const lt = S(a*0.12, Y0*(1 - 0.0144)*k*a); limTag.position.copy(W(lt.x, lt.y)); limTag.visible = e > 0.25;
+    const r0 = S(a*0.55, -hb - 0.035), r1 = S(-a*0.55, -hb - 0.035); arrow(rlL, rlH, r0, r1, 0.022); rlTag.position.copy(W(r0.x, r0.y));
     /* 횡력 화살표: 접지면 가운데에서 바퀴 옆(코너 안쪽) 방향, 길이 ∝ F_y */
     const f = Fy(t)/FyMax, L = 0.26*f, base = S(0, hb + 0.02), dir = S(0, 1).sub(S(0, 0)).normalize(), dW = V(-dir.x, dir.y), Ls = Math.max(L - 0.04, 0.001);
     Fa.visible = FaTag.visible = f > 0.18; Fa.position.copy(W(base.x, base.y)); Fa.quaternion.setFromUnitVectors(V(0, 1), dW); shaft.scale.set(0.016, Ls, 1); shaft.position.set(0, Ls/2, 0); head.position.set(0, Ls, 0);
@@ -17653,20 +17670,26 @@ function TIRE_SLIP_BUILD(kit){
     const pts = [], n = 90; for(let j = 0; j <= n; j++){ const tj = t*j/n; pts.push(W(gx(tj), gy(Fy(tj)), 0.01)); }
     const tR = 0.45*tMax, iR = Math.min(n, Math.ceil(n*tR/Math.max(t, 1e-6))); setL(cur, pts.slice(0, iR + 1)); setL(curR, t > tR ? pts.slice(iR) : []);
     dot.position.copy(pts[n]); dot.material = t > tR ? dR : dB;
-    satTag.visible = e > 0.85; linTag.visible = e > 0.15; }
+    satTag.visible = e > 0.85; linTag.visible = e > 0.15;
+    [triB, triR].forEach(q => { q.l.visible = q.da.visible = q.df.visible = t >= q.t2; }); }
   pose(0.75);
   return { root, pose,
     legends:[
-      { obj:headTag, text:'바퀴가 향하는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-2, dy:-14, end:true },
+      { obj:headTag, text:'바퀴가 향하는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:14 },
       { obj:travelTag, text:'실제로 굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:8 },
       { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:2, dy:0 },
-      { obj:stickTag, text:'앞쪽: 붙은 채 비틀림', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:62 },
-      { obj:slipTag, text:'뒤쪽: 미끄러짐', color:'#c0392b', anchor:[0, 0, 0], dx:-14, dy:28 },
+      { obj:stickTag, text:'앞쪽: 붙은 채 비틀림', color:'#2f6fd0', anchor:[0, 0, 0], dx:14, dy:26 },
+      { obj:slipTag, text:'뒤쪽: 미끄러짐', color:'#c0392b', anchor:[0, 0, 0], dx:-10, dy:-34 },
       { obj:FaTag, text:'횡력 F_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:-8, dy:-4, end:true },
       { obj:axX, text:'슬립각 α', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
       { obj:axY, text:'횡력 F_y', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
-      { obj:linTag, text:'α 에 비례', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:0 },
-      { obj:satTag, text:'더 늘지 않음', color:'#c0392b', anchor:[0, 0, 0], dx:-30, dy:-12 },
+      { obj:linTag, text:'α 에 비례', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-6 },
+      { obj:triB.da, text:'Δα', color:'#2f6fd0', anchor:[0, 0, 0], dx:-8, dy:10 },
+      { obj:triB.df, text:'ΔF_y 큼', color:'#2f6fd0', anchor:[0, 0, 0], dx:5, dy:0 },
+      { obj:triR.df, text:'ΔF_y ≈ 0', color:'#c0392b', anchor:[0, 0, 0], dx:-46, dy:24 },
+      { obj:limTag, text:'한계 = μ × 누르는 압력', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:-30 },
+      { obj:rlTag, text:'고무가 지나가는 방향 (구름)', color:'#3a4550', anchor:[0, 0, 0], dx:8, dy:4 },
+      { obj:satTag, text:'더 늘지 않음', color:'#c0392b', anchor:[0, 0, 0], dx:-50, dy:-14 },
     ] };
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
