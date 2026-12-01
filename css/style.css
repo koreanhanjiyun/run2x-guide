@@ -1589,8 +1589,8 @@ body.rail-open #v-graph.wrap,body.rail-coll #v-graph.wrap{padding-right:150px}
 .cp-grid.cp-one{grid-template-columns:1fr;gap:16px}
 .cp-grid.cp-one .cp-card,.cp-grid.cp-one .cp-card:not(:has(.cp-fig)){grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;align-items:start}
 .cp-grid.cp-one .cp-card:not(:has(.cp-fig)){grid-template-columns:1fr}
-.cp-grid.cp-one .cp-fig{position:sticky;top:calc(var(--tabh, 50px) + 12px)}
-@media (max-width:1250px){.cp-grid.cp-one .cp-card{grid-template-columns:1fr}.cp-grid.cp-one .cp-fig{position:static}}
+.cp-grid.cp-one .cp-fig{align-self:stretch;display:flex;flex-direction:column;justify-content:center}   /* 그림 판을 글 높이까지 채우고 그림은 판 가운데 (스크롤 따라 내려오지 않음) */
+@media (max-width:1250px){.cp-grid.cp-one .cp-card{grid-template-columns:1fr}.cp-grid.cp-one .cp-fig{align-self:start}}
 
 /* 계통 화면 F1 기술: 가로 한 줄, 끌어서·‹ › 버튼·가로 휠로 넘김. 2.5장이 보여 뒤에 더 있음을 알 수 있게 */
 .f1t-rail{position:relative}
