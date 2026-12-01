@@ -935,7 +935,7 @@ function FW_BUILD(kit){
   /* 배터리 (REF4 acc 바깥 모양: 뒤 x 0.316 → 앞 0.66 높이 0.09 → 0.404, 앞쪽 아래 계단 x 0.66 → 0.716 높이 0.104 → 0.35, 폭 ±0.255 · 앞 계단 ±0.239)
      앞 위 모서리가 계단으로 깎여 있어 기운 방화벽 아래로 들어감 */
   const batM = kit.toon(0x6b7380);
-  root.add(part(new T.BoxGeometry(0.344, 0.314, 0.51).translate(0.488, 0.247, 0), batM, {edges:30}), part(new T.BoxGeometry(0.056, 0.246, 0.478).translate(0.688, 0.227, 0), batM, {edges:30}));
+  root.add(part(new T.BoxGeometry(0.344, 0.314, 0.51).translate(0.488, 0.247, 0), batM, {edges:30}));   /* 앞 계단은 빼서 기운 판 아래를 비움 (불이 나는 자리) */
   root.add(part(new T.BoxGeometry(0.004, 0.06, 0.14).translate(0.314, 0.30, 0), kit.toon(0xe8590c), {edges:0}));   /* 고전압 표지 (뒤쪽 면) */
   root.add(part(new T.BoxGeometry(0.284, 0.09, 0.398).translate(0.401, 0.457, 0), kit.toon(0x8a93a3), {edges:30}));   /* 모터 컨트롤러 (REF4 mc) */
   /* 저전압 배선: 모터 컨트롤러 위 → 위 판(법선 0.87, 0.50)을 수직으로 관통(그로밋, 판과 나란한 고리) → 콕핏 안 → 오른쪽 위 측면 부재(Ms → Fs) 안쪽을 따라 앞으로 */
@@ -946,11 +946,13 @@ function FW_BUILD(kit){
   /* 불 (배터리 앞 위, 방화벽 뒤): 원뿔이 일렁임 */
   const flame = new T.Group(); root.add(flame); const fm = [kit.toon(0xf6b04a), kit.toon(0xf28c28)];
   /* 모터 컨트롤러 앞(x 0.585 > 0.543) 배터리 위, 어깨 날개(|z| 0.25 넘음)와 떨어진 가운데에서. 판이 배터리 쪽으로 기울어 있으므로 불꽃은 판에 닿지 않는 자리 · 크기 (판 가운데 선 x(y) = 0.53 + (0.64 − y)·0.8545 에서 끝 y 0.566 → 판 x 0.593 > 불꽃 축 0.575) */
-  const cones = [[0.585, 0.405, -0.08, 0.022, 0.11], [0.585, 0.405, 0.0, 0.026, 0.125], [0.585, 0.405, 0.09, 0.022, 0.1]].map(([x, y, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, y, z); flame.add(c); return c; });
+  /* 배터리 앞면(x 0.66)과 기운 아래 판 사이 빈 곳 바닥(y 0.09)에서. 판 배터리 쪽 면 x = 0.832 − 1.088(y − 0.25)
+     불꽃 끝(최대 1.26 배)이 판에서 2 cm 넘게 떨어지게 높이를 줄 (x 0.70 → 0.20, 0.76 → 0.16, 0.82 → 0.11) */
+  const cones = [[0.70, -0.18, 0.04, 0.19], [0.70, 0.0, 0.05, 0.20], [0.70, 0.17, 0.04, 0.18], [0.76, -0.10, 0.04, 0.16], [0.76, 0.09, 0.04, 0.15], [0.82, -0.20, 0.035, 0.11], [0.82, 0.0, 0.035, 0.11], [0.82, 0.19, 0.03, 0.10]].map(([x, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, 0.09, z); flame.add(c); return c; });
   /* 고전압 선: 배터리 앞면 → 방화벽 뒷면을 따라 올라가 → 모터 컨트롤러 위. 판에 쓸린 곳의 피복이 벗겨져 구리선이 알루미늄층에 닿음(단락) */
   const yC = 0.53, zC = -0.15, C = new T.Vector3(xb(yC) - 0.008, yC, zC);   /* 닿은 곳 (판 배터리 쪽 면, 선 반지름만큼) */
   const hvM = kit.toon(0xe8590c), cuM = kit.toon(0xc77b3a);
-  const seg1 = new T.CatmullRomCurve3([new T.Vector3(0.70, 0.352, zC), new T.Vector3(xb(0.41) - 0.028, 0.41, zC), new T.Vector3(xb(0.47) - 0.024, 0.47, zC), C.clone().add(new T.Vector3(0.007, -0.013, 0))]);   /* 배터리 앞 계단 위에서 시작, 판에서 2 cm 넘게 떨어져 올라감 */
+  const seg1 = new T.CatmullRomCurve3([new T.Vector3(0.667, 0.32, zC), new T.Vector3(0.672, 0.37, zC), new T.Vector3(xb(0.41) - 0.028, 0.41, zC), new T.Vector3(xb(0.47) - 0.024, 0.47, zC), C.clone().add(new T.Vector3(0.007, -0.013, 0))]);   /* 배터리 앞면에서 나와, 판에서 2 cm 가까이 떨어져 올라감 */
   const seg2 = new T.CatmullRomCurve3([C.clone().add(new T.Vector3(-0.007, 0.013, 0)), new T.Vector3(xb(0.58) - 0.026, 0.58, zC), new T.Vector3(0.50, 0.565, zC), new T.Vector3(0.46, 0.51, zC)]);   /* 모터 컨트롤러 위로 */
   root.add(part(new T.TubeGeometry(seg1, 40, 0.007, 10), hvM, {edges:0}), part(new T.TubeGeometry(seg2, 40, 0.007, 10), hvM, {edges:0}));
   root.add(part(cylBetween(C.clone().add(new T.Vector3(0.008, -0.014, 0)), C.clone().add(new T.Vector3(-0.008, 0.014, 0)), 0.0045, 10), cuM, {edges:0}));   /* 벗겨진 구리선 */
@@ -976,7 +978,7 @@ function FW_BUILD(kit){
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
       { name:'피복이 벗겨진 고전압 선 (판에 닿아 단락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.62, 0.72, -0.2], dx:0, dy:0 }, { obj:dots[0].parent, text:'닿은 판 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-30, dy:26 } ] };
+    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.70, 0.06, -0.22], dx:0, dy:16 }, { obj:dots[0].parent, text:'닿은 판 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-30, dy:26 } ] };
 }
 
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
