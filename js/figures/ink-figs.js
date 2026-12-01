@@ -972,7 +972,7 @@ function FW_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'방화벽 배터리 쪽: 알루미늄 (차체 접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'T' },
+      { name:'배터리 쪽: 알루미늄 (차체 접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'B' },
       { name:'드라이버 쪽: 불연 절연층', at:v => v.set(0.62, 0.70, 0.30), side:'B' },
       { name:'관통부: 그로밋으로 밀봉', at:v => v.copy(G).addScaledVector(nP, 0.006).add(new T.Vector3(0, 0.016, 0)), side:'T' },
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
@@ -1010,12 +1010,12 @@ const INK_FIGS = {
     { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
     { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
   ],
+  firewall: () => [
+    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.75, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
+  ],
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1, firewall:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
-  firewall: () => [
-    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.75, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
-  ],
 };
