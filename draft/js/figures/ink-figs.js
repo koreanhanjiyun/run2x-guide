@@ -852,15 +852,15 @@ function IA_BUILD(kit){
   const tagIA = new T.Object3D(), tagNo = new T.Object3D(), tagYes = new T.Object3D(); root.add(tagIA, tagNo, tagYes);
   /* u 0 → 0.5: 장치 없음, 0.5 → 1: 장치 있음. 각 장면 안의 시간 v 는 같은 틀 (0.1 → 0.35 다가옴, 0.35 닿음, 0.85 부터 물러남) */
   function pose(u){ const A = u < 0.5, v = A ? 2*u : 2*u - 1;
-    const a = v < 0.1 ? 0 : v < 0.35 ? ease((v - 0.1)/0.25) : 1, back = v < 0.85 ? 0 : ease((v - 0.85)/0.15);
+    const a = v < 0.1 ? 0 : v < 0.35 ? (v - 0.1)/0.25 : 1;   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
     slices.forEach(m => m.visible = !A); tagIA.visible = !A; tagNo.visible = A; tagYes.visible = !A;
     hit.visible = A && v >= 0.35 && v < 0.6; if(hit.visible){ const k = (v - 0.35)/0.25; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
-    if(A){ wall.position.set(X0 + 0.03 + (1 - a)*0.5 + back*0.5, YC, 0); return; }
-    const c = v < 0.35 ? 0 : v < 0.7 ? (v - 0.35)/0.35 : v < 0.85 ? 1 : 1 - ease((v - 0.85)/0.15);
+    if(A){ wall.position.set(X0 + 0.03 + (1 - a)*0.5, YC, 0); return; }
+    const c = v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;   /* 거의 일정한 힘 → 속도가 고르게 줄어 찌그러짐이 점점 느려짐 */
     let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
     const lens = []; for(let i = NS - 1; i >= 0; i--){ const take = Math.min(SL*(1 - CR), Math.max(0, crush)); crush -= take; lens[i] = SL - take; }
     for(let i = 0; i < NS; i++){ const L = lens[i], f = (SL - L)/(SL*(1 - CR)), m = slices[i]; m.scale.set(L, 1 + 0.12*f, 1 + 0.12*f); m.position.set(x + L/2, YC, 0); x += L; }   /* i = 0 이 플레이트 쪽 */
-    const front = x; wall.position.set(front + 0.03 + (1 - a)*0.5 + back*0.5, YC, 0); }
+    const front = x; wall.position.set(front + 0.03 + (1 - a)*0.5, YC, 0); }
   pose(0);
   return { root, pose,
     callouts:[
@@ -902,7 +902,7 @@ function IA_GRAPH_BUILD(kit){
   const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
   /* 그림 1과 같은 시계: u 0 → 0.5 장치 없음(벽이 닿는 v 0.35 → 0.45 에 짧게 그려짐), 0.5 → 1 장치 있음(v 0.35 → 0.7). 빨간 곡선은 남겨 두고 파란 곡선을 겹침 */
   function pose(u){ const A = u < 0.5, v = A ? 2*u : 2*u - 1;
-    const pR = A ? (v < 0.35 ? 0 : v < 0.45 ? d1*(v - 0.35)/0.1 : d1) : d1, pA = A ? 0 : v < 0.35 ? 0 : v < 0.7 ? (v - 0.35)/0.35 : 1;
+    const pR = A ? (v < 0.35 ? 0 : v < 0.45 ? d1*(v - 0.35)/0.1 : d1) : d1, pA = A ? 0 : v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;
     cR(pR); cA(pA); pkR.visible = pR > 0.6*d1; plA.visible = pA > 0.45; arA.visible = !A && v >= 0.7; }
   pose(0.9);
   return { root, pose,
