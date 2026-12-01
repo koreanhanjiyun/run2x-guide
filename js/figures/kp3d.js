@@ -132,8 +132,8 @@ document.addEventListener('toggle', e=>{ const d=e.target; if(d.tagName==='DETAI
 
 /* ---------- 유도 그림: 바퀴 축 끝 높이 ---------- */
 FIG.camderiv = () => { const m = markers(); const r=Math.PI/180;
-  const P1 = plot({x0:70,y0:56,w:240,h:170,xr:[0,40],yr:[-0.12,0.12],xt:[0,20,40],yt:[-0.1,0,0.1],xl:'조향각 δ [°]',yl:'축 끝 높이 / 축 길이 (↑ = 음 캠버)'});
-  const P2 = plot({x0:420,y0:56,w:240,h:170,xr:[0,40],yr:[-0.12,0.12],xt:[0,20,40],yt:[-0.1,0,0.1],xl:'조향각 δ [°]',yl:'축 끝 높이 / 축 길이 (↓ = 양 캠버)'});
+  const P1 = plot({x0:70,y0:56,w:240,h:170,xr:[0,40],yr:[-0.12,0.12],xt:[0,20,40],yt:[-0.1,0,0.1],xl:'δ [°]',yl:'−Δγ [rad]'});
+  const P2 = plot({x0:420,y0:56,w:240,h:170,xr:[0,40],yr:[-0.12,0.12],xt:[0,20,40],yt:[-0.1,0,0.1],xl:'δ [°]',yl:'−Δγ [rad]'});
   const c1 = rng(0,40,1).map(d=>[P1.X(d),P1.Y(Math.sin(4.9*r)*Math.sin(d*r))]);
   const c2 = rng(0,40,1).map(d=>[P2.X(d),P2.Y(-Math.sin(9.5*r)*Math.cos(9.5*r)*(1-Math.cos(d*r)))]);
   return `<svg viewBox="0 0 700 300" aria-label="캠버 변화 유도">${m.defs}

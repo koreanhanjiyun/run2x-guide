@@ -232,11 +232,11 @@ const CARFIG = (() => {
   /* ---------- 차속별 그래프 (에어로) ---------- */
   function aero(p, c){ const vs = rng(0, 140, 5), C = vv => DASHCALC(p, {v:vv, R:Infinity, ax:0, dir:'L'});
     const ks = vs.map(C), ymax = Math.ceil(Math.max(...ks.map(k=>k.DF))/500)*500 || 500;
-    const P1 = plot({x0:70,y0:30,w:300,h:170,xr:[0,140],yr:[0,ymax],xt:[0,40,80,120],yt:rng(0,ymax,ymax/4),xl:'차속 [km/h]',yl:'힘 [N]'});
+    const P1 = plot({x0:70,y0:30,w:300,h:170,xr:[0,140],yr:[0,ymax],xt:[0,40,80,120],yt:rng(0,ymax,ymax/4),xl:'v [km/h]',yl:'F [N]'});
     let h = `<svg viewBox="0 0 400 250" class="cf-plot">${P1.s}${poly(vs.map((v,i)=>[P1.X(v),P1.Y(ks[i].DF)]),'cf-ln in')}${poly(vs.map((v,i)=>[P1.X(v),P1.Y(ks[i].D)]),'cf-ln k')}
       <line x1="${P1.X(c.v)}" y1="30" x2="${P1.X(c.v)}" y2="200" class="cf-now"/><text x="${P1.X(130)}" y="${P1.Y(ks[26].DF)-8}" text-anchor="end" class="cf-t sm inc">다운포스</text><text x="${P1.X(130)}" y="${P1.Y(ks[26].D)-8}" text-anchor="end" class="cf-t sm">항력</text></svg>`;
     const ymin2 = Math.floor(Math.min(...ks.map(k=>k.Ff))/500)*500, ymax2 = Math.ceil(Math.max(...ks.map(k=>k.Fr))/500)*500;
-    const P2 = plot({x0:70,y0:30,w:300,h:170,xr:[0,140],yr:[ymin2,ymax2],xt:[0,40,80,120],yt:rng(ymin2,ymax2,(ymax2-ymin2)/4),xl:'차속 [km/h]',yl:'축하중 [N] (직진, 일정 속도)'});
+    const P2 = plot({x0:70,y0:30,w:300,h:170,xr:[0,140],yr:[ymin2,ymax2],xt:[0,40,80,120],yt:rng(ymin2,ymax2,(ymax2-ymin2)/4),xl:'v [km/h] (직진, 일정 속도)',yl:'F_z [N]'});
     h += `<svg viewBox="0 0 400 250" class="cf-plot">${P2.s}${poly(vs.map((v,i)=>[P2.X(v),P2.Y(ks[i].Ff)]),'cf-ln out dash')}${poly(vs.map((v,i)=>[P2.X(v),P2.Y(ks[i].Fr)]),'cf-ln out')}
       <line x1="${P2.X(c.v)}" y1="30" x2="${P2.X(c.v)}" y2="200" class="cf-now"/><text x="${P2.X(135)}" y="${P2.Y(ks[27].Fr)-8}" text-anchor="end" class="cf-t sm outc">뒤축</text><text x="${P2.X(135)}" y="${P2.Y(ks[27].Ff)+16}" text-anchor="end" class="cf-t sm outc">앞축</text></svg>`;
     return h;
