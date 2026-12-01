@@ -17222,6 +17222,9 @@ function shoulderPath(T, S, r, B, z){ const n = new T.Vector2(0.788, 0.616), H =
 /* 퀵 릴리즈 버클 (캠락, 회전식): 둥근 몸체 + 가운데 손잡이. 숄더 2 · 랩 2 벨트 끝의 텅(금속판)이 둘레 홈에 꽂히고, 안티서브 벨트는 몸체 아래 고리에 고정.
    손잡이를 90° 돌리면 안쪽 캠이 걸쇠를 밀어 텅 4개가 한 번에 스프링으로 튀어나옴.
    버클 면: 골반 앞(B), 면 법선 Nb = 골반 중심 → B 방향. 면 안 좌표: X = −z(세계), Y = 몸통 위쪽, 각도 a 는 +Y 에서 잼 */
+/* 랩 벨트 (상반신이 지면에서 60° 이하로 누운 자세 → 옆에서 본 벨트가 지면과 60 ~ 80°): 아래 옆 관 x 1.065 의 탭 → 시트 옆벽 구멍(slot) → 엉덩이뼈를 감아 버클.
+   탭 끝 → 골반 (1.13, 0.30): 옆에서 본 각 약 67° (계산 확인) */
+const LAP = { x:1.075, slot:[1.092, 0.18], zs:0.208, hole:[1.095, 0.20, 0.196] };   /* hole: 띠가 시트 옆벽을 지나는 자리 (계산으로 찾음) */
 const BK = { B:[1.183, 0.334], n:[0.762, 0.648], R:0.043,
   slots:[ { a:-30, sd:1, k:'sh' }, { a:30, sd:-1, k:'sh' }, { a:-100, sd:1, k:'lap' }, { a:100, sd:-1, k:'lap' } ],   /* sd: 벨트가 있는 쪽 (세계 z 부호) */
   t:{ turn0:1.5, turn1:2.1, out0:2.1, out1:2.45, back0:5.0, back1:5.5, in0:5.7, in1:6.5, P:8 } };
@@ -17279,16 +17282,17 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const mk = () => { const m = new T.Mesh(new T.BufferGeometry(), belt); root.add(m); return m; };
   const sp = [], lapA = [], asb = [], straps = BK.slots.map(() => mk());
   BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, S, r, new T.Vector3(0.67, SEAT_BAR_Y, z), z)); }
-    else { const [ya, za] = sideAt(0.97), Tc = new T.Vector3(0.97, ya, sl.sd*za); lapA.push(tab(Tc, new T.Vector3(1.0, 0.222, sl.sd*0.232).sub(Tc), tubeAx(sl.sd))); } });   /* 랩 벨트 탭: 벨트가 당기는 방향으로 섬 */
+    else { const [ya, za] = sideAt(LAP.x), Tc = new T.Vector3(LAP.x, ya, sl.sd*za); lapA.push(tab(Tc, new T.Vector3(...LAP.slot, sl.sd*LAP.zs).sub(Tc), tubeAx(sl.sd)));   /* 랩 벨트 탭: 벨트가 당기는 방향으로 섬 */
+      if(!Z) root.add(part(new T.BoxGeometry(0.058, 0.022, 0.004).translate(LAP.hole[0], LAP.hole[1], sl.sd*LAP.hole[2]), dark, {edges:0})); } });   /* 시트 옆벽의 벨트 구멍 */
   const radW = a => X.clone().multiplyScalar(Math.sin(a)).addScaledVector(Y, Math.cos(a));   /* 버클 면 안 바깥 방향 (세계) */
   const stPts = (i, end) => { const sl = BK.slots[i], sd = sl.sd;
     if(Z){ const d = radW(sl.a*Math.PI/180); return [end, end.clone().addScaledVector(d, 0.05), end.clone().addScaledVector(d, 0.1)]; }   /* 확대 그림: 짧은 벨트 끝 */
     if(sl.k === 'sh'){ const P = sp[i]; return [end, ...P.pts]; }
-    const A = lapA[i - 2]; return [A, new T.Vector3(1.0, 0.222, sd*0.232), new T.Vector3(1.02, 0.262, sd*0.228), new T.Vector3(1.05, 0.29, sd*0.19), new T.Vector3(1.13, 0.33, sd*0.12), end]; };
+    const A = lapA[i - 2]; return [A, new T.Vector3(...LAP.slot, sd*LAP.zs), new T.Vector3(1.105, 0.235, sd*0.175), new T.Vector3(1.13, 0.30, sd*0.15), new T.Vector3(1.165, 0.335, sd*0.09), end]; };
   /* 띠 면 법선: 숄더 = 텅(버클 면 Nb) → 가슴 · 어깨 · 바 감기. 랩 = 고리(볼트 축) → 시트 옆벽 바깥(옆을 봄) → 골반 위(위를 봄) → 텅(Nb) */
   const stNrm = i => { const sl = BK.slots[i], sd = sl.sd; if(Z) return Nb;
     if(sl.k === 'sh') return [Nb, ...sp[i].nrm];
-    const up = new T.Vector3(-0.3, 0.95, 0); return [lapA[i - 2].bn, new T.Vector3(0, 0, sd), new T.Vector3(0, 0.7, sd*0.7), up, up, Nb]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
+    return [lapA[i - 2].bn, new T.Vector3(0, 0, sd), new T.Vector3(0.2, 0, sd), new T.Vector3(0.4, 0.3, sd), new T.Vector3(0.7, 0.6, sd*0.4), Nb]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
   /* 안티서브 벨트 2: 몸체 아래 고리 → 다리 사이 → 앉는 판의 사각 구멍(REF4: x 1.254 ~ 1.314, z ±0.06) → 판 아래에서 양쪽으로 갈라져 아래 옆 관(Mb → Fb)의 탭에 고정 (풀리지 않음) */
   const xa = 1.30, [yaT, zaT] = sideAt(xa);
   /* 띠 면: 고리에서는 버클 면(Nb), 다리 사이로 내려가며 허벅지 안쪽을 보도록(±z) 돌아 허벅지를 감고, 구멍 옆 모서리(z ±0.06)를 감아 꺾인 뒤 판 아래에서는 바닥을 봄(y) */
@@ -17319,7 +17323,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'숄더 하니스 바 (어깨 높이)', at:v => v.set(0.67, SEAT_BAR_Y + 0.012, -0.2), side:'T' },
       { name:'숄더 벨트', at:v => v.copy(sp[1].pts[1]), side:'T' },
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
-      { name:'랩 벨트 (골반)', at:v => v.set(1.05, 0.29, -0.19), side:'B' },
+      { name:'랩 벨트 (골반)', at:v => v.set(1.105, 0.235, -0.175), side:'B' },
       { name:'퀵 릴리즈 버클', at:v => v.copy(L(0, 0.02, 0.02)), side:'T' },
       { name:'안티서브 벨트 (시트 구멍 → 아래 옆 관)', at:v => v.copy(asb[1][2]), side:'B' },
       { name:'벨트 고정점 (프레임 관)', at:v => v.copy(lapA[1]), side:'B' },
