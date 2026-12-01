@@ -64,7 +64,7 @@ const INK3D = (() => {
   class Labels {
     constructor(box, canvas, o){ o = o || {}; this.box = box; this.canvas = canvas; this.margin = o.margin || 18; this.gap = o.gap || 8; this.items = [];
       this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg.setAttribute('class', 'ink-lead'); box.appendChild(this.svg); }
-    add(obj, text, o){ o = o || {}; const el = document.createElement('div'); el.className = 'ink-lab' + (o.legend ? ' lg' : ''); el.textContent = text; if(o.color) el.style.color = o.color; this.box.appendChild(el);
+    add(obj, text, o){ o = o || {}; const el = document.createElement('div'); el.className = 'ink-lab' + (o.legend ? ' lg' : ''); el.textContent = text; if(/_\w/.test(text)) el.innerHTML = el.innerHTML.replace(/_(\w+)/g, '<sub>$1</sub>');   /* F_y → F 아래 첨자 y */ if(o.color) el.style.color = o.color; this.box.appendChild(el);
       const it = { obj, el, anchor:new THREE.Vector3(...(o.anchor || [0, 0, 0])), at:o.at || null, legend:!!o.legend, dx:o.dx || 0, dy:o.dy || 0, side:o.side || null, rot:!!o.rot, end:!!o.end };   /* end: 글 끝을 기준점에 맞춤 (축 제목을 화살표 끝에) */   /* rot: 세로축 제목처럼 90° 돌려 씀 */
       if(it.rot) el.style.transformOrigin = '0 0';
       if(!it.legend){ const NS = 'http://www.w3.org/2000/svg'; it.halo = document.createElementNS(NS, 'path'); it.halo.setAttribute('class', 'h'); it.line = document.createElementNS(NS, 'path'); it.dot = document.createElementNS(NS, 'circle'); it.dot.setAttribute('r', '3');
