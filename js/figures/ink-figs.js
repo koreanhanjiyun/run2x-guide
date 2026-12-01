@@ -673,9 +673,10 @@ function wheelPt(a){ /* 핸들 둘레 점: a = 0 맨 위, 핸들 면은 y–z �
 function DRIVER(kit, o){ o = o || {}; const { T, M, part, cylBetween } = kit; const g = new T.Group();
   const P = (x, y, z) => new T.Vector3(x, y, z || 0);
   const suit = kit.toon(0x8fa0c4), skin = kit.toon(0xe9edf3);
-  const limb = (a, b, r, m) => { const q = part(cylBetween(a, b, r, 16), m || suit, {edges:0}); g.add(q); [a, b].forEach(p => { const j = part(new T.SphereGeometry(r, 16, 12).translate(p.x, p.y, p.z), m || suit, {edges:0}); g.add(j); }); return q; };
+  const head = new T.Group(); g.add(head);   /* 목 · 헬멧 · 바이저 (머리만 돌리는 그림용) */
+  const limb = (a, b, r, m, tg) => { tg = tg || g; const q = part(cylBetween(a, b, r, 16), m || suit, {edges:0}); tg.add(q); [a, b].forEach(p => { const j = part(new T.SphereGeometry(r, 16, 12).translate(p.x, p.y, p.z), m || suit, {edges:0}); tg.add(j); }); return q; };
   const hip = o.hip ? P(...o.hip) : P(0.95, 0.17), sh = o.sh ? P(...o.sh) : P(0.79, 0.60), neck = o.neck ? P(...o.neck) : P(0.79, 0.72), HM = o.helm || HELM;   /* o.hip · sh · neck · helm: 시트에 맞춘 자세 (시트 카드) */
-  limb(hip, sh, 0.11); limb(sh, neck, 0.045);
+  limb(hip, sh, 0.11); limb(sh, neck, 0.045, null, head);
   const hands = [];
   [1, -1].forEach(sd => { const s0 = o.sh ? P(sh.x, sh.y - 0.02, sd*0.17) : P(0.79, 0.58, sd*0.17);
     const hp = o.turned ? (sd > 0 ? wheelPt(0) : wheelPt(Math.PI)) : wheelPt(sd*Math.PI/2);   /* 돌린 자세: 왼손 맨 위, 오른손 맨 아래 */
@@ -683,11 +684,11 @@ function DRIVER(kit, o){ o = o || {}; const { T, M, part, cylBetween } = kit; co
     limb(s0, el, 0.04); limb(el, hd, 0.035); const hand = part(new T.SphereGeometry(0.042, 16, 12).translate(hd.x, hd.y, hd.z), skin, {edges:0}); g.add(hand); hands.push(hand);
     const hq = P(hip.x, hip.y, sd*0.1), kn = P(1.45, 0.34, sd*0.11), an = P(1.95, 0.24, sd*0.09);
     limb(hq, kn, 0.065); limb(kn, an, 0.05); });
-  const helmet = part(new T.SphereGeometry(HM.r, 32, 24).translate(HM.x, HM.y, 0), kit.toon(0xf4f6fa), {edges:0}); g.add(helmet);
-  const vz = part(new T.SphereGeometry(HM.r*1.01, 32, 12, Math.PI - 0.6, 1.2, 1.2, 0.5).translate(HM.x, HM.y, 0), kit.toon(0x2b3038), {edges:0}); g.add(vz);   /* 바이저: 앞(+x)을 봄 (phi = π 가 +x) */
+  const helmet = part(new T.SphereGeometry(HM.r, 32, 24).translate(HM.x, HM.y, 0), kit.toon(0xf4f6fa), {edges:0}); head.add(helmet);
+  const vz = part(new T.SphereGeometry(HM.r*1.01, 32, 12, Math.PI - 0.6, 1.2, 1.2, 0.5).translate(HM.x, HM.y, 0), kit.toon(0x2b3038), {edges:0}); head.add(vz);   /* 바이저: 앞(+x)을 봄 (phi = π 가 +x) */
   g.add(part(new T.TorusGeometry(WHEEL.r, 0.012, 8, 40).rotateY(Math.PI/2).rotateZ(WHEEL.tilt).translate(WHEEL.x, WHEEL.y, 0), kit.toon(0x5b6270), {edges:0}));
   g.add(part(cylBetween(P(WHEEL.x, WHEEL.y), P(1.55, 0.42), 0.012, 10), kit.toon(0x5b6270), {edges:0}));   /* 조향축 */
-  g.userData = { helmet, hands }; return g; }
+  g.userData = { helmet, hands, head }; return g; }
 
 function HOOPS_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
@@ -1164,6 +1165,87 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     legends:[ { obj:relTag, text:'손잡이를 돌리면 텅 4개가 빠짐', color:'#c0392b', anchor:[0, 0, 0], dx:16, dy:26 } ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 헤드레스트 카드 그림 2장 (2026-12-02 시안)
+   - 그림 1: 시트 자세 드라이버의 헬멧 바로 뒤 헤드레스트 패드(REF4 크기: 두께 45 · 높이 210 · 폭 130 mm, 면적 273 cm²)와
+             받침판 · 메인 롤후프에 거는 브래킷. 패드 가운데 = 헬멧 뒤 가운데, 간격 15 mm
+   - 그림 2: 옆에서 본 뒤 충격 때 머리. ① 패드가 멀면(간격 85 mm) 머리가 더 젖혀지고 빨라진 뒤 부딪힘
+             ② 가까우면(15 mm) 바로 닿아 폼이 받아 줌. 같은 각가속도로 목 아래(어깨)를 축으로 돎
+   ============================================================ */
+const HR = { x1:0.655, t:0.045, h:0.21, w:0.13, yc:0.81, plate:0.004, far:0.585 };   /* 패드 앞면 x · 두께 · 높이 · 폭 · 가운데 높이(헬멧 가운데), 받침판 두께, ① 의 패드 앞면 */
+function hrPad(kit, root){ const { T, M, part } = kit;
+  const s = new T.Shape(), hw = HR.w/2, hh = HR.h/2, rc = 0.012;   /* 앞에서 본 모서리 둥근 사각형 (z, y) */
+  s.moveTo(-hw + rc, -hh); s.lineTo(hw - rc, -hh); s.absarc(hw - rc, -hh + rc, rc, -Math.PI/2, 0); s.lineTo(hw, hh - rc); s.absarc(hw - rc, hh - rc, rc, 0, Math.PI/2); s.lineTo(-hw + rc, hh); s.absarc(-hw + rc, hh - rc, rc, Math.PI/2, Math.PI); s.lineTo(-hw, -hh + rc); s.absarc(-hw + rc, -hh + rc, rc, Math.PI, Math.PI*1.5);
+  const pg = new T.ExtrudeGeometry(s, {depth:HR.t - 0.008, bevelEnabled:true, bevelThickness:0.004, bevelSize:0.004, bevelSegments:3, curveSegments:8}).translate(0, 0, 0.004).rotateY(-Math.PI/2);   /* 깊이 = −x 쪽 (앞면이 x 0) */
+  const pad = new T.Group(); pad.add(part(pg, kit.toon(0xf0c98e), {edges:30})); root.add(pad);   /* 패드: 앞면이 pad.position.x */
+  const plate = part(new T.BoxGeometry(HR.plate, HR.h + 0.03, HR.w + 0.03).translate(-HR.t - HR.plate/2, 0, 0), M.steel, {edges:30}); pad.add(plate);   /* 받침판 */
+  return pad; }
+function HEAD_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), N = FRAME_NODES;
+  F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
+  seatParts(kit, root);
+  const pad = hrPad(kit, root); pad.position.set(HR.x1, HR.yc, 0);
+  /* 받침판 → 메인 롤후프 다리: 납작한 띠강 브래킷 4개 (위 · 아래, 양쪽), 롤후프 쪽은 관을 감는 클램프 */
+  const zHoop = y => N.Ms[2] + (N.Mt[2] - N.Ms[2])*(y - N.Ms[1])/(N.Mt[1] - N.Ms[1]), xb = HR.x1 - HR.t - HR.plate;
+  const bar = (a, b) => { const d = b.clone().sub(a), L = d.length(); const g = new T.BoxGeometry(L, 0.02, 0.004).translate(L/2, 0, 0); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), d.normalize())); g.translate(a.x, a.y, a.z); return part(g, M.steel, {edges:30}); };
+  const brk = [];
+  [-0.075, 0.075].forEach(dy => [1, -1].forEach(sd => { const y = HR.yc + dy, zh = zHoop(y), a = new T.Vector3(xb - 0.002, y, sd*(HR.w/2 - 0.01)), b = new T.Vector3(0.67, y, sd*(zh - 0.016)); root.add(bar(a, b)); brk.push(b);
+    root.add(part(new T.TorusGeometry(0.0165, 0.004, 8, 20).rotateX(Math.PI/2).translate(0.67, y, sd*zh), M.dark, {edges:0})); }));   /* 관 클램프 */
+  const gapTag = new T.Object3D(); gapTag.position.set((HR.x1 + 0.67)/2, HR.yc + 0.02, 0.07); root.add(gapTag);
+  return { root,
+    callouts:[
+      { name:'헤드레스트 패드 (에너지 흡수 폼)', at:v => v.set(HR.x1 - 0.01, HR.yc + 0.06, -0.05), side:'T' },
+      { name:'받침판', at:v => v.set(xb, HR.yc - 0.11, -0.06), side:'B' },
+      { name:'브래킷 (메인 롤후프에 고정)', at:v => v.copy(brk[1]).lerp(new T.Vector3(xb, HR.yc - 0.075, -0.055), 0.4), side:'B' },
+      { name:'메인 롤후프', at:v => v.set(0.67, 1.0, -0.17), side:'T' },
+    ],
+    legends:[ { obj:gapTag, text:'헬멧과 25 mm 이하 · 닿지 않게', color:'#c0392b', anchor:[0, 0, 0], dx:-14, dy:-46, end:true } ] };
+}
+/* 그림 2: 옆에서 본 뒤 충격. 머리(목 · 헬멧)가 어깨(SEAT_POSE.sh)를 축으로 뒤로 돎. 같은 각가속도 α 로 돌다가 패드 앞면에 닿으면 폼이 눌리며 멈추고 되돌아옴.
+   닿는 순간 머리 각속도 ω = √(2 α θc) 이므로 패드가 멀수록(θc 큼) 더 빠르게 부딪힘 */
+function HEAD_HIT_BUILD(kit){
+  const { T, scene, M, part, ghost } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T);
+  root.add(ghost(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), 20));
+  const { drv } = seatParts(kit, root), head = drv.userData.head;
+  const pad = hrPad(kit, root);
+  const S = new T.Vector3(...SEAT_POSE.sh, 0), C0 = new T.Vector3(SEAT_POSE.helm.x, SEAT_POSE.helm.y, 0), Rh = SEAT_POSE.helm.r;
+  const back = th => { const c = Math.cos(th), s = Math.sin(th), dx = C0.x - S.x, dy = C0.y - S.y; return S.x + dx*c - dy*s - Rh; };   /* 돌린 헬멧의 가장 뒤 x */
+  const thC = x1 => { let lo = 0, hi = 1; for(let k = 0; k < 40; k++){ const m = (lo + hi)/2; if(back(m) > x1) lo = m; else hi = m; } return lo; };   /* 패드 앞면에 닿는 각 */
+  const sc = [ { x1:HR.far, th:thC(HR.far) }, { x1:HR.x1, th:thC(HR.x1) } ];
+  const tSw = 0.6, al = 2*sc[0].th/(tSw*tSw);   /* ① 이 0.6 s 만에 닿는 각가속도, ② 도 같은 α */
+  sc.forEach(s => { s.tc = Math.sqrt(2*s.th/al); s.w = al*s.tc; });
+  const hit = new T.Group(); root.add(hit); const hm = new T.MeshBasicMaterial({color:0xe5482f});
+  for(let k = 0; k < 8; k++){ const q = k/8*Math.PI*2; hit.add(new T.Mesh(kit.cylBetween(new T.Vector3(0, 0.03*Math.cos(q), 0.03*Math.sin(q)), new T.Vector3(-0.015, 0.075*Math.cos(q), 0.075*Math.sin(q)), 0.003, 6), hm)); }
+  hit.rotation.y = Math.PI/2;
+  const tags = [new T.Object3D(), new T.Object3D()]; tags.forEach(t => { t.position.set(1.36, 1.02, 0.3); root.add(t); });
+  const rotHead = th => { const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), th); head.quaternion.copy(q); head.position.copy(S).sub(S.clone().applyQuaternion(q)); };
+  /* 한 바퀴 12 s: ① 0 → 6 s, ② 6 → 12 s. 각 장면: 0.8 s 부터 돌기 시작 → 닿음 → 폼 눌림 0.15 s → 0.4 s 머묾 → 1.2 s 동안 제자리 */
+  function pose(u){ const t = u*12, i = t < 6 ? 0 : 1, s = sc[i], tt = (t % 6) - 0.8;
+    pad.position.set(s.x1, HR.yc, 0); tags[0].visible = i === 0; tags[1].visible = i === 1;
+    const dC = 0.004 + 0.012*(s.w/sc[0].w);   /* 폼이 눌리는 양: 부딪히는 각속도에 비례 */
+    let th = 0, sq = 0;
+    if(tt > 0 && tt < s.tc) th = 0.5*al*tt*tt;   /* 같은 각가속도로 뒤로 돎 */
+    else if(tt >= s.tc){ const t2 = tt - s.tc, thE = thC(s.x1 - dC);
+      if(t2 < 0.15){ sq = Math.sin(t2/0.15*Math.PI/2); th = thC(s.x1 - dC*sq); }   /* 폼이 눌리며 멈춤 */
+      else if(t2 < 0.55){ sq = 1; th = thE; }
+      else { th = thE*Math.max(0, 1 - (t2 - 0.55)/1.2); sq = Math.min(1, Math.max(0, (s.x1 - back(th))/dC)); } }   /* 제자리로, 폼은 머리를 따라 다시 부풂 */
+    rotHead(th); const f = 1 - sq*dC/HR.t; pad.children[0].scale.x = f; pad.children[0].position.x = -HR.t*(1 - f);
+    hit.visible = tt >= s.tc && tt < s.tc + 0.35; if(hit.visible){ const k = (tt - s.tc)/0.35; hit.scale.setScalar((0.5 + 0.9*s.w/sc[0].w)*(0.6 + 0.6*Math.min(1, k*5))*(1 - 0.4*k)); hit.position.set(s.x1, C0.y - 0.02, 0.2); } }
+  pose(0);
+  const r1 = Math.round((HR.x1 - HR.far)*1000 + 15), r2 = 15;
+  return { root, pose,
+    callouts:[ { name:'헤드레스트 패드', at:v => v.set(pad.position.x - 0.02, HR.yc - 0.08, 0.07), side:'B' } ],
+    legends:[
+      { obj:tags[0], text:`① 패드가 멂 (간격 ${r1} mm): 머리가 더 젖혀지고 빨라진 뒤 세게 부딪힘`, color:'#c0392b', anchor:[0, 0, 0], dx:0, dy:0 },
+      { obj:tags[1], text:`② 패드가 가까움 (간격 ${r2} mm): 바로 닿아 폼이 받아 줌`, color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:0 },
+    ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -1204,4 +1286,8 @@ const INK_FIGS = {
 const INK_N = { sis:1, firewall:1, seat:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
+  headrest: () => [
+    { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:2.4, ph:1.1, r:1.2 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷 (끌면 회전)' },
+    { build:HEAD_HIT_BUILD, view:{ target:new THREE.Vector3(0.82, 0.70, 0), half:0.36, mode:'side' }, anim:{ period:12 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 뒤 충격: 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌' },
+  ],
 };
