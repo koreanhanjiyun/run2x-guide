@@ -913,8 +913,8 @@ function IA_GRAPH_BUILD(kit){
     legends:[
       { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
       { obj:plA, text:'장치 있음: δ 김 → F 작고 거의 일정', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
-      { obj:axX, text:'찌그러진 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:-30, dy:16 },
-      { obj:axY, text:'힘 F = m a', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
+      { obj:axX, text:'δ', color:'#3a4550', anchor:[0, 0, 0], dx:-4, dy:16 },
+      { obj:axY, text:'F = m a', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
       { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }
