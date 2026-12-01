@@ -17231,7 +17231,21 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const zHoop = y => N.Ms[2] + (N.Mt[2] - N.Ms[2])*(y - N.Ms[1])/(N.Mt[1] - N.Ms[1]);
   const zb = zHoop(SEAT_BAR_Y); if(!Z) root.add(part(cylBetween(new T.Vector3(0.67, SEAT_BAR_Y, -zb), new T.Vector3(0.67, SEAT_BAR_Y, zb), 0.0125, 16), M.steel, {edges:0}));
   const sideAt = x => { const t = (x - N.Mb[0])/(N.Fb[0] - N.Mb[0]); return [N.Mb[1] + (N.Fb[1] - N.Mb[1])*t, N.Mb[2] + (N.Fb[2] - N.Mb[2])*t]; };
-  const xf = 1.175 + SEAT_DX, [yf, zf] = sideAt(xf); if(!Z) root.add(part(cylBetween(new T.Vector3(xf, yf, -zf), new T.Vector3(xf, yf, zf), 0.0125, 16), M.steel, {edges:0}));
+  /* 벨트 고정점: 관(중심 Tc, 축 ax)에 용접한 탭(끝이 둥근 판, 구멍) + 벨트 끝 금속 고리(구멍 쪽이 둥글고 벨트 쪽으로 넓어지는 판)를 볼트 하나로 겹쳐 고정.
+     탭은 관에 수직으로 서고(u), 고리는 볼트 축(b)을 중심으로 돌아 벨트가 당기는 방향 t 를 향함. 벨트 시작점(고리의 벨트 구멍)을 돌려줌 */
+  const tab = (Tc, t, ax) => { t = t.clone().normalize(); ax = ax.clone().normalize(); const u = t.clone().addScaledVector(ax, -t.dot(ax)).normalize(), bA = u.clone().cross(ax).normalize(), tw = t.clone().cross(bA).normalize();
+    const rT = 0.0125, H = 0.03, P = Tc.clone().addScaledVector(u, rT + H);
+    const ts = new T.Shape(); ts.moveTo(-0.022, 0); ts.lineTo(0.022, 0); ts.lineTo(0.022, H); ts.absarc(0, H, 0.022, 0, Math.PI, false); ts.lineTo(-0.022, 0);
+    const th = new T.Path(); th.absarc(0, H, 0.0055, 0, Math.PI*2, true); ts.holes.push(th);
+    const fs = new T.Shape(); fs.absarc(0, 0, 0.013, Math.PI*0.5, Math.PI*1.5, false); fs.lineTo(0.052, -0.027); fs.lineTo(0.058, -0.027); fs.lineTo(0.058, 0.027); fs.lineTo(0.052, 0.027); fs.lineTo(0, 0.013);
+    const fh = new T.Path(); fh.absarc(0, 0, 0.0055, 0, Math.PI*2, true); fs.holes.push(fh);
+    const fw = new T.Path(); fw.moveTo(0.04, -0.02); fw.lineTo(0.047, -0.02); fw.lineTo(0.047, 0.02); fw.lineTo(0.04, 0.02); fw.lineTo(0.04, -0.02); fs.holes.push(fw);
+    if(!Z){ root.add(part(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, -0.002).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z), M.steel, {edges:30}));   /* 탭 (관에 용접) */
+      root.add(part(new T.ExtrudeGeometry(fs, {depth:0.003, bevelEnabled:false, curveSegments:16}).translate(0, 0, 0.0025).applyMatrix4(new T.Matrix4().makeBasis(t, tw, bA)).translate(P.x, P.y, P.z), metal, {edges:30}));   /* 벨트 끝 고리 */
+      root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.018, 12).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 */
+      [0.0075, -0.004].forEach(o => root.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x + bA.x*o, P.y + bA.y*o, P.z + bA.z*o), M.dark, {edges:20}))); }   /* 볼트 머리 · 너트 */
+    return P.clone().addScaledVector(t, 0.0435).addScaledVector(bA, 0.004); };
+  const tubeAx = sd => new T.Vector3(N.Fb[0] - N.Mb[0], N.Fb[1] - N.Mb[1], sd*(N.Fb[2] - N.Mb[2]));
   const belt = kit.toon(0x2f6fd0, {side:T.DoubleSide}), W = 0.045, metal = kit.toon(0xc3c9d2), dark = kit.toon(0x2b3038), red = kit.toon(0xc0392b);
   const S = new T.Vector3(...SEAT_POSE.sh, 0), r = 0.11, caps = Z ? null : seatBodyCaps(T);
   /* 버클 좌표계 */
@@ -17258,16 +17272,18 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const mk = () => { const m = new T.Mesh(new T.BufferGeometry(), belt); root.add(m); return m; };
   const sp = [], lapA = [], asb = [], straps = BK.slots.map(() => mk());
   BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, S, r, new T.Vector3(0.67, SEAT_BAR_Y, z), z)); if(!Z) root.add(part(new T.TorusGeometry(0.02, 0.006, 8, 20).translate(0.67, SEAT_BAR_Y, z), metal, {edges:0})); }
-    else { const [ya, za] = sideAt(0.97), A = new T.Vector3(0.97, ya + 0.02, sl.sd*(za - 0.02)); lapA.push(A); if(!Z) root.add(part(new T.BoxGeometry(0.04, 0.03, 0.006).translate(A.x, A.y, A.z), metal, {edges:30})); } });
+    else { const [ya, za] = sideAt(0.97), Tc = new T.Vector3(0.97, ya, sl.sd*za); lapA.push(tab(Tc, new T.Vector3(1.0, 0.222, sl.sd*0.232).sub(Tc), tubeAx(sl.sd))); } });   /* 랩 벨트 탭: 벨트가 당기는 방향으로 섬 */
   const radW = a => X.clone().multiplyScalar(Math.sin(a)).addScaledVector(Y, Math.cos(a));   /* 버클 면 안 바깥 방향 (세계) */
   const stPts = (i, end) => { const sl = BK.slots[i], sd = sl.sd;
     if(Z){ const d = radW(sl.a*Math.PI/180); return [end, end.clone().addScaledVector(d, 0.05), end.clone().addScaledVector(d, 0.1)]; }   /* 확대 그림: 짧은 벨트 끝 */
     if(sl.k === 'sh'){ const P = sp[i]; return [end, ...P.pts]; }
-    const A = lapA[i - 2]; return [A, new T.Vector3(0.99, 0.20, sd*0.232), new T.Vector3(1.02, 0.262, sd*0.228), new T.Vector3(1.05, 0.29, sd*0.19), new T.Vector3(1.13, 0.33, sd*0.12), end]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
-  /* 안티서브 벨트 2: 몸체 아래 고리에서 양쪽으로 갈라져 각 허벅지 안쪽 아래를 감싸고 앉는 판을 지나 바닥 가로 관으로 (고정, 풀리지 않음) */
+    const A = lapA[i - 2]; return [A, new T.Vector3(1.0, 0.222, sd*0.232), new T.Vector3(1.02, 0.262, sd*0.228), new T.Vector3(1.05, 0.29, sd*0.19), new T.Vector3(1.13, 0.33, sd*0.12), end]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
+  /* 안티서브 벨트 2: 몸체 아래 고리 → 다리 사이 → 앉는 판의 사각 구멍(REF4: x 1.254 ~ 1.314, z ±0.06) → 판 아래에서 양쪽으로 갈라져 아래 옆 관(Mb → Fb)의 탭에 고정 (풀리지 않음) */
+  const xa = 1.30, [yaT, zaT] = sideAt(xa);
   [1, -1].forEach(sd => { const a = (180 - sd*14)*Math.PI/180, st = L(Math.sin(a)*(BK.R + 0.012), Math.cos(a)*(BK.R + 0.012), 0);
-    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, new T.Vector3(1.215, 0.262, sd*0.035), new T.Vector3(1.20, 0.226, sd*0.05), new T.Vector3(1.20, 0.182, sd*0.085), new T.Vector3(1.20, 0.15, sd*0.11), new T.Vector3(xf + 0.005, yf + 0.018, sd*0.12)]; asb.push(pts);
-    root.add(part(strapGeo(T, pts, 0.04, Z ? Nb : new T.Vector3(sd*0.5, 0.3, 0.8).normalize(), caps), belt, {edges:0, outline:false})); });
+    const Tc = new T.Vector3(xa, yaT, sd*zaT), end = Z ? null : tab(Tc, new T.Vector3(1.29, 0.132, sd*0.06).sub(Tc), tubeAx(sd));
+    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, new T.Vector3(1.225, 0.262, sd*0.03), new T.Vector3(1.262, 0.205, sd*0.035), new T.Vector3(1.284, 0.155, sd*0.035), new T.Vector3(1.29, 0.132, sd*0.06), end]; asb.push(pts);
+    root.add(part(strapGeo(T, pts, 0.04, Z ? Nb : new T.Vector3(0, 1, 0), caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
   const setE = e => { if(Math.abs(e - lastE) < 1e-4) return; lastE = e; BK.slots.forEach((sl, i) => { const end = tPose(i, e), up = Z ? Nb : sl.k === 'sh' ? new T.Vector3(0.788, 0.616, 0) : new T.Vector3(-0.3, 0.95, 0);
       straps[i].geometry.dispose(); straps[i].geometry = strapGeo(T, stPts(i, end), W, up, caps); }); };
@@ -17292,7 +17308,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
       { name:'랩 벨트 (골반)', at:v => v.set(1.05, 0.29, -0.19), side:'B' },
       { name:'퀵 릴리즈 버클', at:v => v.copy(L(0, 0.02, 0.02)), side:'T' },
-      { name:'안티서브 벨트 (두 갈래)', at:v => v.copy(asb[1][2]), side:'B' },
+      { name:'안티서브 벨트 (시트 구멍 → 아래 옆 관)', at:v => v.copy(asb[1][2]), side:'B' },
       { name:'벨트 고정점 (프레임 관)', at:v => v.copy(lapA[1]), side:'B' },
     ];
   return { root, pose, callouts:call,
