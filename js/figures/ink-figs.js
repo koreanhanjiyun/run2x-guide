@@ -1291,13 +1291,46 @@ function suspGeo(T, k){ if(SUSP_GEO[k]) return SUSP_GEO[k];
   for(let i = 0; i < nf*3; i++) ix[i] = dv.getUint16(8 + nv*6 + 2*i, true);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(new T.BufferAttribute(ix, 1)); g.computeVertexNormals();
   return SUSP_GEO[k] = g; }
+/* 바퀴 쪽 부품 (REF4 치수로 직접 만듦, 2026-12-01): 줄인 메시는 3단 명암에서 얼룩 · 잔선이 생겨 회전체 · 돌출 판으로 다시 그림.
+   축 = Z (바깥 +z), 원점 = 휠 중심. REF4 앞 왼쪽 값(m): 림 테두리 반지름 0.184 · 비드 자리 0.165 · 폭 0.486 → 0.696(중심 0.5905 기준 −0.105 → +0.106),
+   휠 장착면 z +0.014, 허브 플랜지 반지름 0.061, 휠 볼트 4개 반지름 0.051, 디스크 반지름 0.07 → 0.1075 · z −0.002, 캘리퍼 = 휠 중심 뒤쪽(−x) 디스크 바깥 테두리를 물음 */
+function suspWheel(kit){ const { T, M, part } = kit, g = new T.Group();
+  const lathe = (pts, seg) => new T.LatheGeometry(pts.map(([r, z]) => new T.Vector2(r, z)), seg || 64).rotateX(Math.PI/2);   /* (반지름, 축) → 축 Z */
+  /* 림: 통(안쪽 면 포함 닫힌 단면) + 양쪽 테두리 */
+  const rim = lathe([[0.166, -0.104], [0.184, -0.106], [0.186, -0.100], [0.170, -0.094], [0.166, -0.086], [0.160, -0.060], [0.156, 0.000], [0.160, 0.060], [0.166, 0.090], [0.172, 0.096], [0.186, 0.100], [0.184, 0.106], [0.166, 0.104], [0.150, 0.096], [0.146, 0.060], [0.150, 0.000], [0.152, -0.060], [0.156, -0.090], [0.166, -0.104]], 96);
+  g.add(part(rim, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:50}));
+  /* 가운데 장착판: 볼트 4개 · 가운데 구멍 */
+  const hub = new T.Shape(); hub.absarc(0, 0, 0.068, 0, Math.PI*2, false);
+  const hole = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); hub.holes.push(h); };
+  hole(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; hole(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
+  g.add(part(new T.ExtrudeGeometry(hub, {depth:0.016, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:28}).translate(0, 0, 0.010), M.alloy, {edges:40}));
+  /* 살 10개: 장착판에서 림 바깥 테두리 쪽으로, 바깥으로 갈수록 넓고 얇게, 조금 바깥(+z)으로 접시 모양 */
+  for(let k = 0; k < 10; k++){ const s = new T.Shape(); s.moveTo(0.060, -0.010); s.lineTo(0.150, -0.017); s.quadraticCurveTo(0.158, 0, 0.150, 0.017); s.lineTo(0.060, 0.010); s.lineTo(0.060, -0.010);
+    const sg = new T.ExtrudeGeometry(s, {depth:0.012, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:8});
+    sg.translate(0, 0, -0.006).rotateY(-0.55).translate(0, 0, -0.012).rotateZ(k*Math.PI/5 + Math.PI/10); g.add(part(sg, M.alloy, {edges:40})); }
+  /* 허브: 플랜지 + 코 · 안쪽 축 (림 안쪽) */
+  g.add(part(lathe([[0.000, -0.094], [0.036, -0.094], [0.036, -0.004], [0.061, -0.004], [0.061, 0.008], [0.030, 0.008], [0.026, 0.040], [0.000, 0.040]], 40), M.steel, {edges:40}));
+  for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2, x = 0.051*Math.cos(a), y = 0.051*Math.sin(a);   /* 휠 볼트 + 머리 */
+    g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.05, 12).rotateX(Math.PI/2).translate(x, y, 0.018), M.dark, {edges:40}));
+    g.add(part(new T.CylinderGeometry(0.0095, 0.0095, 0.010, 6).rotateX(Math.PI/2).translate(x, y, 0.040), M.dark, {edges:40})); }
+  /* 디스크: 고리 판 + 허브로 잇는 볼트 6개 */
+  const ds = new T.Shape(); ds.absarc(0, 0, 0.1075, 0, Math.PI*2, false); const dh = new T.Path(); dh.absarc(0, 0, 0.070, 0, Math.PI*2, true); ds.holes.push(dh);
+  for(let k = 0; k < 12; k++){ const a = k*Math.PI/6, p = new T.Path(); p.absarc(0.090*Math.cos(a), 0.090*Math.sin(a), 0.004, 0, Math.PI*2, true); ds.holes.push(p); }   /* 뚫은 구멍 */
+  g.add(part(new T.ExtrudeGeometry(ds, {depth:0.005, bevelEnabled:false, curveSegments:48}).translate(0, 0, -0.0045), M.steel, {edges:40}));
+  for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.012, 10).rotateX(Math.PI/2).translate(0.075*Math.cos(a), 0.075*Math.sin(a), -0.002), M.dark, {edges:40})); }
+  /* 캘리퍼: 디스크 바깥 테두리를 양쪽에서 무는 둥근 몸통 두 개 + 바깥 다리 (휠 중심 뒤쪽 = −x) */
+  const cal = new T.Group(); cal.position.set(-0.098, 0, 0); g.add(cal); const cM = M.dark;
+  const box = (w, h, d) => { const s = new T.Shape(), r = 0.010; s.moveTo(-w/2 + r, -h/2); s.lineTo(w/2 - r, -h/2); s.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r); s.lineTo(w/2, h/2 - r); s.quadraticCurveTo(w/2, h/2, w/2 - r, h/2); s.lineTo(-w/2 + r, h/2); s.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r); s.lineTo(-w/2, -h/2 + r); s.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
+    return new T.ExtrudeGeometry(s, {depth:d, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:6}).translate(0, 0, -d/2); };
+  cal.add(part(box(0.040, 0.094, 0.020).translate(0, 0, 0.016), cM, {edges:40}), part(box(0.040, 0.094, 0.020).translate(0, 0, -0.016), cM, {edges:40}), part(box(0.014, 0.094, 0.052).translate(-0.022, 0, 0), cM, {edges:40}));
+  return g; }
 /* REF4 앞바퀴: 휠 중심 · 타이어 치수 (20.0 × 7.0-13, 지름 526 mm, 옆 폭 225 mm) */
 const SUSP_W = { F:[1.600, 0.2632, 0.5905], R:[0.000, 0.2632, 0.5665], R0:0.2632, rb:0.1651, hw:0.1125 };
 /* 타이어: 반단면 윤곽(반지름 r, 축 방향 w)을 바퀴 축(Z) 둘레로 돌림. 트레드는 홈 없이 평평, 어깨는 둥글게, 옆면(사이드월)은 불룩 */
 function tireGeo(T, segs){ const W = SUSP_W, R0 = W.R0, pr = [];
   const side = [[0.170, 0.090], [0.185, 0.100], [0.205, 0.110], [0.225, 0.108], [0.240, 0.100]];   /* 비드 → 사이드월 (반지름, 축 방향 |w|) */
   const half = [...side]; for(let k = 1; k <= 6; k++){ const q = k/6*Math.PI/2; half.push([R0 - 0.022 + 0.022*Math.sin(q), 0.078 + 0.022*Math.cos(q)]); }   /* 어깨 */
-  half.forEach(([r, w]) => pr.push(new T.Vector2(r, -w))); half.slice().reverse().forEach(([r, w]) => pr.push(new T.Vector2(r, w)));   /* 트레드는 두 어깨 사이 평평 */
+  half.forEach(([r, w]) => pr.push(new T.Vector2(r, -w))); for(let k = 1; k < 8; k++) pr.push(new T.Vector2(R0, -0.078 + k*0.156/8)); half.slice().reverse().forEach(([r, w]) => pr.push(new T.Vector2(r, w)));   /* 트레드는 두 어깨 사이 평평 (가운데 점은 접지면 색칠용) */
   const g = new T.LatheGeometry(pr, segs || 72);   /* 윤곽 (x = 반지름, y = 축) → 축 Y 둘레 */
   g.rotateX(Math.PI/2); return g; }   /* 축 Y → Z */
 
@@ -1316,13 +1349,14 @@ function TIRE_BUILD(kit){
   const [cx, cy, cz] = SUSP_W.F, C0 = new T.Vector3(cx, 0, cz);
   /* 바퀴 쪽(휠 · 허브 · 디스크 · 캘리퍼 · 너클)은 접지면 가운데를 지나는 세로축으로 α 만큼 돎 */
   const wg = new T.Group(); wg.position.copy(C0); root.add(wg); const inner = new T.Group(); inner.position.copy(C0).negate(); wg.add(inner);
-  inner.add(part(suspGeo(T, 'F_rim'), kit.toon(0xd7dde6, {side:T.DoubleSide}), {edges:50}));
-  inner.add(part(suspGeo(T, 'F_hub'), M.steel, {edges:35}));
-  [[1.605, 0.314], [1.650, 0.259], [1.595, 0.214], [1.550, 0.269]].forEach(([x, y]) => inner.add(part(kit.cylBetween(new T.Vector3(x, y, 0.604), new T.Vector3(x, y, 0.652), 0.0075, 6), M.dark, {edges:30})));   /* 휠 볼트 머리 (REF4 위치) */
-  inner.add(part(suspGeo(T, 'F_disc'), M.steel, {edges:35}), part(suspGeo(T, 'F_cal'), M.dark, {edges:35}));
+  const wh = suspWheel(kit); wh.position.set(cx, cy, cz); inner.add(wh);
   inner.add(ghost(suspGeo(T, 'F_knu'), 35));
   /* 타이어: 꼭짓점마다 높이에 따라 돌리는 각을 줄임 → 위는 휠과 같이 α, 땅에 붙은 아래는 그대로(굴러가는 방향) → 아래 사이드월이 비틀림 */
-  const tg = tireGeo(T, 96).translate(cx, cy, cz), P0 = tg.attributes.position.array.slice(), tire = part(tg, kit.toon(0x3b4049), {edges:0}); root.add(tire);
+  const tg = tireGeo(T, 160).translate(cx, cy, cz), P0 = tg.attributes.position.array.slice();
+  { const n = P0.length/3, col = new Float32Array(n*3), a = new T.Color(0x3b4049), b = new T.Color(0x2f6fd0);   /* 접지면 = 땅에서 1.2 cm 안 · 트레드 폭 안 (그림 2 접지면과 같은 파랑) */
+    for(let i = 0; i < n; i++){ const on = P0[3*i + 1] < 0.030 && Math.abs(P0[3*i + 2] - cz) < 0.081, c = on ? b : a; col[3*i] = c.r; col[3*i + 1] = c.g; col[3*i + 2] = c.b; }
+    tg.setAttribute('color', new T.BufferAttribute(col, 3)); }
+  const tire = part(tg, kit.toon(0xffffff, {vertexColors:true}), {edges:0}); root.add(tire);
   /* 고무 결 선: 타이어 윤곽(사이드월 → 트레드 → 사이드월)을 18° 마다 → 비틀림이 보이게 */
   const mer = []; { const pr = []; const side = [[0.170, 0.090], [0.185, 0.100], [0.205, 0.110], [0.225, 0.108], [0.240, 0.100]]; const half = [...side]; for(let k = 1; k <= 6; k++){ const q = k/6*Math.PI/2; half.push([SUSP_W.R0 - 0.022 + 0.022*Math.sin(q), 0.078 + 0.022*Math.cos(q)]); }
     half.forEach(([r, w]) => pr.push([r*1.004, -w*1.01])); half.slice().reverse().forEach(([r, w]) => pr.push([r*1.004, w*1.01]));
@@ -1334,7 +1368,11 @@ function TIRE_BUILD(kit){
   /* 땅 + 두 방향 화살표 (접지면 앞에서): 굴러가는 방향(고정) · 바퀴가 향하는 방향(α 만큼 돎) */
   root.add(new T.Mesh(new T.PlaneGeometry(1.3, 0.8).rotateX(-Math.PI/2).translate(cx + 0.1, -0.001, cz - 0.05), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.55, depthWrite:false})));
   const arrowGeo = (L, w) => { const s = new T.Shape(); s.moveTo(0, -w/2); s.lineTo(L - 0.04, -w/2); s.lineTo(L - 0.04, -w*2.2); s.lineTo(L, 0); s.lineTo(L - 0.04, w*2.2); s.lineTo(L - 0.04, w/2); s.lineTo(0, w/2); s.lineTo(0, -w/2); return new T.ShapeGeometry(s).rotateX(-Math.PI/2); };   /* 땅 위 (x 앞, z 옆) */
-  const x0 = 0.22, Lg = 0.36;
+  /* 접지면 자리 (땅 위 파란 면, 굴러가는 방향으로 고정): 타이어에 대부분 가리고 앞뒤 끝이 보임 */
+  { const sh = new T.Shape(), L = 0.095, Wd = 0.085, r = 0.03; sh.moveTo(-L + r, -Wd); sh.lineTo(L - r, -Wd); sh.quadraticCurveTo(L, -Wd, L, -Wd + r); sh.lineTo(L, Wd - r); sh.quadraticCurveTo(L, Wd, L - r, Wd); sh.lineTo(-L + r, Wd); sh.quadraticCurveTo(-L, Wd, -L, Wd - r); sh.lineTo(-L, -Wd + r); sh.quadraticCurveTo(-L, -Wd, -L + r, -Wd);
+    root.add(new T.Mesh(new T.ShapeGeometry(sh, 8).rotateX(-Math.PI/2).translate(cx, 0.0015, cz), new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.6, depthWrite:false})));
+    root.add(new T.Line(new T.BufferGeometry().setFromPoints(sh.getPoints(8).map(p => new T.Vector3(cx + p.x, 0.002, cz - p.y))), new T.LineBasicMaterial({color:0x2f6fd0}))); }
+  const x0 = 0.14, Lg = 0.30;
   const trv = new T.Mesh(arrowGeo(Lg, 0.008).translate(x0, 0, 0), new T.MeshBasicMaterial({color:0x2f6fd0})); trv.position.set(cx, 0.003, cz); root.add(trv);
   const hdg = new T.Mesh(arrowGeo(Lg, 0.008).translate(x0, 0, 0), new T.MeshBasicMaterial({color:0x3a4550})); hdg.position.set(cx, 0.004, cz); root.add(hdg);
   const trTag = new T.Object3D(); trTag.position.set(cx + x0 + Lg, 0.003, cz); root.add(trTag);
@@ -1345,13 +1383,14 @@ function TIRE_BUILD(kit){
   return { root, pose,
     callouts:[
       { name:'슬릭 트레드 (홈 없음)', at:v => v.set(cx + 0.10, cy + 0.243, cz + 0.03), side:'T' },
-      { name:'사이드월', at:v => v.set(cx + 0.17, cy + 0.12, cz + 0.105) },
-      { name:'휠', obj:inner, at:v => v.set(cx + 0.13, cy + 0.09, 0.690) },
-      { name:'휠 볼트 (허브에 고정)', obj:inner, at:v => v.set(1.650, 0.259, 0.652) },
+      { name:'사이드월', at:v => v.set(cx + 0.12, cy + 0.17, cz + 0.104), side:'L' },
+      { name:'휠', obj:inner, at:v => v.set(cx + 0.110, cy - 0.135, cz + 0.105), side:'L' },
+      { name:'휠 볼트 (허브에 고정)', obj:inner, at:v => v.set(cx + 0.036, cy + 0.036, cz + 0.046) },
+      { name:'접지면', at:v => v.set(cx + 0.085, 0.003, cz + 0.03), side:'B' },
     ],
     legends:[
-      { obj:trTag, text:'실제로 굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-10 },
-      { obj:hdTag, text:'바퀴가 향하는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:6, dy:12 },
+      { obj:trTag, text:'실제로 굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:10, dy:6 },
+      { obj:hdTag, text:'바퀴가 향하는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:10, dy:-12 },
     ] };
 }
 function TIRE_SLIP_BUILD(kit){
@@ -1434,7 +1473,7 @@ function TIRE_SLIP_BUILD(kit){
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   tire: () => [
-    { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.74, 0.21, 0.60), th:-2.42, ph:1.24, r:1.7 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
+    { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.70, 0.20, 0.62), th:1.05, ph:1.41, r:1.45 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
     { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
   ],
 };
