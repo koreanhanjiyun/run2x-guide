@@ -17028,7 +17028,7 @@ function IA_BUILD(kit){
     const a = v < 0.1 ? 0 : v < 0.35 ? (v - 0.1)/0.25 : 1;   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
     slices.forEach(m => m.visible = !A); tagIA.visible = !A; tagNo.visible = A; tagYes.visible = !A;
     hit.visible = A && v >= 0.35 && v < 0.6; if(hit.visible){ const k = (v - 0.35)/0.25; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
-    if(A){ const rb = v < 0.35 ? 0 : v < 0.6 ? 1 - Math.pow(1 - (v - 0.35)/0.25, 3) : 1;   /* 거의 안 찌그러지므로 닿자마자 튕겨 나감 (빠르게 떨어졌다가 느려지며 멈춤) */
+    if(A){ const rb = v < 0.39 ? 0 : v < 0.64 ? 1 - Math.pow(1 - (v - 0.39)/0.25, 3) : 1;   /* 닿아 있는 짧은 동안(v 0.35 → 0.39 = 그림 2 빨간 곡선이 오르내리는 동안) 힘이 봉우리를 찍고, 힘이 0 이 되면 튕겨 나감 */
       wall.position.set(X0 + 0.03 + (1 - a)*0.5 + 0.14*rb, YC, 0); return; }
     const c = v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;   /* 거의 일정한 힘 → 속도가 고르게 줄어 찌그러짐이 점점 느려짐 */
     let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
@@ -17076,7 +17076,7 @@ function IA_GRAPH_BUILD(kit){
   const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
   /* 그림 1과 같은 시계: u 0 → 0.5 장치 없음(벽이 닿는 v 0.35 → 0.45 에 짧게 그려짐), 0.5 → 1 장치 있음(v 0.35 → 0.7). 빨간 곡선은 남겨 두고 파란 곡선을 겹침 */
   function pose(u){ const A = u < 0.5, v = A ? 2*u : 2*u - 1;
-    const pR = A ? (v < 0.35 ? 0 : v < 0.45 ? d1*(v - 0.35)/0.1 : d1) : d1, pA = A ? 0 : v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;
+    const pR = A ? (v < 0.35 ? 0 : v < 0.39 ? d1*(v - 0.35)/0.04 : d1) : d1, pA = A ? 0 : v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;
     cR(pR); cA(pA); pkR.visible = pR > 0.6*d1; plA.visible = pA > 0.45; arA.visible = !A && v >= 0.7; }
   pose(0.9);
   return { root, pose,
