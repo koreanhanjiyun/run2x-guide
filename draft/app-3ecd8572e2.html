@@ -17501,7 +17501,7 @@ function suspWheel(kit){ const { T, M, part } = kit, g = new T.Group();
   g.add(part(new T.ExtrudeGeometry(ds, {depth:0.005, bevelEnabled:false, curveSegments:48}).translate(0, 0, -0.0045), M.steel, {edges:40}));
   for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.012, 10).rotateX(Math.PI/2).translate(0.075*Math.cos(a), 0.075*Math.sin(a), -0.002), M.dark, {edges:40})); }
   /* 캘리퍼: 디스크 바깥 테두리를 양쪽에서 무는 둥근 몸통 두 개 + 바깥 다리 (휠 중심 뒤쪽 = −x) */
-  const cal = new T.Group(); cal.position.set(-0.098, 0, 0); g.add(cal); const cM = M.dark;
+  const cal = new T.Group(); cal.position.set(-0.098, 0, 0); g.userData.cal = cal; const cM = M.dark;   /* 캘리퍼는 너클에 붙어 돌지 않음 → 묶음에 넣지 않고 따로 돌려줌 */
   const box = (w, h, d) => { const s = new T.Shape(), r = 0.010; s.moveTo(-w/2 + r, -h/2); s.lineTo(w/2 - r, -h/2); s.quadraticCurveTo(w/2, -h/2, w/2, -h/2 + r); s.lineTo(w/2, h/2 - r); s.quadraticCurveTo(w/2, h/2, w/2 - r, h/2); s.lineTo(-w/2 + r, h/2); s.quadraticCurveTo(-w/2, h/2, -w/2, h/2 - r); s.lineTo(-w/2, -h/2 + r); s.quadraticCurveTo(-w/2, -h/2, -w/2 + r, -h/2);
     return new T.ExtrudeGeometry(s, {depth:d, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:6}).translate(0, 0, -d/2); };
   cal.add(part(box(0.040, 0.094, 0.020).translate(0, 0, 0.016), cM, {edges:40}), part(box(0.040, 0.094, 0.020).translate(0, 0, -0.016), cM, {edges:40}), part(box(0.014, 0.094, 0.052).translate(-0.022, 0, 0), cM, {edges:40}));
@@ -17535,6 +17535,7 @@ function TIRE_BUILD(kit){
   /* 바퀴 쪽(휠 · 허브 · 디스크 · 캘리퍼 · 너클)은 접지면 가운데를 지나는 세로축으로 α 만큼 돎 */
   const wg = new T.Group(); wg.position.copy(C0); root.add(wg); const inner = new T.Group(); inner.position.copy(C0).negate(); wg.add(inner);
   const wh = suspWheel(kit); wh.position.set(cx, cy, cz); inner.add(wh);
+  const calG = new T.Group(); calG.position.set(cx, cy, cz); calG.add(wh.userData.cal); inner.add(calG);   /* 캘리퍼: 휠과 같이 조향되지만 굴러가며 돌지 않음 */
   inner.add(ghost(suspGeo(T, 'F_knu'), 35));
   /* 타이어 + 고무 결 선: 바퀴와 같이 α 만큼 돌고, 땅에 닿는 아래쪽만 브러시 모델 변형만큼 옆으로 밀림 (위로 갈수록 줄어 6 cm 위에서 0) */
   const tg = tireGeo(T, 160).translate(cx, cy, cz), P0 = tg.attributes.position.array.slice();
