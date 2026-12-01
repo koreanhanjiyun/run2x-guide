@@ -65,7 +65,8 @@ const INK3D = (() => {
     constructor(box, canvas, o){ o = o || {}; this.box = box; this.canvas = canvas; this.margin = o.margin || 18; this.gap = o.gap || 8; this.items = [];
       this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.svg.setAttribute('class', 'ink-lead'); box.appendChild(this.svg); }
     add(obj, text, o){ o = o || {}; const el = document.createElement('div'); el.className = 'ink-lab' + (o.legend ? ' lg' : ''); el.textContent = text; if(o.color) el.style.color = o.color; this.box.appendChild(el);
-      const it = { obj, el, anchor:new THREE.Vector3(...(o.anchor || [0, 0, 0])), at:o.at || null, legend:!!o.legend, dx:o.dx || 0, dy:o.dy || 0, side:o.side || null };
+      const it = { obj, el, anchor:new THREE.Vector3(...(o.anchor || [0, 0, 0])), at:o.at || null, legend:!!o.legend, dx:o.dx || 0, dy:o.dy || 0, side:o.side || null, rot:!!o.rot };   /* rot: 세로축 제목처럼 90° 돌려 씀 */
+      if(it.rot) el.style.transformOrigin = '0 0';
       if(!it.legend){ const NS = 'http://www.w3.org/2000/svg'; it.halo = document.createElementNS(NS, 'path'); it.halo.setAttribute('class', 'h'); it.line = document.createElementNS(NS, 'path'); it.dot = document.createElementNS(NS, 'circle'); it.dot.setAttribute('r', '3');
         this.svg.append(it.halo, it.line, it.dot); }
       this.items.push(it); return it; }
@@ -74,7 +75,7 @@ const INK3D = (() => {
         const vis = it.obj.visible !== false && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
         it.el.style.display = vis ? '' : 'none'; if(it.line){ [it.halo, it.line, it.dot].forEach(e => e.style.display = vis ? '' : 'none'); } if(!vis) continue;
         it.sx = (v.x*0.5 + 0.5)*W; it.sy = (-v.y*0.5 + 0.5)*H; it.h = it.el.offsetHeight || 18; it.w = it.el.offsetWidth || 60;
-        if(it.legend){ it.el.style.transform = `translate(${Math.round(it.sx + it.dx)}px, ${Math.round(it.sy + it.dy - it.h/2)}px)`; continue; }
+        if(it.legend){ it.el.style.transform = it.rot ? `translate(${Math.round(it.sx + it.dx - it.h)}px, ${Math.round(it.sy + it.dy + it.w/2)}px) rotate(-90deg)` : `translate(${Math.round(it.sx + it.dx)}px, ${Math.round(it.sy + it.dy - it.h/2)}px)`; continue; }
         shown.push(it); }
       /* 위 · 아래 줄(side 'T' · 'B'): 글자를 위 · 아래 가장자리에 두고 기준점까지 곧은 선. 겹치면 오른쪽으로 밀고, 넘치면 왼쪽으로 당김 */
       for(const sd of ['T', 'B']){ const row = shown.filter(it => it.side === sd).sort((a, b) => a.sx - b.sx); let x = this.margin;
@@ -97,7 +98,7 @@ const INK3D = (() => {
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, rMin:Math.min(0.6, ((o.view && o.view.r) || 6)*0.35)}, o.view));   /* 처음 거리의 35 % 까지 확대 */ if(o.view && o.view.mode) orb.set(o.view.mode);
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
-    (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor}));
+    (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
     const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */

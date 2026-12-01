@@ -824,6 +824,8 @@ function SIS_BUILD(kit){
              접히며 짧아지고(주름 = 조금 불룩), 플레이트 · 벌크헤드는 그대로. 블록 크기는 규정 예시 최소(폭 0.2 · 높이 0.1 · 깊이 0.2 m)보다 크게
    - 그림 2: 힘 – 찌그러진 거리. 같은 에너지(넓이)를 장치 없음(짧은 거리 · 큰 힘)과 장치 있음(긴 거리 · 거의 일정한 작은 힘)으로 비교
    ============================================================ */
+/* 충격 흡수 장치 두 그림의 시간표 (s). ② 장면 안 시간 tb: 0.5 → 1.8 다가옴, 1.8 → 3.9 찌그러짐(거의 일정한 힘 → 점점 느려짐) */
+const IA_T = { P:14, B:4, hit:1.8, tc:0.06, c0:1.8, cd:2.1, crush(tb){ const q = Math.min(1, Math.max(0, (tb - this.c0)/this.cd)); return 1 - Math.pow(1 - q, 2); } };
 function IA_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
@@ -851,13 +853,14 @@ function IA_BUILD(kit){
   hit.position.set(X0, YC, 0);
   const tagIA = new T.Object3D(), tagNo = new T.Object3D(), tagYes = new T.Object3D(); root.add(tagIA, tagNo, tagYes);
   /* u 0 → 0.5: 장치 없음, 0.5 → 1: 장치 있음. 각 장면 안의 시간 v 는 같은 틀 (0.1 → 0.35 다가옴, 0.35 닿음, 0.85 부터 물러남) */
-  function pose(u){ const A = u < 0.5, v = A ? 2*u : 2*u - 1;
-    const a = v < 0.1 ? 0 : v < 0.35 ? (v - 0.1)/0.25 : 1;   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
+  /* 한 바퀴 14 s (그림 2 와 같은 시간표, IA_T): ① 장치 없음 0 → 4 s, ② 장치 있음 4 → 14 s (끝의 6 s 는 「두 넓이 같음」을 읽는 시간) */
+  function pose(u){ const t = u*IA_T.P, A = t < IA_T.B, tb = t - IA_T.B, cl = q => Math.min(1, Math.max(0, q));
+    const a = cl(((A ? t : tb) - 0.5)/1.3);   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
     slices.forEach(m => m.visible = !A); tagIA.visible = !A; tagNo.visible = A; tagYes.visible = !A;
-    hit.visible = A && v >= 0.35 && v < 0.6; if(hit.visible){ const k = (v - 0.35)/0.25; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
-    if(A){ const rb = v < 0.39 ? 0 : v < 0.64 ? 1 - Math.pow(1 - (v - 0.39)/0.25, 3) : 1;   /* 닿아 있는 짧은 동안(v 0.35 → 0.39 = 그림 2 빨간 곡선이 오르내리는 동안) 힘이 봉우리를 찍고, 힘이 0 이 되면 튕겨 나감 */
+    hit.visible = A && t >= IA_T.hit && t < IA_T.hit + 1.5; if(hit.visible){ const k = (t - IA_T.hit)/1.5; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
+    if(A){ const rb = 1 - Math.pow(1 - cl((t - IA_T.hit - IA_T.tc)/1.5), 3);   /* 닿아 있는 아주 짧은 동안(IA_T.tc = 그림 2 빨간 곡선이 오르내리는 동안) 힘이 봉우리를 찍고, 힘이 0 이 되면 바로 튕겨 나감 */
       wall.position.set(X0 + 0.03 + (1 - a)*0.5 + 0.14*rb, YC, 0); return; }
-    const c = v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;   /* 거의 일정한 힘 → 속도가 고르게 줄어 찌그러짐이 점점 느려짐 */
+    const c = IA_T.crush(tb);
     let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
     const lens = []; for(let i = NS - 1; i >= 0; i--){ const take = Math.min(SL*(1 - CR), Math.max(0, crush)); crush -= take; lens[i] = SL - take; }
     for(let i = 0; i < NS; i++){ const L = lens[i], f = (SL - L)/(SL*(1 - CR)), m = slices[i]; m.scale.set(L, 1 + 0.12*f, 1 + 0.12*f); m.position.set(x + L/2, YC, 0); x += L; }   /* i = 0 이 플레이트 쪽 */
@@ -900,19 +903,19 @@ function IA_GRAPH_BUILD(kit){
   const plA = new T.Object3D(); plA.position.copy(W(0.62, F2)); root.add(plA);
   const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
   const axX = new T.Object3D(); axX.position.copy(W(1.0, 0)); root.add(axX);
-  const axY = new T.Object3D(); axY.position.copy(W(0, 1.0)); root.add(axY);
+  const axY = new T.Object3D(); axY.position.copy(W(0, 0.5)); root.add(axY);
   /* 그림 1과 같은 시계: u 0 → 0.5 장치 없음(벽이 닿는 v 0.35 → 0.45 에 짧게 그려짐), 0.5 → 1 장치 있음(v 0.35 → 0.7). 빨간 곡선은 남겨 두고 파란 곡선을 겹침 */
-  function pose(u){ const A = u < 0.5, v = A ? 2*u : 2*u - 1;
-    const pR = A ? (v < 0.35 ? 0 : v < 0.39 ? d1*(v - 0.35)/0.04 : d1) : d1, pA = A ? 0 : v < 0.35 ? 0 : v < 0.7 ? 1 - Math.pow(1 - (v - 0.35)/0.35, 2) : 1;
-    cR(pR); cA(pA); pkR.visible = pR > 0.6*d1; plA.visible = pA > 0.45; arA.visible = !A && v >= 0.7; }
+  function pose(u){ const t = u*IA_T.P, A = t < IA_T.B, tb = t - IA_T.B;
+    const pR = A ? Math.min(d1, Math.max(0, d1*(t - IA_T.hit)/IA_T.tc)) : d1, pA = A ? 0 : IA_T.crush(tb);
+    cR(pR); cA(pA); pkR.visible = pR > 0.6*d1; plA.visible = pA > 0.45; arA.visible = !A && tb >= IA_T.c0 + IA_T.cd; }
   pose(0.9);
   return { root, pose,
     legends:[
-      { obj:pkR, text:'장치 없음: 짧게 멈춤 → 큰 힘', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
-      { obj:plA, text:'장치 있음: 길게 찌그러짐 → 작고 거의 일정한 힘', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
-      { obj:axX, text:'찌그러진 거리', color:'#3a4550', anchor:[0, 0, 0], dx:-10, dy:16 },
-      { obj:axY, text:'힘 (= 질량 × 감속도)', color:'#3a4550', anchor:[0, 0, 0], dx:-70, dy:22 },
-      { obj:arA, text:'두 넓이 = 흡수한 에너지 (같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+      { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
+      { obj:plA, text:'장치 있음: δ 김 → F 작고 거의 일정', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
+      { obj:axX, text:'찌그러진 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:-30, dy:16 },
+      { obj:axY, text:'힘 F = m a', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
+      { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }
 
@@ -1023,8 +1026,8 @@ const INK_FIGS = {
     { build:SIS_BUILD, view:{ target:new THREE.Vector3(1.05, 0.40, 0), th:0.95, ph:1.12, r:3.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'옆면의 측면 충격 구조 세 부재(위 · 아래 · 대각)와 롤후프, 드라이버. 옆에서 부딪히면 위 부재가 두 롤후프 노드 사이에서 보처럼 휨 (끌면 회전)' },
   ],
   ia: () => [
-    { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
-    { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:12 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
+    { build:IA_BUILD, view:{ target:new THREE.Vector3(2.15, 0.36, 0.05), th:1.42, ph:1.15, r:1.8 }, anim:{ period:14 }, margin:10, px:0.75, controls:false, aria:'앞 벌크헤드 · 안티 인트루전 플레이트 · 충격 흡수 장치. 벽이 부딪히면 장치가 앞에서부터 접히며 찌그러짐 (끌면 회전)' },
+    { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:14 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
   ],
   firewall: () => [
     { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.75, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
