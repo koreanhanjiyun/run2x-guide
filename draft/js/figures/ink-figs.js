@@ -1185,12 +1185,12 @@ const INK_FIGS = {
   firewall: () => [
     { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.75, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
   ],
+  seat: () => [
+    { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-0.7, ph:1.15, r:2.0 }, anim:{ period:8 }, margin:10, px:0.75, controls:false, aria:'REF4 시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점, 퀵 릴리즈 버클이 풀리는 움직임 (끌면 회전)' },
+  ],
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1, firewall:1, seat:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
-  seat: () => [
-    { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-0.7, ph:1.15, r:2.0 }, anim:{ period:8 }, margin:10, px:0.75, controls:false, aria:'REF4 시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점, 퀵 릴리즈 버클이 풀리는 움직임 (끌면 회전)' },
-  ],
 };
