@@ -7,23 +7,22 @@
 <title>시범: 헤드레스트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="ink.css?v=1202s">
+<link rel="stylesheet" href="ink.css?v=1202t">
 </head>
 <body>
 <main>
   <p class="crumb">시작 › 프레임 › <b>헤드레스트</b></p>
-  <h1>시범: 헤드레스트 (그림 2장)</h1>
+  <h1>시범: 헤드레스트 (그림 1장)</h1>
   <p class="sub">실제 카드 그림 크기(526 × 329 px)로 띄웠습니다. 그림 1은 끌면 회전, 휠 굴리면 확대. 그림 2는 시점 고정.</p>
   <div class="pair">
-    <section class="card"><h2>그림 1 · 헤드레스트 · 받침판 · 브래킷</h2><div id="f1"></div></section>
-    <section class="card"><h2>그림 2 · 뒤 충격 때 머리</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 · 헤드레스트 · 뒤 충격 때 머리</h2><div id="f1"></div></section>
   </div>
   <p class="note">패드 크기는 REF4 헤드레스트(두께 45 · 높이 210 · 폭 130 mm). 패드 가운데를 헬멧 뒤 가운데 높이에 맞춤.</p>
 </main>
 <script src="../vendor/three/three.min.js"></script>
-<script src="../js/figures/view3d.js?v=1202s"></script>
-<script src="../js/figures/ink3d.js?v=1202s"></script>
-<script src="../js/figures/ink-figs.js?v=1202s"></script>
+<script src="../js/figures/view3d.js?v=1202t"></script>
+<script src="../js/figures/ink3d.js?v=1202t"></script>
+<script src="../js/figures/ink-figs.js?v=1202t"></script>
 <script>
   const F = INK_PILOT.headrest(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = F[1] ? INK3D.mount(document.getElementById('f2'), F[1]) : { set(){} };
 </script>
