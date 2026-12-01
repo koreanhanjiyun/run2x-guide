@@ -3895,6 +3895,11 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 .ink-fig canvas:active{cursor:grabbing}
 .ink-fig .labs{position:absolute;inset:0;pointer-events:none}
+/* 그림 1장 3D 카드: 그림 칸을 판 높이(글 높이)까지 늘려 위아래를 더 보여 줌 (시야각은 view3d fovH 로 같은 크기 유지) */
+.cp-grid.cp-one .cp-fig.ink-one{justify-content:stretch}
+.cp-grid.cp-one .cp-fig.ink-one .ink-slot{flex:1 1 auto;height:auto;min-height:329px;display:flex}
+.cp-grid.cp-one .cp-fig.ink-one .ink-fig{height:auto;flex:1 1 auto;min-height:329px}
+@media (max-width:1250px){.cp-grid.cp-one .cp-fig.ink-one .ink-slot{flex:none;height:329px}}
 .ink-lead{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ink-lead path{fill:none;stroke:#e8590c;stroke-width:1.2}
 .ink-lead path.h{stroke:#fff;stroke-width:3;stroke-linecap:round}

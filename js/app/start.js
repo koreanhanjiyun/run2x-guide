@@ -20,7 +20,7 @@ function techHTML(items, cls=''){ return `<div class="f1t-list${cls}">${items.ma
 function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
   const fig=ink ? Array.from({length:(typeof INK_N!=='undefined' && INK_N[c.id]) || 2},(_,k)=>`<div class="ink-slot" data-ink="${c.id}" data-k="${k}"></div>`).join('') : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
   const go=(c.go||[]).filter(id=>IT[id]);
-  return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}">${fig}</div>`:''}<div class="cp-b">
+  return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
     ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<p>${bgMark(t)}</p>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
     <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
