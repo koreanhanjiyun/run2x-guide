@@ -674,17 +674,17 @@ function DRIVER(kit, o){ o = o || {}; const { T, M, part, cylBetween } = kit; co
   const P = (x, y, z) => new T.Vector3(x, y, z || 0);
   const suit = kit.toon(0x8fa0c4), skin = kit.toon(0xe9edf3);
   const limb = (a, b, r, m) => { const q = part(cylBetween(a, b, r, 16), m || suit, {edges:0}); g.add(q); [a, b].forEach(p => { const j = part(new T.SphereGeometry(r, 16, 12).translate(p.x, p.y, p.z), m || suit, {edges:0}); g.add(j); }); return q; };
-  const hip = P(0.95, 0.17), sh = P(0.79, 0.60), neck = P(0.79, 0.72);
+  const hip = o.hip ? P(...o.hip) : P(0.95, 0.17), sh = o.sh ? P(...o.sh) : P(0.79, 0.60), neck = o.neck ? P(...o.neck) : P(0.79, 0.72), HM = o.helm || HELM;   /* o.hip · sh · neck · helm: 시트에 맞춘 자세 (시트 카드) */
   limb(hip, sh, 0.11); limb(sh, neck, 0.045);
   const hands = [];
-  [1, -1].forEach(sd => { const s0 = P(0.79, 0.58, sd*0.17);
+  [1, -1].forEach(sd => { const s0 = o.sh ? P(sh.x, sh.y - 0.02, sd*0.17) : P(0.79, 0.58, sd*0.17);
     const hp = o.turned ? (sd > 0 ? wheelPt(0) : wheelPt(Math.PI)) : wheelPt(sd*Math.PI/2);   /* 돌린 자세: 왼손 맨 위, 오른손 맨 아래 */
     const hd = P(...hp), el = s0.clone().lerp(hd, 0.5).add(new T.Vector3(0.02, -0.09, sd*0.05));
     limb(s0, el, 0.04); limb(el, hd, 0.035); const hand = part(new T.SphereGeometry(0.042, 16, 12).translate(hd.x, hd.y, hd.z), skin, {edges:0}); g.add(hand); hands.push(hand);
-    const hq = P(0.95, 0.17, sd*0.1), kn = P(1.45, 0.34, sd*0.11), an = P(1.95, 0.24, sd*0.09);
+    const hq = P(hip.x, hip.y, sd*0.1), kn = P(1.45, 0.34, sd*0.11), an = P(1.95, 0.24, sd*0.09);
     limb(hq, kn, 0.065); limb(kn, an, 0.05); });
-  const helmet = part(new T.SphereGeometry(HELM.r, 32, 24).translate(HELM.x, HELM.y, 0), kit.toon(0xf4f6fa), {edges:0}); g.add(helmet);
-  const vz = part(new T.SphereGeometry(HELM.r*1.01, 32, 12, Math.PI - 0.6, 1.2, 1.2, 0.5).translate(HELM.x, HELM.y, 0), kit.toon(0x2b3038), {edges:0}); g.add(vz);   /* 바이저: 앞(+x)을 봄 (phi = π 가 +x) */
+  const helmet = part(new T.SphereGeometry(HM.r, 32, 24).translate(HM.x, HM.y, 0), kit.toon(0xf4f6fa), {edges:0}); g.add(helmet);
+  const vz = part(new T.SphereGeometry(HM.r*1.01, 32, 12, Math.PI - 0.6, 1.2, 1.2, 0.5).translate(HM.x, HM.y, 0), kit.toon(0x2b3038), {edges:0}); g.add(vz);   /* 바이저: 앞(+x)을 봄 (phi = π 가 +x) */
   g.add(part(new T.TorusGeometry(WHEEL.r, 0.012, 8, 40).rotateY(Math.PI/2).rotateZ(WHEEL.tilt).translate(WHEEL.x, WHEEL.y, 0), kit.toon(0x5b6270), {edges:0}));
   g.add(part(cylBetween(P(WHEEL.x, WHEEL.y), P(1.55, 0.42), 0.012, 10), kit.toon(0x5b6270), {edges:0}));   /* 조향축 */
   g.userData = { helmet, hands }; return g; }
@@ -1000,6 +1000,108 @@ function FW_BUILD(kit){
     legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:dots[0].parent, text:'닿은 판 → 접지선 → 프레임', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-30, dy:26 } ] };
 }
 
+/* ============================================================
+   프레임 시스템 · 시트 · 안전벨트 카드 그림 2장 (2026-12-02 시안)
+   - 그림 1: REF4 시트 셸에 앉은 드라이버, 6점식 벨트(숄더 2 · 랩 2 · 안티서브 2)와 프레임 고정점(숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관)
+   - 그림 2: 옆에서 본 숄더 벨트 각도. ① 바가 어깨 높이 → 벨트가 거의 수평, 어깨를 뒤로만 당김
+             ② 바가 낮음 → 벨트가 아래로 꺾여 장력 T 의 척추 방향 성분이 척추를 누름
+   ============================================================ */
+/* REF4 시트 (img/3d/ref4s.glb cockpit 메시 = 방화벽 · 시트 · 헤드레스트 중 시트, m). 등받이 (0.62, 0.58) → (0.98, 0.12), 앉는 판 → (1.33, 0.24), 앞쪽에 안티서브 벨트 구멍 */
+const SEAT_V = [0.619,0.569,0.16,0.652,0.58,0.18,0.664,0.581,0.187,0.679,0.576,0.194,0.688,0.567,0.198,0.694,0.558,0.2,0.729,0.446,0.2,0.663,0.426,0.16,1.327,0.243,0.189,1.325,0.249,0.191,1.32,0.256,0.195,1.31,0.264,0.198,1.299,0.266,0.2,1.293,0.265,0.2,0.977,0.215,0.2,0.992,0.119,0.16,1.337,0.174,0.16,0.992,0.119,-0.16,0.663,0.426,-0.16,0.619,0.569,-0.16,1.327,0.243,-0.189,1.324,0.251,-0.192,1.315,0.26,-0.197,1.303,0.266,-0.199,1.293,0.265,-0.2,1.337,0.174,-0.16,0.977,0.215,-0.2,0.729,0.446,-0.2,0.694,0.558,-0.2,0.652,0.58,-0.18,0.663,0.581,-0.187,0.675,0.577,-0.193,0.685,0.571,-0.197,1.189,0.15,-0.06,1.248,0.16,-0.06,1.189,0.15,0.06,1.248,0.16,0.06,0.662,0.426,0.162,0.618,0.569,0.162,0.657,0.58,0.185,0.696,0.551,0.202,0.666,0.58,0.19,0.678,0.575,0.196,0.69,0.563,0.201,0.728,0.446,0.202,1.325,0.247,0.193,1.319,0.256,0.197,1.309,0.263,0.2,1.298,0.265,0.202,1.338,0.173,0.162,0.992,0.118,0.162,0.977,0.214,0.202,0.976,0.214,0.202,0.991,0.118,0.162,0.662,0.425,0.162,0.728,0.445,0.202,0.99,0.117,-0.16,0.661,0.424,-0.16,0.661,0.424,0.16,0.99,0.117,0.16,0.617,0.569,-0.16,0.617,0.569,0.16,0.661,0.425,0.16,0.661,0.425,-0.16,1.325,0.247,-0.193,1.319,0.256,-0.197,1.309,0.263,-0.2,1.298,0.265,-0.202,1.338,0.173,-0.162,0.992,0.118,-0.162,0.977,0.214,-0.202,0.991,0.118,-0.162,0.976,0.214,-0.202,0.662,0.425,-0.162,0.728,0.445,-0.202,0.618,0.569,-0.162,0.662,0.426,-0.162,0.657,0.58,-0.185,0.666,0.58,-0.19,0.678,0.575,-0.196,0.69,0.563,-0.201,0.696,0.551,-0.202,0.728,0.446,-0.202,1.338,0.172,-0.16,1.338,0.172,0.16,0.992,0.117,0.16,0.992,0.117,-0.16,1.19,0.148,0.06,1.249,0.158,0.06,1.249,0.158,-0.06,1.19,0.148,-0.06];
+const SEAT_F = [5,6,7,3,4,5,1,2,3,1,3,5,0,5,7,0,1,5,13,15,14,11,13,12,10,13,11,8,10,9,8,13,10,16,15,13,16,13,8,14,15,7,6,14,7,15,17,18,15,18,7,7,18,19,7,19,0,20,21,22,24,22,23,24,20,22,25,20,24,17,24,26,17,25,24,26,27,18,17,26,18,30,32,31,29,32,30,29,28,32,19,28,29,18,27,28,18,28,19,25,17,33,34,25,33,35,17,15,35,33,17,16,36,35,16,34,36,16,35,15,16,25,34,0,7,37,38,0,37,38,39,1,38,1,0,5,43,40,4,42,43,4,43,5,3,42,4,2,41,42,2,42,3,2,39,41,1,39,2,40,44,6,5,40,6,6,37,7,44,37,6,40,37,44,39,42,41,39,43,42,39,40,43,38,37,40,38,40,39,9,45,8,10,46,45,10,45,9,11,47,46,11,46,10,12,48,47,12,47,11,13,48,12,49,16,8,49,8,45,16,50,15,49,50,16,14,15,50,51,14,50,13,51,48,13,14,51,48,51,50,46,47,48,45,46,48,49,48,50,49,45,48,14,52,53,14,53,15,54,15,53,54,7,15,54,55,6,54,6,7,6,55,52,6,52,14,52,54,53,55,54,52,18,17,56,18,56,57,7,58,59,7,59,15,56,58,57,59,58,56,58,7,18,58,18,57,15,59,56,15,56,17,0,19,60,0,60,61,0,61,62,0,62,7,19,18,63,19,63,60,61,60,63,62,61,63,7,62,63,7,63,18,23,67,24,23,66,67,22,65,66,22,66,23,21,64,65,21,65,22,20,64,21,68,64,20,25,68,20,69,25,17,69,68,25,26,69,17,26,70,69,70,24,67,26,24,70,64,66,65,64,67,66,68,67,64,69,70,67,69,67,68,17,71,72,17,72,26,17,18,73,71,17,73,73,27,74,18,27,73,26,72,74,26,74,27,72,73,74,71,73,72,76,19,75,76,18,19,75,29,77,19,29,75,30,78,77,30,77,29,31,79,78,31,78,30,32,79,31,32,80,79,28,81,80,28,80,32,27,82,81,27,81,28,27,18,76,27,76,82,77,78,79,77,80,81,77,79,80,75,77,81,76,81,82,76,75,81,84,83,25,84,25,16,83,90,86,89,90,83,87,85,86,87,86,90,84,87,88,84,88,89,84,85,87,84,89,83,84,15,85,16,15,84,83,86,17,25,83,17,85,15,17,85,17,86,89,33,90,34,33,89,35,90,33,35,87,90,35,36,88,35,88,87,88,36,34,88,34,89];
+/* 시트 · 드라이버를 이 프레임의 메인 롤후프(x 0.67)에 맞추려고 REF4 시트를 앞으로 옮긴 양. 드라이버 자세는 등받이 · 앉는 판에 몸통(반지름 0.11)이 닿게 계산 */
+const SEAT_DX = 0.065;
+const SEAT_POSE = { hip:[1.083, 0.249], sh:[0.824, 0.580], neck:[0.80, 0.70], helm:{ x:0.80, y:0.81, r:0.13 } };
+const SEAT_BAR_Y = 0.68;   /* 숄더 하니스 바 높이: 어깨에서 벨트가 거의 수평으로 뒤로 가는 높이 (그림 2 ① 과 같음) */
+function seatParts(kit, root){ const { T } = kit;
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(SEAT_V.map((v, i) => i % 3 === 0 ? v + SEAT_DX : v), 3)); g.setIndex(SEAT_F); g.computeVertexNormals();
+  const seat = kit.part(g, kit.toon(0x59606c, {side:T.DoubleSide}), {edges:25}); root.add(seat);
+  const drv = DRIVER(kit, SEAT_POSE); root.add(drv); return { seat, drv }; }
+/* 벨트 띠: 점들을 이은 곡선을 따라 폭 w 의 납작한 띠. 폭 방향 = 곡선 방향 × up */
+function strapGeo(T, pts, w, up){ const c = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.3), N = 60, pos = [], idx = [];
+  for(let i = 0; i <= N; i++){ const p = c.getPointAt(i/N), t = c.getTangentAt(i/N), s = t.clone().cross(up).normalize().multiplyScalar(w/2); pos.push(p.x + s.x, p.y + s.y, p.z + s.z, p.x - s.x, p.y - s.y, p.z - s.z); if(i < N) idx.push(2*i, 2*i + 1, 2*i + 2, 2*i + 1, 2*i + 3, 2*i + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+/* 어깨(몸통 끝 구 S, 반지름 r) 위를 넘어 바 B 로 가는 벨트의 옆 단면: 가슴 앞에서 올라와 구를 감고, 접점 Q 에서 바까지 곧게 */
+function shoulderPath(T, S, r, B, z){ const n = new T.Vector2(0.788, 0.616), H = new T.Vector2(...SEAT_POSE.hip);
+  const sb = new T.Vector2(B.x - S.x, B.y - S.y), D = sb.length(), phi = Math.atan2(sb.y, sb.x), a0 = Math.atan2(n.y, n.x), rr = r + 0.008;
+  let al = phi - Math.acos(Math.min(1, rr/D)); while(al < a0) al += 2*Math.PI;
+  const pts = [], add = (x, y) => pts.push(new T.Vector3(x, y, z));
+  [0.55, 0.78].forEach(t => { const c = H.clone().lerp(new T.Vector2(S.x, S.y), t).addScaledVector(n, rr); add(c.x, c.y); });
+  for(let k = 0; k <= 6; k++){ const a = a0 + (al - a0)*k/6; add(S.x + rr*Math.cos(a), S.y + rr*Math.sin(a)); }
+  add(B.x, B.y + 0.018);
+  const Q = new T.Vector3(S.x + rr*Math.cos(al), S.y + rr*Math.sin(al), z);
+  return { pts, Q, u:new T.Vector3(B.x - Q.x, B.y + 0.018 - Q.y, 0).normalize() }; }
+
+function SEAT_BUILD(kit){
+  const { T, scene, M, part, ghost, cylBetween } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T), N = FRAME_NODES;
+  F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
+  seatParts(kit, root);
+  /* 벨트 고정점 (프레임 주 구조물): 숄더 하니스 바(메인 롤후프 다리 사이), 아래 옆 관(Mb → Fb), 바닥 가로 관(REF4 위치를 시트와 같이 옮김) */
+  const zHoop = y => N.Ms[2] + (N.Mt[2] - N.Ms[2])*(y - N.Ms[1])/(N.Mt[1] - N.Ms[1]);
+  const zb = zHoop(SEAT_BAR_Y); root.add(part(cylBetween(new T.Vector3(0.67, SEAT_BAR_Y, -zb), new T.Vector3(0.67, SEAT_BAR_Y, zb), 0.0125, 16), M.steel, {edges:0}));
+  const sideAt = x => { const t = (x - N.Mb[0])/(N.Fb[0] - N.Mb[0]); return [N.Mb[1] + (N.Fb[1] - N.Mb[1])*t, N.Mb[2] + (N.Fb[2] - N.Mb[2])*t]; };
+  const xf = 1.175 + SEAT_DX, [yf, zf] = sideAt(xf); root.add(part(cylBetween(new T.Vector3(xf, yf, -zf), new T.Vector3(xf, yf, zf), 0.0125, 16), M.steel, {edges:0}));
+  const belt = kit.toon(0x2f6fd0, {side:T.DoubleSide}), W = 0.05, metal = kit.toon(0xb9c0ca);
+  const S = new T.Vector3(...SEAT_POSE.sh, 0), r = 0.11, B = new T.Vector3(...SEAT_POSE.hip, 0).add(new T.Vector3(0.10, 0.085, 0));   /* 버클: 골반 앞 */
+  /* 숄더 벨트 2 (z ±0.09): 버클 → 가슴 → 어깨 위 → 숄더 하니스 바 (바를 감아 고정) */
+  const sp = [];
+  [1, -1].forEach(sd => { const z = sd*0.09, P = shoulderPath(T, S, r, new T.Vector3(0.67, SEAT_BAR_Y, z), z); sp.push(P);
+    root.add(part(strapGeo(T, [B.clone().setZ(sd*0.03), ...P.pts], W, new T.Vector3(0.788, 0.616, 0)), belt, {edges:0}));
+    root.add(part(new T.TorusGeometry(0.02, 0.006, 8, 20).translate(0.67, SEAT_BAR_Y, z), metal, {edges:0})); });
+  /* 랩 벨트 2: 아래 옆 관(x 0.97)의 고정 탭 → 골반 위 → 버클 */
+  const lapA = [];
+  [1, -1].forEach(sd => { const [ya, za] = sideAt(0.97), A = new T.Vector3(0.97, ya + 0.02, sd*(za - 0.02)); lapA.push(A);
+    root.add(part(new T.BoxGeometry(0.04, 0.03, 0.006).translate(A.x, A.y, A.z), metal, {edges:30}));
+    root.add(part(strapGeo(T, [A, new T.Vector3(1.06, 0.26, sd*0.17), new T.Vector3(1.13, 0.33, sd*0.12), new T.Vector3(1.17, 0.345, sd*0.05), B.clone().setZ(sd*0.01)], W, new T.Vector3(-0.3, 0.95, 0)), belt, {edges:0})); });
+  /* 안티서브 벨트 2: 버클 → 다리 사이 → 앉는 판 구멍 → 바닥 가로 관 */
+  [1, -1].forEach(sd => { const z = sd*0.022;
+    root.add(part(strapGeo(T, [B.clone().setZ(z), new T.Vector3(1.25, 0.285, z), new T.Vector3(1.30, 0.225, z), new T.Vector3(1.29, 0.17, z), new T.Vector3(xf + 0.01, yf + 0.018, z)], 0.04, new T.Vector3(0.6, 0.8, 0)), belt, {edges:0})); });
+  root.add(part(new T.BoxGeometry(0.05, 0.06, 0.09).translate(B.x + 0.012, B.y, 0), metal, {edges:30}));   /* 버클 */
+  return { root,
+    callouts:[
+      { name:'숄더 하니스 바 (어깨 높이)', at:v => v.set(0.67, SEAT_BAR_Y + 0.012, -0.2), side:'T' },
+      { name:'숄더 벨트 (어깨를 뒤로)', at:v => v.copy(sp[1].pts[1]), side:'T' },
+      { name:'시트 (몸에 맞춘 성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'B' },
+      { name:'랩 벨트 (골반)', at:v => v.copy(lapA[1]).lerp(new T.Vector3(1.06, 0.26, -0.17), 0.6), side:'B' },
+      { name:'안티서브 벨트 (다리 사이)', at:v => v.set(1.25, 0.285, -0.022), side:'B' },
+      { name:'벨트 고정점 (프레임 관)', at:v => v.copy(lapA[1]), side:'B' },
+    ] };
+}
+
+/* 그림 2: 옆에서 본 숄더 벨트 각도. 바 높이가 SEAT_BAR_Y(어깨 높이) → 0.50(낮음)으로 내려감. 장력 T(벨트 방향)과 그 척추 방향 성분(누름) 화살표 */
+function SEAT_ANGLE_BUILD(kit){
+  const { T, scene, M, part, ghost } = kit;
+  const root = new T.Group(); scene.add(root);
+  const F = FRAME_GEO(T);
+  root.add(ghost(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), 20));
+  seatParts(kit, root);
+  const bar = part(new T.CylinderGeometry(0.0125, 0.0125, 0.62, 16).rotateX(Math.PI/2), M.steel, {edges:0}); root.add(bar);
+  const belt = kit.toon(0x2f6fd0, {side:T.DoubleSide}), S = new T.Vector3(...SEAT_POSE.sh, 0), r = 0.11, B0 = new T.Vector3(...SEAT_POSE.hip, 0).add(new T.Vector3(0.10, 0.085, 0)), z = 0.26;   /* 옆 단면 그림: 벨트를 몸 · 팔 앞(z 0.26)에 그려 가리지 않게 */
+  const strap = new T.Mesh(new T.BufferGeometry(), belt); root.add(strap);   /* 매 프레임 형상을 바꾸므로 외곽선 없이 */
+  const arrow = col => { const g = new T.Group(), m = new T.MeshBasicMaterial({color:col}); g.add(new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 1, 10).translate(0, 0.5, 0), m), new T.Mesh(new T.ConeGeometry(0.018, 0.045, 14).translate(0, 0.0225, 0), m)); root.add(g); return g; };
+  const aT = arrow(0x2f6fd0), aC = arrow(0xc0392b), up = new T.Vector3(0, 1, 0);
+  const setA = (g, p, dir, L) => { g.visible = L > 0.02; if(!g.visible) return; g.position.set(p.x, p.y, 0.3); g.quaternion.setFromUnitVectors(up, dir.clone().normalize()); g.children[0].scale.set(1, L - 0.045, 1); g.children[1].position.y = L - 0.045; };
+  const tagA = new T.Object3D(), tagB = new T.Object3D(), tagC = new T.Object3D(); tagC.position.set(1.02, 0.66, 0.4); root.add(tagA, tagB, tagC);
+  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2, yLow = 0.50, TL = 0.22;
+  /* 한 바퀴 10 s: ① 0 → 3.5 s 머묾, 3.5 → 5.5 s 바가 내려감, ② 5.5 → 10 s 머묾 */
+  function pose(u){ const t = u*10, k = t < 3.5 ? 0 : t < 5.5 ? ease((t - 3.5)/2) : 1, yb = SEAT_BAR_Y + (yLow - SEAT_BAR_Y)*k;
+    bar.position.set(0.67, yb, 0); tagA.visible = k < 0.5; tagB.visible = k >= 0.5;
+    const P = shoulderPath(T, S, r, new T.Vector3(0.67, yb, z), z); strap.geometry.dispose(); strap.geometry = strapGeo(T, [B0.clone().setZ(z), ...P.pts], 0.025, new T.Vector3(0, 0, 1));   /* 옆에서 보이도록 띠 폭을 그림 면 안에 */
+    setA(aT, P.Q, P.u, TL); const sp = new T.Vector3(0.616, -0.788, 0), c = P.u.dot(sp); setA(aC, P.Q, sp, TL*Math.max(0, c)); tagC.visible = aC.visible; }
+  pose(0);
+  return { root, pose,
+    legends:[
+      { obj:bar, text:'숄더 하니스 바', color:'#3a4550', anchor:[0, 0, 0.31], dx:14, dy:16 },
+      { obj:aT, text:'벨트 장력 T', color:'#2f6fd0', anchor:[0, 0.11, 0], dx:-20, dy:-16 },
+      { obj:tagC, text:'T 의 척추 방향 성분 → 척추를 누름', color:'#c0392b', anchor:[0, 0, 0], dx:0, dy:0 },
+      { obj:tagA, text:'① 바가 어깨 높이: 벨트가 거의 수평, 어깨를 뒤로만 당김', color:'#2f6fd0', anchor:[1.42, 0.04, 0.4], dx:0, dy:0 },
+      { obj:tagB, text:'② 바가 낮음: 벨트가 아래로 꺾여 척추를 누름', color:'#c0392b', anchor:[1.42, 0.04, 0.4], dx:0, dy:0 },
+    ] };
+}
+
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 const INK_FIGS = {
   spaceframe: () => [
@@ -1037,4 +1139,8 @@ const INK_FIGS = {
 const INK_N = { sis:1, firewall:1 };
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
+  seat: () => [
+    { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-1.3, ph:0.9, r:2.2 }, margin:10, px:0.75, controls:false, aria:'REF4 시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점 (끌면 회전)' },
+    { build:SEAT_ANGLE_BUILD, view:{ target:new THREE.Vector3(0.92, 0.50, 0), half:0.48, mode:'side' }, anim:{ period:10 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 숄더 벨트 각도: 바가 어깨 높이면 벨트가 수평, 바가 낮으면 장력의 척추 방향 성분이 척추를 누름' },
+  ],
 };
