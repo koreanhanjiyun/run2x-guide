@@ -1037,11 +1037,10 @@ function shoulderPath(T, S, r, B, z){ const n = new T.Vector2(0.788, 0.616), H =
   const pts = [], add = (x, y) => pts.push(new T.Vector3(x, y, z));
   [0.55, 0.78].forEach(t => { const c = H.clone().lerp(new T.Vector2(S.x, S.y), t).addScaledVector(n, rr); add(c.x, c.y); });
   for(let k = 0; k <= 6; k++){ const a = a0 + (al - a0)*k/6; add(S.x + rr*Math.cos(a), S.y + rr*Math.sin(a)); }
-  /* 숄더 하니스 바(반지름 0.0125)를 위 → 뒤 → 아래 → 앞으로 한 바퀴 감고, 들어온 벨트 아래에 겹쳐 앞으로 조금 (실제: 감은 끝을 조절 버클로 고정) */
+  /* 숄더 하니스 바(반지름 0.0125)를 위 → 뒤 → 아래 → 앞으로 한 바퀴 감고 들어온 벨트 아래에서 끝남 */
   const rb = 0.0125 + 0.004, nrm = pts.map((p, k) => k < 2 ? new T.Vector3(n.x, n.y, 0) : new T.Vector3(p.x - S.x, p.y - S.y, 0));
   const ain = Math.atan2(S.y - B.y, S.x - B.x);   /* 바에서 어깨 쪽 방향 */
   for(let k = 0; k <= 10; k++){ const a = ain + Math.PI/2 + k*(2*Math.PI - 0.5)/10; add(B.x + rb*Math.cos(a), B.y + rb*Math.sin(a)); nrm.push(new T.Vector3(Math.cos(a), Math.sin(a), 0)); }
-  const tail = new T.Vector2(S.x - B.x, S.y - B.y).normalize(); add(B.x + tail.x*0.045 - tail.y*0.008, B.y + tail.y*0.045 + tail.x*0.008); nrm.push(new T.Vector3(-tail.y, tail.x, 0));
   const Q = new T.Vector3(S.x + rr*Math.cos(al), S.y + rr*Math.sin(al), z);
   return { pts, nrm, Q, u:new T.Vector3(B.x - Q.x, B.y - Q.y, 0).normalize() }; }
 
@@ -1056,7 +1055,8 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const root = new T.Group(); scene.add(root);
   const F = FRAME_GEO(T), N = FRAME_NODES;
   const Z = !!opt.zoom;   /* 확대 그림: 버클과 벨트 끝만 (핸들 · 팔이 가리지 않게) */
-  if(!Z){ F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
+  const isMF = (a, b) => [a, b].every(v => ['Mb', 'Fb'].some(k => Math.abs(v.x - N[k][0]) < 1e-6 && Math.abs(v.y - N[k][1]) < 1e-6 && Math.abs(Math.abs(v.z) - N[k][2]) < 1e-6)) && Math.abs(a.x - b.x) > 0.1;   /* 아래 옆 관 (Mb → Fb): 랩 · 안티서브 고정점이 있어 실선 */
+  if(!Z){ F.tubes.forEach(([a, b, r]) => { if(isMF(a, b)){ root.add(part(cylBetween(a, b, r, 16), M.steel, {edges:0})); return; } const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
     root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
     seatParts(kit, root); }
   /* 벨트 고정점 (프레임 주 구조물): 숄더 하니스 바(메인 롤후프 다리 사이), 아래 옆 관(Mb → Fb), 바닥 가로 관(REF4 위치를 시트와 같이 옮김) */
