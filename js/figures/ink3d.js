@@ -96,7 +96,7 @@ const INK3D = (() => {
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, rMin:Math.min(0.6, ((o.view && o.view.r) || 6)*0.35)}, o.view));   /* 처음 거리의 35 % 까지 확대 */ if(o.view && o.view.mode) orb.set(o.view.mode);
-    const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
+    const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
     (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
