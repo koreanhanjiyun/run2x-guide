@@ -825,7 +825,7 @@ function SIS_BUILD(kit){
    - 그림 2: 힘 – 찌그러진 거리. 같은 에너지(넓이)를 장치 없음(짧은 거리 · 큰 힘)과 장치 있음(긴 거리 · 거의 일정한 작은 힘)으로 비교
    ============================================================ */
 /* 충격 흡수 장치 두 그림의 시간표 (s). ② 장면 안 시간 tb: 0.5 → 1.8 다가옴, 1.8 → 3.9 찌그러짐(거의 일정한 힘 → 점점 느려짐) */
-const IA_T = { P:14, B:4, hit:1.8, tc:0.3, c0:1.8, cd:2.1, crush(tb){ const q = Math.min(1, Math.max(0, (tb - this.c0)/this.cd)); return 1 - Math.pow(1 - q, 2); } };
+const IA_T = { P:14, B:4, hit:1.8, tc:0.16, c0:1.8, cd:2.1, crush(tb){ const q = Math.min(1, Math.max(0, (tb - this.c0)/this.cd)); return 1 - Math.pow(1 - q, 2); } };
 function IA_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
@@ -858,7 +858,7 @@ function IA_BUILD(kit){
     const a = cl(((A ? t : tb) - 0.5)/1.3);   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
     slices.forEach(m => m.visible = !A); tagIA.visible = !A; tagNo.visible = A; tagYes.visible = !A;
     hit.visible = A && t >= IA_T.hit && t < IA_T.hit + 1.5; if(hit.visible){ const k = (t - IA_T.hit)/1.5; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
-    if(A){ const rb = 1 - Math.pow(1 - cl((t - IA_T.hit - IA_T.tc/2)/1.5), 3);   /* 닿은 뒤 그림 2 빨간 곡선이 봉우리를 찍는 순간(IA_T.tc 의 절반)부터 튕겨 나감: 곡선이 떨어지는 동안 벽이 떨어져 나감 */
+    if(A){ const rb = 1 - Math.pow(1 - cl((t - IA_T.hit)/1.5), 3);   /* 닿자마자 튕겨 나감. 그림 2 빨간 곡선은 같은 순간부터 IA_T.tc 동안 오르내림 */
       wall.position.set(X0 + 0.03 + (1 - a)*0.5 + 0.14*rb, YC, 0); return; }
     const c = IA_T.crush(tb);
     let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
@@ -902,8 +902,8 @@ function IA_GRAPH_BUILD(kit){
   const pkR = new T.Object3D(); pkR.position.copy(W(d1/2, H1)); root.add(pkR);
   const plA = new T.Object3D(); plA.position.copy(W(0.62, F2)); root.add(plA);
   const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
-  const axX = new T.Object3D(); axX.position.copy(W(1.0, 0)); root.add(axX);
-  const axY = new T.Object3D(); axY.position.copy(W(0, 0.5)); root.add(axY);
+  const axX = new T.Object3D(); axX.position.copy(W(1.08, 0)); root.add(axX);
+  const axY = new T.Object3D(); axY.position.copy(W(0, 1.08)); root.add(axY);
   /* 그림 1과 같은 시계: u 0 → 0.5 장치 없음(벽이 닿는 v 0.35 → 0.45 에 짧게 그려짐), 0.5 → 1 장치 있음(v 0.35 → 0.7). 빨간 곡선은 남겨 두고 파란 곡선을 겹침 */
   function pose(u){ const t = u*IA_T.P, A = t < IA_T.B, tb = t - IA_T.B;
     const pR = A ? Math.min(d1, Math.max(0, d1*(t - IA_T.hit)/IA_T.tc)) : d1, pA = A ? 0 : IA_T.crush(tb);
@@ -913,8 +913,8 @@ function IA_GRAPH_BUILD(kit){
     legends:[
       { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
       { obj:plA, text:'장치 있음: δ 김 → F 작고 거의 일정', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
-      { obj:axX, text:'δ', color:'#3a4550', anchor:[0, 0, 0], dx:-4, dy:16 },
-      { obj:axY, text:'F = m a', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
+      { obj:axX, text:'충돌 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
+      { obj:axY, text:'힘 F = ma', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
       { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }

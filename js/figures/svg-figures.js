@@ -227,15 +227,15 @@ FIG.roll = () => { const m = markers(); return `<svg viewBox="0 0 560 300" aria-
    ============================================================ */
 /* 간단한 선 그래프 도우미 */
 function plot(o){
-  const {x0,y0,w,h,xr,yr,xt,yt,xl,yl,ytw,xlEnd} = o;   /* xlEnd: 가로축 제목을 축 오른쪽 끝에 (가운데에 그림 눈금 글자가 있을 때) */   /* ytw: 그림이 축 옆에 직접 쓴 눈금 글자 폭(px), 세로축 제목을 그만큼 더 띄움 */
+  const {x0,y0,w,h,xr,yr,xt,yt,xl,yl,ytw} = o;   /* ytw: 그림이 축 옆에 직접 쓴 눈금 글자 폭(px), 세로축 제목을 그만큼 더 띄움 */
   const X = v => x0 + (v-xr[0])/(xr[1]-xr[0])*w, Y = v => y0 + h - (v-yr[0])/(yr[1]-yr[0])*h;
   let s = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" class="plotbg"/>`;
   (yt||[]).forEach(v=>{ s += `<line x1="${x0}" y1="${Y(v)}" x2="${x0+w}" y2="${Y(v)}" class="grid${v===0?' zero':''}"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end" class="tick">${v}</text>`; });
   (xt||[]).forEach(v=>{ s += `<line x1="${X(v)}" y1="${y0+h}" x2="${X(v)}" y2="${y0+h+4}" class="axisl"/><text x="${X(v)}" y="${y0+h+17}" text-anchor="middle" class="tick">${v}</text>`; });
   s += `<line x1="${x0}" y1="${y0+h}" x2="${x0+w}" y2="${y0+h}" class="axisl"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0+h}" class="axisl"/>`;
-  if(xl) s += xlEnd ? lab(x0+w, y0+h+36, xl, 'end', 'tm') : lab(x0+w/2, y0+h+36, xl, 'middle', 'tm');
+  if(xl) s += lab(x0+w, y0+h+36, xl, 'end', 'tm');   /* 축 제목: 화살표 쪽 끝에 끝 맞춤 */
   if(yl){ const tw = Math.max(ytw || 0, Math.max(0, ...(yt||[]).map(v => String(v).length))*7.5), lx = x0 - 6 - tw - 12;   /* 세로축 제목: 축과 나란히(90° 회전), 눈금 숫자 왼쪽 */
-    s += `<g transform="translate(${lx} ${y0 + h/2}) rotate(-90)">${lab(0, 0, yl, 'middle', 'tm')}</g>`; }
+    s += `<g transform="translate(${lx} ${y0}) rotate(-90)">${lab(0, 0, yl, 'end', 'tm')}</g>`; }
   return {s, X, Y};
 }
 const poly = (pts, cls, extra) => `<polyline points="${pts.map(p=>p.join(',')).join(' ')}" class="${cls}" ${extra||''}/>`;
@@ -243,7 +243,7 @@ const rng = (a,b,st) => { const r=[]; for(let v=a; v<=b+1e-9; v+=st) r.push(+v.t
 
 /* ---------- 조향 시 캠버 변화 ---------- */
 FIG.steercam = (nu=6, sg=8) => { const m = markers();
-  const P = plot({x0:400,y0:40,w:250,h:220,xr:[0,30],yr:[-3,1.5],xt:[0,10,20,30],yt:[-3,-2,-1,0,1],xl:'δ [°]',yl:'Δγ [°]'});
+  const P = plot({x0:400,y0:40,w:250,h:220,xr:[0,30],yr:[-3,1.5],xt:[0,10,20,30],yt:[-3,-2,-1,0,1],xl:'조향각 δ [°]',yl:'캠버 변화 Δγ [°]'});
   const d = rng(0,30,1), rad = v => v*Math.PI/180;
   const cas = d.map(v=>[P.X(v),P.Y(-nu*Math.sin(rad(v)))]), kpi = d.map(v=>[P.X(v),P.Y(sg*(1-Math.cos(rad(v))))]), tot = d.map(v=>[P.X(v),P.Y(-nu*Math.sin(rad(v))+sg*(1-Math.cos(rad(v))))]);
   const t20 = -nu*Math.sin(rad(20))+sg*(1-Math.cos(rad(20)));
@@ -272,7 +272,7 @@ FIG.steercam = (nu=6, sg=8) => { const m = markers();
 </svg>`; };
 
 FIG.steercamK = () => { const m = markers(); const sg=9.5;
-  const P = plot({x0:400,y0:40,w:250,h:220,xr:[0,30],yr:[0,1.5],xt:[0,10,20,30],yt:[0,0.5,1,1.5],xl:'δ [°]',yl:'Δγ [°]'});
+  const P = plot({x0:400,y0:40,w:250,h:220,xr:[0,30],yr:[0,1.5],xt:[0,10,20,30],yt:[0,0.5,1,1.5],xl:'조향각 δ [°]',yl:'캠버 변화 Δγ [°]'});
   const d = rng(0,30,1), rad = v => v*Math.PI/180;
   const kpi = d.map(v=>[P.X(v),P.Y(sg*(1-Math.cos(rad(v))))]);
   const t20 = sg*(1-Math.cos(rad(20)));
@@ -344,7 +344,7 @@ FIG.trail = () => { const m = markers(); const gx = 150-(300-236)*0.197;
 
 /* ---------- 캠버–횡력 곡선 (X%) ---------- */
 FIG.camcurve = () => { const m = markers();
-  const P = plot({x0:90,y0:40,w:470,h:200,xr:[-5,2],yr:[0.88,1.005],xt:[-5,-4,-3,-2,-1,0,1,2],yt:[0.9,0.95,1],xl:'γ [°]',yl:'F_y / F_y,max'});
+  const P = plot({x0:90,y0:40,w:470,h:200,xr:[-5,2],yr:[0.88,1.005],xt:[-5,-4,-3,-2,-1,0,1,2],yt:[0.9,0.95,1],xl:'캠버 γ [°]',yl:'횡력 비 F_y / F_y,max'});
   const f = g => 1-0.01*(g+1.5)**2, pts = rng(-5,2,0.1).map(g=>[P.X(g),P.Y(Math.max(0.88,f(g)))]);
   const a=-1.5-Math.SQRT2, b=-1.5+Math.SQRT2;
   return `<svg viewBox="0 0 640 300" aria-label="캠버와 횡력">${m.defs}
@@ -361,7 +361,7 @@ FIG.camcurve = () => { const m = markers();
 
 /* ---------- 하중 민감도 ---------- */
 FIG.loadsens = () => { const m = markers();
-  const P = plot({x0:90,y0:52,w:470,h:280,xr:[0,1600],yr:[0,2000],xt:[0,400,800,1200,1600],yt:[0,500,1000,1500,2000],xl:'F_z [N]',yl:'F_y,max [N]'});
+  const P = plot({x0:90,y0:52,w:470,h:280,xr:[0,1600],yr:[0,2000],xt:[0,400,800,1200,1600],yt:[0,500,1000,1500,2000],xl:'수직하중 F_z [N]',yl:'최대 횡력 F_y,max [N]'});
   const f = F => 1.8*F-0.0004*F*F, pts = rng(0,1600,20).map(F=>[P.X(F),P.Y(f(F))]);
   const Fm=809, A=[340,1278], B=[105,1513], yA=(f(A[0])+f(A[1]))/2, yB=(f(B[0])+f(B[1]))/2;
   const fz=(x,y,v,cls)=>`<text x="${x}" y="${y}" text-anchor="end" class="${cls}">F<tspan dy="4" style="font-size:10px">z</tspan><tspan dy="-4"> ${v} N</tspan></text>`;
@@ -384,7 +384,7 @@ FIG.loadsens = () => { const m = markers();
 
 /* ---------- 하중 민감도: 한 바퀴 ±ΔF (롤 구배 하한) ---------- */
 FIG.loadsens2 = () => { const m = markers();
-  const P = plot({x0:90,y0:52,w:470,h:200,xr:[400,1200],yr:[800,1600],xt:[400,600,800,1000,1200],yt:[800,1000,1200,1400,1600],xl:'F_z [N]',yl:'F_y,max [N]'});
+  const P = plot({x0:90,y0:52,w:470,h:200,xr:[400,1200],yr:[800,1600],xt:[400,600,800,1000,1200],yt:[800,1000,1200,1400,1600],xl:'수직하중 F_z [N]',yl:'최대 횡력 F_y,max [N]'});
   const f = F => 1.8*F-0.0004*F*F, pts = rng(500,1200,10).map(F=>[P.X(F),P.Y(f(F))]);
   const Fm=809, dF=244, Fi=Fm-dF, Fo=Fm+dF, ym=(f(Fi)+f(Fo))/2, yb=P.Y(800);
   return `<svg viewBox="0 0 640 320" aria-label="한 바퀴 하중 변동과 평균 그립">${m.defs}
@@ -431,7 +431,7 @@ FIG.antiside = () => { const m = markers(); const C=[130,280], IC=[330,182], U=[
 
 /* ---------- 애커먼 % 곡선 (개념) ---------- */
 FIG.ackcurve = () => { const m = markers();
-  const P = plot({x0:90,y0:40,w:470,h:200,xr:[0,30],yr:[-20,110],xt:[0,5,10,15,20,25,30],yt:[0,25,50,75,100],xl:'δ [°]',yl:'애커먼 [%]'});
+  const P = plot({x0:90,y0:40,w:470,h:200,xr:[0,30],yr:[-20,110],xt:[0,5,10,15,20,25,30],yt:[0,25,50,75,100],xl:'조향각 δ [°]',yl:'애커먼 [%]'});
   const c = rng(0,30,1).map(d=>[P.X(d), P.Y(-10+80*(1-Math.exp(-d/9)))]);
   return `<svg viewBox="0 0 640 300" aria-label="애커먼 곡선">${m.defs}
   ${P.s}
@@ -733,7 +733,7 @@ ANIM.lsd = { dyn:(u,mk)=>LSDDYN(0.5+0.5*Math.cos(2*Math.PI*u),mk), note:'핀이 
 FIG.usteer = () => { const m = markers(); const O=[200,290], R=130, D=Math.PI/180;
   const path = k => rng(0,112,2).map(p=>{ const r=R*(1+k*p/90); return [ (O[0]-r*Math.cos(p*D)).toFixed(1), (O[1]-r*Math.sin(p*D)).toFixed(1) ]; });
   const end = k => { const p=112, r=R*(1+k*p/90); return [O[0]-r*Math.cos(p*D), O[1]-r*Math.sin(p*D)]; };
-  const P = plot({x0:430,y0:70,w:210,h:190,xr:[0,1],yr:[0,2],xt:[],yt:[],xl:'$a_y',ytw:24,yl:'$\\delta'});
+  const P = plot({x0:430,y0:70,w:210,h:190,xr:[0,1],yr:[0,2],xt:[],yt:[],xl:'횡가속도 a_y',ytw:24,yl:'조향각 δ'});
   const eU=end(0.32), eO=end(-0.3), eN=end(0);
   return `<svg viewBox="0 0 680 350" aria-label="언더 뉴트럴 오버">${m.defs}
   <circle cx="${O[0]}" cy="${O[1]}" r="4" class="pi"/><text x="${O[0]+8}" y="${O[1]+16}" class="tm">선회 중심</text>
@@ -857,7 +857,7 @@ FIG.hairpin = () => { const m = markers(); const k=50, O=[70,340], Ro=4.5, L=1.5
 </svg>`; };
 
 /* ---------- 디레이팅 곡선 (온도 → 토크 상한) ---------- */
-FIG.derate = () => { const m = markers(); const P = plot({x0:90,y0:46,w:470,h:200,xr:[0,100],yr:[0,1.25],xt:[],yt:[],xl:'θ',xlEnd:1,ytw:44,yl:'T_max'});
+FIG.derate = () => { const m = markers(); const P = plot({x0:90,y0:46,w:470,h:200,xr:[0,100],yr:[0,1.25],xt:[],yt:[],xl:'온도 θ',ytw:44,yl:'토크 상한 T_max'});
   const ts=50, te=74, ps=82, pe=96;
   return `<svg viewBox="0 0 700 320" aria-label="디레이팅 곡선">${m.defs}
   ${P.s}
@@ -911,7 +911,7 @@ const QSS = (() => { const g=9.807, ay=1.5*g, ab=1.5*g, m=330, P=80000, S=500, d
   const brk=C.map(c=>{ const o=[]; let s=c.s, w=c.v; while(s>=0 && w<vmax+3){ o.push([s,w]); w=Math.sqrt(w*w+2*ab*ds); s-=ds; } return o; });
   return {C,v,ds,t,acc,brk,S}; })();
 FIG.qss = () => { const m = markers(); const Q=QSS, K=3.6;
-  const P = plot({x0:80,y0:40,w:500,h:220,xr:[0,500],yr:[0,140],xt:[0,100,200,300,400,500],yt:[0,40,80,120],xl:'s [m]',yl:'v [km/h]'});
+  const P = plot({x0:80,y0:40,w:500,h:220,xr:[0,500],yr:[0,140],xt:[0,100,200,300,400,500],yt:[0,40,80,120],xl:'코스 위치 s [m]',yl:'속도 v [km/h]'});
   const pt=a=>a.filter((_,i)=>i%4===0).map(([s,w])=>[P.X(s).toFixed(1),P.Y(Math.min(w*K,140)).toFixed(1)]);
   const env=Q.v.map((w,i)=>[i*Q.ds,w]);
   return `<svg viewBox="0 0 640 330" aria-label="QSS 속도 프로필">${m.defs}
@@ -948,7 +948,7 @@ FIG.balbar = () => { const m = markers();
 </svg>`; };
 
 /* ---------- 페달 맵 (페달 위치 → 토크 명령) ---------- */
-FIG.pedalmap = () => { const m = markers(); const P = plot({x0:90,y0:40,w:440,h:210,xr:[0,100],yr:[0,1.15],xt:[0,100],yt:[],xl:'p [%]',ytw:16,yl:'T_drv'});
+FIG.pedalmap = () => { const m = markers(); const P = plot({x0:90,y0:40,w:440,h:210,xr:[0,100],yr:[0,1.15],xt:[0,100],yt:[],xl:'페달 위치 p [%]',ytw:16,yl:'토크 명령 T_drv'});
   const p0=10, p1=90, cur=k=>rng(0,100,1).map(p=>{ const x=Math.min(1,Math.max(0,(p-p0)/(p1-p0))); return [P.X(p).toFixed(1),P.Y(k?x*x:x).toFixed(1)]; });
   return `<svg viewBox="0 0 640 310" aria-label="페달 맵">${m.defs}
   ${P.s}
