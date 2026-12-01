@@ -1277,6 +1277,10 @@ const INK_FIGS = {
   headrest: () => [
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
   ],
+  tire: () => [
+    { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
+    { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
+  ],
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1, firewall:1, seat:1, headrest:1 };
@@ -1517,8 +1521,4 @@ function TIRE_SLIP_BUILD(kit){
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
-  tire: () => [
-    { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
-    { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
-  ],
 };
