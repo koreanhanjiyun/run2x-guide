@@ -1636,10 +1636,10 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   cal.add(part(slab(pad, 0.0045, 0.006), cM, {edges:30}), part(slab(pad, -0.0085, -0.0080), cM, {edges:30}));   /* 패드 받침판 */
   bH.forEach(([x, y]) => { cal.add(part(new T.CylinderGeometry(0.0034, 0.0034, 0.060, 14).rotateX(Math.PI/2).translate(x, y, -0.001), cM, {edges:0}));   /* 몸통을 잇는 볼트 */
     cal.add(part(new T.CylinderGeometry(0.0058, 0.0058, 0.004, 6).rotateX(Math.PI/2).translate(x, y, 0.026), M.steel, {edges:30}), part(new T.CylinderGeometry(0.0058, 0.0058, 0.004, 6).rotateX(Math.PI/2).translate(x, y, -0.0285), M.steel, {edges:30})); });
-  [-0.40, 0.40].forEach(q => { const [lx, ly] = PP(0.064, q), ear = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ear.push([lx + 0.008*Math.cos(t), ly + 0.008*Math.sin(t)]); }
-    const [bx, by] = PP(RP - 0.012, q*0.8); ear.push([bx, by]); const eh = hull2(ear);   /* 장착 귀: 안쪽 몸통에서 아래로 뻗음 */
-    cal.add(part(slab(eh, -0.0265, -0.0165, [[lx, ly, 0.0045]]), cM, {edges:30}));
-    cal.add(part(new T.CylinderGeometry(0.0072, 0.0072, 0.005, 6).rotateX(Math.PI/2).translate(lx, ly, -0.014), M.steel, {edges:30}), part(new T.CylinderGeometry(0.004, 0.004, 0.022, 14).rotateX(Math.PI/2).translate(lx, ly, -0.027), M.steel, {edges:0})); });   /* 장착 볼트 (머리 바깥, 너클 쪽으로) */
+  [-0.347, 0.347].forEach(q => { const [lx, ly] = PP(0.0883, q), ear = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ear.push([lx + 0.0105*Math.cos(t), ly + 0.0105*Math.sin(t)]); }   /* REF4 너클 캘리퍼 보스 자리: 반지름 88 mm, ±0.347 rad */
+    const [bx, by] = PP(0.0883, q*0.7); ear.push([bx, by]); const eh = hull2(ear);   /* 장착 귀: 안쪽 몸통에서 아래로 뻗음 */
+    cal.add(part(slab(eh, -0.0265, -0.0175, [[lx, ly, 0.0045]]), cM, {edges:30}));   /* 귀 안쪽 면이 너클 보스 면(약 −0.027)에 닿음 */
+    cal.add(part(new T.CylinderGeometry(0.0072, 0.0072, 0.005, 6).rotateX(Math.PI/2).translate(lx, ly, -0.015), M.steel, {edges:30}), part(new T.CylinderGeometry(0.004, 0.004, 0.024, 14).rotateX(Math.PI/2).translate(lx, ly, -0.0295), M.steel, {edges:0})); });   /* 장착 볼트 (머리 바깥, 너클 쪽으로) */
   return g; }
 /* REF4 앞바퀴: 휠 중심 · 타이어 치수 (20.0 × 7.0-13, 지름 526 mm, 옆 폭 225 mm) */
 const SUSP_W = { F:[1.600, 0.2632, 0.5905], R:[0.000, 0.2632, 0.5665], R0:0.2632, rb:0.1651, hw:0.1125 };
