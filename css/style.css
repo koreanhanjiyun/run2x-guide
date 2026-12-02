@@ -3906,6 +3906,7 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-lead circle{fill:#e8590c;stroke:#fff;stroke-width:1.4}
 .ink-lab{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:13px;color:var(--ink);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .ink-lab.lg{font-style:italic}
+.ink-lab.ink-stage{position:absolute;left:12px;top:10px;transform:none;color:#3a4550}
 .ink-cbar{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2)}
 .ink-cbar b{font-weight:600;color:var(--ink);margin-right:2px}
 .ink-cbar i{display:block;width:96px;height:9px;border:1px solid #8a93a3}

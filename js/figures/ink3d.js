@@ -117,6 +117,8 @@ const INK3D = (() => {
     (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
+    /* 단계 글 (m.stages = 글 목록, m.stage(u) = 지금 단계 번호): 그림 좌측 상단에 고정 (3D 물체를 따라다니지 않음) */
+    let stEl = null, stI = -1; if(m.stages){ stEl = document.createElement('div'); stEl.className = 'ink-lab lg ink-stage'; lb.appendChild(stEl); }
     const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */
     ctl.innerHTML = (o.anim ? '<button type="button" data-k="play" aria-pressed="true">❚❚ 멈춤</button>' : '') + V3D.viewBtns(orb.st.mode).replace(/^<div[^>]*>|<\/div>$/g, '') + '<button type="button" data-k="cam">시점 값</button><code class="ink-cam"></code>';
     const sync = () => ctl.querySelectorAll('[data-v3v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v3v === orb.st.mode)));
@@ -136,7 +138,7 @@ const INK3D = (() => {
     let seen = true, raf = 0, dead = false; const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; if(seen) dirty = true; }) : null; if(io) io.observe(fig);
     function frame(now){ if(dead) return; const dt = Math.min(0.05, (now - last)/1000); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
       if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
-      if(dirty){ dirty = false; if(m.pose) m.pose(u); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
+      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     raf = requestAnimationFrame(frame);
     function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
