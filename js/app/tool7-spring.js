@@ -81,7 +81,7 @@ WB_TOOLS['7'] = {
      src:'바퀴 1 mm 오름 → 아래 팔 끝 (반경 360) 1 mm → 푸시로드 점 (반경 200) 200/360 mm 위로 → 로커 (팔 100) 회전 200/360 ÷ 100 rad → 댐퍼 점 (팔 100) 200/360 mm 수평 → MR = 0.5556, 휠 레이트 = 45 × 0.5556² = 13.889 N/mm'},
     {n:'댐퍼 규격 손계산 (같은 기하 · 규격 210 · 스트로크 50 → 정지 눌림 10, 바닥 = 댐퍼 160 · 끝 = 210 mm 에서 로커 각 → 푸시로드 원 교점 → 바퀴 360 sin φ)', I:{sh_l_f:210, sh_s_f:50, mr_m:1, pa_arm_f:0, camber_f:0, tf:1200, r_load:236, ks_f:45, f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:560, f_lo_z:100, f_uf_x:175, f_uf_y:200, f_uf_z:300, f_ur_x:-175, f_ur_y:200, f_ur_z:300, f_uo_x:0, f_uo_y:560, f_uo_z:300, f_ti_x:-70, f_ti_y:200, f_ti_z:100, f_to_x:-70, f_to_y:560, f_to_z:100, f_pa_x:0, f_pa_y:400, f_pa_z:100, f_pr_x:0, f_pr_y:400, f_pr_z:300, f_rp_x:0, f_rp_y:300, f_rp_z:300, f_rq_x:100, f_rq_y:300, f_rq_z:300, f_dr_x:0, f_dr_y:300, f_dr_z:400, f_db_x:0, f_db_y:100, f_db_z:400}, expect:{sh_sag_f:10, sh_bump_f:72.486715, sh_reb_f:17.998640}, src:'ld(β) = |(200 − 100 sin β, 100 cos β − 100)|, |pa(φ) − pr(β)| = 200 (닫힌 식 원 교점, Python 확인)'},
     {n:'기본 점 (2024 STEP) 기하 모션비 · 독립 구현 비교', I:{mr_m:1, pa_arm_f:1, pa_arm_r:0, camber_f:-3, camber_r:-2, tf:1200, tr:1180, r_load:236}, expect:{mr_f_g:0.901663, mr_r_g:0.869474},
-     src:'업라이트 6 자유도를 거리 구속 6 개로 따로 푼 Python (scipy root lm) → 볼조인트 위치에서 팔 각 → 로커 각 (brentq) → 댐퍼 길이 중앙 차분 (±0.5 mm)'}
+     src:'너클 6 자유도를 거리 구속 6 개로 따로 푼 Python (scipy root lm) → 볼조인트 위치에서 팔 각 → 로커 각 (brentq) → 댐퍼 길이 중앙 차분 (±0.5 mm)'}
   ],
   code: `// ================================================================
 // 3D 서스 기구학 엔진 (도구 5 · 6 · 7 · 8 공통) — 더블 위시본, 왼쪽 바퀴 (오른쪽 = 거울)
@@ -90,10 +90,10 @@ WB_TOOLS['7'] = {
 // 점 (축 s = f · r): 아래 팔 안쪽 앞 LF · 뒤 LR, 바깥 (볼조인트) LO, 위 팔 UF · UR · UO, 타이로드 (뒤는 토 링크) 안쪽 TI · 바깥 TO
 //   입력 이름 = s_점_x · s_점_y · s_점_z (예: f_lf_x). 바퀴: 윤거 t (정지 접지점 y = t/2, z = 0), 하중 반경 r (접지점 → 바퀴 중심),
 //   정적 캠버 (위가 안쪽이면 −) · 정적 토 (토인 +) [deg]
-// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 업라이트 킹핀 둘레 각 ψ 를 미지수로
-//   ① |UO − LO| = 처음 길이 (업라이트 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
-//   를 뉴턴법 (수치 야코비안) 으로 풂. 업라이트 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
-// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 업라이트 각속도 ω = ½ Σ eᵢ × ėᵢ → 업라이트에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
+// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 너클 킹핀 둘레 각 ψ 를 미지수로
+//   ① |UO − LO| = 처음 길이 (너클 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
+//   를 뉴턴법 (수치 야코비안) 으로 풂. 너클 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
+// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 너클 각속도 ω = ½ Σ eᵢ × ėᵢ → 너클에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
 //   정면 순간중심 = CP − (0, v_z/ω_x, −v_y/ω_x),  롤센터 (대칭) = 접지점 → 순간중심 선이 y = 0 과 만나는 높이 = CP_z + CP_y v_y ÷ v_z
 //   측면: 앞 안티다이브 tanθ = v_x ÷ v_z (접지점 경로, 바깥 브레이크), 뒤 안티리프트 tanθ = −v_x ÷ v_z, 뒤 안티스쿼트 tanθ = −v_x,WC ÷ v_z,WC (안쪽 구동)
 const K3D = (() => {
@@ -148,7 +148,7 @@ const K3D = (() => {
       for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
     return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
   }
-  // 업라이트 직교 3 축 (각속도 계산용)
+  // 너클 직교 3 축 (각속도 계산용)
   const triad = X => { const e1 = unit(sub(X.UO, X.LO)), e2 = unit(cross(e1, sub(X.TO, X.LO))); return [e1, e2, cross(e1, e2)]; };
   // 정지 자세 둘레 순간 운동 · 기하 값
   function metrics(A, sz0, rk) {
@@ -157,7 +157,7 @@ const K3D = (() => {
     const tp = triad(Xp), tm = triad(Xm), t0 = triad(X0);
     let w = [0, 0, 0]; for (let i = 0; i < 3; i++) w = add(w, cross(t0[i], mul(sub(tp[i], tm[i]), 1 / (2 * h))));
     w = mul(w, 0.5);                                                                     // [rad/mm]
-    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 업라이트에 붙은 접지점 (바퀴가 업라이트와 함께 도는 점) 속도
+    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 너클에 붙은 접지점 (바퀴가 너클과 함께 도는 점) 속도
     const CP = X0.CP, k = X0.kp;
     const fin = (x, lim) => Math.abs(x) > lim ? NaN : x;
     const icy = Math.abs(w[0]) > 1e-12 ? CP[1] - v[2] / w[0] : NaN, icz = Math.abs(w[0]) > 1e-12 ? CP[2] + v[1] / w[0] : NaN;

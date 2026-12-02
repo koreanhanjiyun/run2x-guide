@@ -129,7 +129,7 @@ function spNav(attr, prev, pv, next, nv){
   return `<button type="button" class="sp-arw sp-list" data-sysgo="" aria-label="시작 탭 목록으로"><i aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></i><span>목록</span></button>
     <nav class="sp-side" aria-label="이전 · 다음">${prev?arw('sp-prev', pv, prev.t, '‹'):''}${next?arw('sp-next', nv, next.t, '›'):''}</nav>`; }
 /* 세부 목표 그림 (2026-11-25 관리자: 위쪽 큰 그림은 설명과 따로 놀고 세부 목표와 연결이 없음 → 세부 목표 카드마다 그 목표의 그림을 글 바로 옆에).
-   ①~⑧ 하나씩. 개념 도식이라 축에 숫자를 두지 않음 (모양은 식으로 계산). 차 그림은 FS 정면도: 더블위시본을 기구학으로 풀어 그림 (롤을 주면 위 · 아래 팔 길이를 지키며 업라이트가 움직여 캠버가 바뀜) */
+   ①~⑧ 하나씩. 개념 도식이라 축에 숫자를 두지 않음 (모양은 식으로 계산). 차 그림은 FS 정면도: 더블위시본을 기구학으로 풀어 그림 (롤을 주면 위 · 아래 팔 길이를 지키며 너클이 움직여 캠버가 바뀜) */
 const GS = (() => {
   const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12.5}"${o.a ? ` text-anchor="${o.a}"` : ''} fill="${o.c || 'var(--ink-2)'}"${o.b ? ' font-weight="600"' : ''}>${s}</text>`;
   const sub = s => `<tspan baseline-shift="sub" font-size="9.5">${s}</tspan>`;
@@ -149,10 +149,10 @@ const GS = (() => {
 
   /* ---- FS 정면도 (mm, 차 중심 x = 0, 지면 y = 0, 위 = +). 하드포인트는 일반적인 FS 차 크기의 예시 ---- */
   const HP = {t: 1200, tireR: 260, tireW: 200, lo: {px: 230, py: 120, bx: 545, by: 140}, up: {px: 270, py: 300, bx: 520, by: 360}};
-  /* 업라이트(오른쪽 바퀴)의 몸 좌표: 접지점 원점, 회전 th(라디안, 반시계 +) */
+  /* 너클(오른쪽 바퀴)의 몸 좌표: 접지점 원점, 회전 th(라디안, 반시계 +) */
   const rot = (p, th) => [p[0] * Math.cos(th) - p[1] * Math.sin(th), p[0] * Math.sin(th) + p[1] * Math.cos(th)];
   const upr = {L: [HP.lo.bx - HP.t / 2, HP.lo.by], U: [HP.up.bx - HP.t / 2, HP.up.by], W: [0, HP.tireR]};
-  /* 롤 phi(도, 차체가 오른쪽으로 기울면 +)에서 오른쪽(바깥) · 왼쪽(안쪽) 바퀴 자세를 풂: 미지수 = 접지점 x, 업라이트 각 th. 조건 = 위 · 아래 팔 길이 유지 */
+  /* 롤 phi(도, 차체가 오른쪽으로 기울면 +)에서 오른쪽(바깥) · 왼쪽(안쪽) 바퀴 자세를 풂: 미지수 = 접지점 x, 너클 각 th. 조건 = 위 · 아래 팔 길이 유지 */
   function solveSide(sign, phi) { const ph = -phi * Math.PI / 180, rc = [0, 40];   /* 차체 롤: 롤 중심 rc 둘레로 회전 (오른쪽으로 기울면 시계 방향) */
     const P = (x, y) => { const r = rot([x * sign - rc[0], y - rc[1]], ph); return [r[0] + rc[0], r[1] + rc[1]]; };
     const pl = P(HP.lo.px, HP.lo.py), pu = P(HP.up.px, HP.up.py);

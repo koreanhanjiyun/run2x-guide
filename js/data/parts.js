@@ -11,7 +11,7 @@ const CHIP = {
  s_rollgrad:"목표 롤 구배·총 롤강성", s_static:"정적 캠버·토", s_fvsa:"정면 IC 가로 위치 (y)", s_rc:"정면 IC 높이 (z)",
  f_zone:"인보드 후보 영역 (y, z)", s_inboard_f:"인보드 등가 피벗점 (y, z)",
  s_anti:"안티다이브·스쿼트 %", s_pivot:"인보드 앞·뒤 4점 (x, y, z)", st_caster_fix:"캐스터·트레일 최종값",
- st_maxsteer:"최대 조향각", st_arm:"타이로드 아웃보드 점 (x, y, z) (잠정)", st_ack:"너클암 각도 (평면도)", st_rack:"타이로드 인보드 점 (x, y, z)",
+ st_maxsteer:"최대 조향각", st_arm:"타이로드 아웃보드 점 (x, y, z) (잠정)", st_ack:"스티어링 암 각도 (평면도)", st_rack:"타이로드 인보드 점 (x, y, z)",
  v_bumpsteer:"토 변화 곡선 확인", v_3d:"기구학·간섭 검증", v_outboard:"아웃보드 조정 범위 판정",
  a_path:"푸시로드 하단점·로커 후보 (x, y, z)", f_space:"로커·댐퍼 공간",
  fz1_hp:"동결: 인보드 하드포인트·타이로드 인보드 점", u_outboard:"확정: 볼조인트·타이로드·푸시로드 하단점 (x, y, z)", fz1_node:"노드·브래킷 방식", fz1_jig:"노칭·지그 기준점",
@@ -21,8 +21,8 @@ const CHIP = {
  fz2_mount:"동결: 로커 피벗·댐퍼·ARB 마운트 (x, y, z)", fz2_rack:"동결: 랙·페달박스 고정점", fz2_motor:"동결: 모터·디퍼렌셜 고정점",
  fz2_bat:"동결: 배터리 박스 고정점", ae_mount:"동결: 윙 마운트 고정점", fz2_frame:"브래킷 도면·지그 발주",
  ld_case:"하중 케이스·배수", ld_hp:"링크 축력·하드포인트 하중 (Fx, Fy, Fz)",
- u_upright:"업라이트·허브 도면", u_shaft:"CV·플런지 범위", u_arm:"위시본 튜브·로드엔드 규격·도면", u_rocker:"로커·푸시로드 도면",
- st_link:"너클암·타이로드 도면", st_column:"칼럼·UJ 배치", st_sensor:"조향각 센서 방식", b_disc:"디스크 재질·두께·형상", b_pedalbox:"페달비·페달박스 도면",
+ u_upright:"너클·허브 도면", u_shaft:"CV·플런지 범위", u_arm:"위시본 튜브·로드엔드 규격·도면", u_rocker:"로커·푸시로드 도면",
+ st_link:"스티어링 암·타이로드 도면", st_column:"칼럼·UJ 배치", st_sensor:"조향각 센서 방식", b_disc:"디스크 재질·두께·형상", b_pedalbox:"페달비·페달박스 도면",
  f_tube:"튜브 사이즈", f_bracket:"브래킷·하중 경로",
  pt_mount:"모터 마운트·체인 부품 도면", bat_box:"배터리 박스 도면", cool_sel:"라디에이터·펌프 모델", e_hv:"회로도·회로 부품", e_sensor:"센서 목록·배선",
  ae_wing:"윙·플로어 형상", ae_duct:"덕트 형상", w_fea:"안전계수·해석 결과", w_cg:"실제 무게·CG", dw_draw:"제작 방법·공차·도면",
@@ -38,13 +38,13 @@ const CHIP = {
 const chipTxt = t => t.replace(/a_y/g,'a<sub>y</sub>').replace(/C_LA/g,'C<sub>L</sub>A').replace(/F([xyz])/g,'F<sub>$1</sub>').replace(/\(잠정\)/g,'<i class="fxp">잠정</i>');
 const PTREE = [
  {sys:"서스", parts:[
-  {n:"업라이트·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["아래 볼조인트 (x, y, z)","s_scrub","s_trail"],["위 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
+  {n:"너클·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["아래 볼조인트 (x, y, z)","s_scrub","s_trail"],["위 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
   {n:"위시본 (상·하)", d:"u_arm", why:"바퀴 궤적(기구학)을 만든다", p:[["인보드 앞·뒤 4점 (x, y, z)","s_inboard_f","s_pivot"],["아웃보드 볼조인트 2점 (x, y, z)","s_scrub","s_kpi","s_trail"],["푸시로드 하단점 (x, y, z)","a_path"],["링크 축력","ld_hp"]]},
   {n:"푸시로드·로커", d:"u_rocker", why:"바퀴 움직임을 스프링·댐퍼로 전달한다", p:[["푸시로드 하단점 (x, y, z)","a_path"],["로커 피벗 (x, y, z)","fz2_mount"],["모션비·로커 형상","a_mr"],["푸시로드 축력","ld_hp"]]},
   {n:"스프링·댐퍼·ARB", d:"a_spring", why:"차체 자세와 접지 하중을 조절한다", p:[["휠 레이트·롤강성 배분","a_wheelrate"],["히브·피치 요구 강성·서드 스프링","a_heave"],["스프링·ARB 강성","a_spring"],["댐퍼 세팅","a_damp"],["댐퍼 모델","p_damper"],["마운트 위치","fz2_mount"]]},
   {n:"드라이브샤프트·CV", d:"u_shaft", why:"구동력을 뒷바퀴로 전달한다", p:[["허브 위치·트래블","v_3d"],["디퍼렌셜 위치","l_pt"]]}]},
  {sys:"조향", parts:[
-  {n:"너클암·타이로드", d:"st_link", why:"랙 이동을 조향각으로 바꾼다", p:[["너클암 길이·각도","st_ack"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["타이로드 인보드 점 (x, y, z)","st_rack"],["타이로드 축력","ld_hp"]]},
+  {n:"스티어링 암·타이로드", d:"st_link", why:"랙 이동을 조향각으로 바꾼다", p:[["스티어링 암 길이·각도","st_ack"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["타이로드 인보드 점 (x, y, z)","st_rack"],["타이로드 축력","ld_hp"]]},
   {n:"랙", d:"p_rack", why:"핸들 회전을 직선 이동으로 바꾼다", p:[["이송비·최대 이송","p_rack"],["랙 위치","st_rack"],["고정점","fz2_rack"]]},
   {n:"칼럼·핸들·센서", d:"st_column", why:"드라이버 입력을 랙에 전달한다", p:[["핸들 위치","l_driver"],["유격 규정","st_column"],["조향각 센서","st_sensor"]]}]},
  {sys:"제동", parts:[

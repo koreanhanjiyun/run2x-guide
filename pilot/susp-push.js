@@ -3,7 +3,7 @@
    - REF4 가 아니라 흔한 FS 치수(가정)로 만든 일반 모델. 앞바퀴 한 코너
    - 좌표: 사이트 3D 공통 (X 앞 · Y 위 · Z 왼쪽 = 바깥, m). 링크는 앞에서 본 평면(z, y) 기구로 풀고,
      모든 피벗 축은 X 와 나란하다고 가정 (평면 기구)
-   - 입력 하나: 바퀴 중심 높이 변화 b. 아래 위시본 각 → 업라이트 · 위 위시본(두 원 교점) → 푸시로드 → 벨크랭크(두 원 교점) → 댐퍼 길이
+   - 입력 하나: 바퀴 중심 높이 변화 b. 아래 위시본 각 → 너클 · 위 위시본(두 원 교점) → 푸시로드 → 벨크랭크(두 원 교점) → 댐퍼 길이
    ============================================================ */
 const SUSP_K = (() => {
   const P = { LI:[0.20, 0.11], UI:[0.24, 0.33], LBJ0:[0.53, 0.13], UBJ0:[0.51, 0.38], WC0:[0.60, 0.255],
@@ -63,7 +63,7 @@ function SUSP_BUILD(kit){
   const lowA = wishbone(P.LI, P.LBJ0, P.XLl), upA = wishbone(P.UI, P.UBJ0, P.XLu);
   /* 푸시로드 받침: 아래 위시본 두 다리 사이 작은 판 (푸시로드 바깥 끝이 붙는 곳) */
   { const pp = V(0, sub(s0.P, P.LI)); const g = new T.BoxGeometry(0.044, 0.03, 0.03); const m = part(g, M.dark); m.position.copy(pp).add(new T.Vector3(0, -0.012, 0)); lowA.add(m); }
-  /* --- 업라이트 + 바퀴: 아래 볼조인트 기준 그룹 --- */
+  /* --- 너클 + 바퀴: 아래 볼조인트 기준 그룹 --- */
   const upr = new T.Group(); upr.position.copy(V(0, P.LBJ0)); root.add(upr);
   { const sh = new T.Shape(); [[-0.026,-0.024],[0.032,-0.024],[0.062,0.085],[0.062,0.165],[0.024,0.272],[-0.044,0.272],[-0.04,0.18],[-0.024,0.11]].forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
     upr.add(part(plate(sh, 0.05), M.alloy, {edges:25}));
@@ -130,7 +130,7 @@ function SUSP_BUILD(kit){
     { name:'댐퍼 · 스프링', at:v => { const s = cur(); v.copy(V(P.xD + 0.02, [s.D[0] + 0.3*(s.A2[0]-s.D[0]), s.D[1] + 0.3*(s.A2[1]-s.D[1])])); } },
     { name:'위 위시본', at:v => { const s = cur(); v.copy(V(P.XLu*0.45, [P.UI[0] + 0.55*(s.UBJ[0]-P.UI[0]), P.UI[1] + 0.55*(s.UBJ[1]-P.UI[1])])); } },
     { name:'아래 위시본', at:v => { const s = cur(); v.copy(V(P.XLl*0.6, [P.LI[0] + 0.4*(s.LBJ[0]-P.LI[0]), P.LI[1] + 0.4*(s.LBJ[1]-P.LI[1])])); } },
-    { name:'업라이트', at:v => { const s = cur(); v.copy(V(-0.025, [s.LBJ[0] - 0.03, s.LBJ[1] + 0.2])); } },
+    { name:'너클', at:v => { const s = cur(); v.copy(V(-0.025, [s.LBJ[0] - 0.03, s.LBJ[1] + 0.2])); } },
   ];
   let S = K.state(0); const cur = () => S;
   return { root, arrow, callouts, pose(b){ S = pose(b); return S; } };

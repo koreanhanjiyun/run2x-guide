@@ -45,8 +45,8 @@ const CALC = {
     f:v=>{ const t=v.R*Math.tan(v.nu*D2R)-v.e;
       return [['t_mech = R·tanν − e', `${v.R}·tan ${v.nu}° − ${v.e} = <b>${f1(t)} mm</b>`],
               ['기계적 트레일에 의한 복원 모멘트', `M_z = F_y·t_mech = ${v.Fy}·${f1(t/1000,4)} = <b>${f1(v.Fy*t/1000)} N·m</b> (뉴매틱 트레일 제외)`]]; }},
-  maxsteer:{t:'최대 조향각 · 최소 회전 반경', ins:[['s','s_max','랙 최대 이송 (한쪽)','mm',30],['la','l_arm','너클암 길이','mm',75],['L','L','휠베이스','mm',1550]],
-    f:v=>{ const r=v.s/v.la; if(r>=1) return [['δ_max','랙 이송이 너클암보다 깁니다. 값을 확인하십시오.']];
+  maxsteer:{t:'최대 조향각 · 최소 회전 반경', ins:[['s','s_max','랙 최대 이송 (한쪽)','mm',30],['la','l_arm','스티어링 암 길이','mm',75],['L','L','휠베이스','mm',1550]],
+    f:v=>{ const r=v.s/v.la; if(r>=1) return [['δ_max','랙 이송이 스티어링 암보다 깁니다. 값을 확인하십시오.']];
       const d=Math.asin(r), R=v.L/Math.tan(d)/1000;
       return [['δ_max ≈ arcsin(s_max / l_arm)', `arcsin(${v.s}/${v.la}) = <b>${f1(d/D2R)}°</b>`],
               ['R_min ≈ L / tan δ_max', `${v.L/1000} / tan ${f1(d/D2R)}° = <b>${f1(R,2)} m</b>`]]; }},
