@@ -1509,6 +1509,15 @@ const INK_N = { sis:1, firewall:1, seat:1, headrest:1 };
    ============================================================ */
 const SUSP_GEO = {};
 function suspGeo(T, k){ if(SUSP_GEO[k]) return SUSP_GEO[k];
+  /* 곱게 다시 뽑은 메시(SUSP_MESH_HI)가 있으면 그것: 원점 기준 Int16 0.05 mm + Int8 CAD 법선 + 면(Uint16, 꼭짓점 65,535 넘으면 Uint32) */
+  if(typeof SUSP_MESH_HI !== 'undefined' && SUSP_MESH_HI[k]){ const s = atob(SUSP_MESH_HI[k]), b = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    const dv = new DataView(b.buffer), nv = dv.getUint32(0, true), nf = dv.getUint32(4, true), O = SUSP_MESH_HI.o, p = new Float32Array(nv*3), n = new Float32Array(nv*3);
+    for(let i = 0; i < nv*3; i++) p[i] = dv.getInt16(8 + 2*i, true)/20000 + O[i % 3];
+    const o2 = 8 + nv*6; for(let i = 0; i < nv*3; i++) n[i] = dv.getInt8(o2 + i)/127;
+    let o3 = o2 + nv*3; o3 += (4 - o3 % 4) % 4; const big = nv > 65535, ix = big ? new Uint32Array(nf*3) : new Uint16Array(nf*3);
+    for(let i = 0; i < nf*3; i++) ix[i] = big ? dv.getUint32(o3 + 4*i, true) : dv.getUint16(o3 + 2*i, true);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setIndex(new T.BufferAttribute(ix, 1));
+    return SUSP_GEO[k] = g; }
   const s = atob(SUSP_MESH[k]), b = new Uint8Array(s.length); for(let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
   const dv = new DataView(b.buffer), nv = dv.getUint32(0, true), nf = dv.getUint32(4, true), p = new Float32Array(nv*3), ix = new Uint16Array(nf*3);
   for(let i = 0; i < nv*3; i++) p[i] = dv.getInt16(8 + 2*i, true)/2000;
@@ -1642,7 +1651,7 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   cal.add(part(slab(body, 0.006, 0.024, bH), cM, {edges:30}), part(slab(body, -0.0265, -0.0085, bH), cM, {edges:30}));   /* 바깥 · 안쪽 몸통 */
   cal.add(part(slab(fan(0.1095, 0.40, 0.122, 0.40), -0.0085, 0.006), cM, {edges:30}));   /* 디스크 테두리를 넘는 다리 */
   const [px, py] = PP(RP, 0);
-  [[0.024, 0.0275], [-0.030, -0.0265]].forEach(([z0, z1]) => cal.add(part(new T.CylinderGeometry(0.016, 0.016, Math.abs(z1 - z0), 32).rotateX(Math.PI/2).translate(px, py, (z0 + z1)/2), cM, {edges:20})));   /* 피스톤 덮개 */
+  [[0.024, 0.0275]].forEach(([z0, z1]) => cal.add(part(new T.CylinderGeometry(0.016, 0.016, Math.abs(z1 - z0), 32).rotateX(Math.PI/2).translate(px, py, (z0 + z1)/2), cM, {edges:20})));   /* 피스톤 덮개 */
   const pad = fan(RP - 0.016, 0.26, RP + 0.016, 0.24);
   cal.add(part(slab(pad, 0.0012, 0.0045), M.steel, {edges:30}), part(slab(pad, -0.0080, -0.0052), M.steel, {edges:30}));   /* 마찰재 (디스크 면에 붙음) */
   cal.add(part(slab(pad, 0.0045, 0.006), cM, {edges:30}), part(slab(pad, -0.0085, -0.0080), cM, {edges:30}));   /* 패드 받침판 */
@@ -1650,8 +1659,9 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     cal.add(part(new T.CylinderGeometry(0.0058, 0.0058, 0.004, 6).rotateX(Math.PI/2).translate(x, y, 0.026), M.steel, {edges:30}), part(new T.CylinderGeometry(0.0058, 0.0058, 0.004, 6).rotateX(Math.PI/2).translate(x, y, -0.0285), M.steel, {edges:30})); });
   [-0.347, 0.347].forEach(q => { const [lx, ly] = PP(0.0883, q), ear = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ear.push([lx + 0.0105*Math.cos(t), ly + 0.0105*Math.sin(t)]); }   /* REF4 너클 캘리퍼 보스 자리: 반지름 88 mm, ±0.347 rad */
     const [bx, by] = PP(0.0883, q*0.7); ear.push([bx, by]); const eh = hull2(ear);   /* 장착 귀: 안쪽 몸통에서 아래로 뻗음 */
-    cal.add(part(slab(eh, -0.0265, -0.0175, [[lx, ly, 0.0045]]), cM, {edges:30}));   /* 귀 안쪽 면이 너클 보스 면(약 −0.027)에 닿음 */
-    cal.add(part(new T.CylinderGeometry(0.0072, 0.0072, 0.005, 6).rotateX(Math.PI/2).translate(lx, ly, -0.015), M.steel, {edges:30}), part(new T.CylinderGeometry(0.004, 0.004, 0.024, 14).rotateX(Math.PI/2).translate(lx, ly, -0.0295), M.steel, {edges:0})); });   /* 장착 볼트 (머리 바깥, 너클 쪽으로) */
+    cal.add(part(slab(eh, -0.0319, -0.0215, [[lx, ly, 0.0045]]), cM, {edges:30}));   /* 귀 안쪽 면 = REF4 너클 캘리퍼 보스 바깥면(축 방향 −0.0319)에 붙음 */
+    cal.add(part(new T.CylinderGeometry(0.0072, 0.0072, 0.005, 6).rotateX(Math.PI/2).translate(lx, ly, -0.019), M.steel, {edges:30}), part(new T.CylinderGeometry(0.004, 0.004, 0.0275, 14).rotateX(Math.PI/2).translate(lx, ly, -0.0353), M.steel, {edges:0}),
+      part(new T.CylinderGeometry(0.0072, 0.0072, 0.006, 6).rotateX(Math.PI/2).translate(lx, ly, -0.0449), M.steel, {edges:30})); });   /* 볼트: 머리 = 귀 바깥, 너트 = 너클 보스 뒤(−0.0419) */   /* 장착 볼트 (머리 바깥, 너클 쪽으로) */
   return g; }
 /* REF4 앞바퀴: 휠 중심 · 타이어 치수 (20.0 × 7.0-13, 지름 526 mm, 옆 폭 225 mm) */
 const SUSP_W = { F:[1.600, 0.2632, 0.5905], R:[0.000, 0.2632, 0.5665], R0:0.2632, rb:0.1651, hw:0.1125 };
