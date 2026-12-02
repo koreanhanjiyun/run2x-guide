@@ -17470,7 +17470,7 @@ function suspKin(T, H){ const V = a => new T.Vector3(...a), P = {}; for(const k 
     return { M, LBJ, UBJ, TRO, TRI, thU, psi }; }
   return { P, solve }; }
 /* ============================================================
-   서스펜션 · 업라이트 카드 그림 2장 (2026-12-02 시안)
+   서스펜션 · 너클 카드 그림 2장 (2026-12-02 시안)
    - 그림 1: REF4 앞 왼쪽 너클(주인공)에 허브 · 휠 · 캘리퍼, 위 · 아래 A암 끝, 타이로드. 한 바퀴 12 s 동안
              ① 바퀴가 돎(베어링) → ② 바퀴가 오르내림(두 볼조인트가 A암 끝을 따라) → ③ 조향(두 볼조인트를 잇는 킹핀축 둘레). 움직임은 suspKin 으로 풂
    - 그림 2: 앞 · 옆에서 본 킹핀축: 킹핀 경사 · 스크럽 반경(앞), 캐스터(옆). REF4 하드포인트 그대로 (킹핀 경사 약 13°, 캐스터 약 4°, 스크럽 약 6 mm)
@@ -17543,10 +17543,14 @@ function UPRIGHT_BUILD(kit){
   const Zl = new T.Vector3(0, 0, 1);
   const placeSw = (g, p, bAx, dir) => { const Xd = dir.clone().normalize(); placeRod(T, g, p, bAx.clone().addScaledVector(Xd, -bAx.dot(Xd)), Xd);
     g.children[1].quaternion.setFromUnitVectors(Zl, bAx.clone().normalize().applyQuaternion(g.quaternion.clone().invert())); };
-  /* 너클 쪽 볼트 (M8, 머리 위 · 너트 아래): 너클과 함께 움직임 */
-  [[H.UBJ, axU, 0.019], [H.LBJ, axL, 0.016], [H.TRO, axL, 0.016]].forEach(([p, a, h]) => { const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a.clone().normalize());
-    kn.add(part(boltGeo(T, 0.004, -h - 0.006, h, true, 0.0072, 0.0055, 0.00125, -h - 0.0055, -h + 0.004).applyQuaternion(q).translate(...p), M.dark, {edges:0}));
-    kn.add(part(hexNut(T, 0.0072, 0.0065, 0.0041, -h).applyQuaternion(q).translate(...p), M.dark, {edges:30})); });
+  /* 너클 쪽 볼트 · 너트 · 스페이서 (브래킷 쪽과 같은 M10 볼트 · 너트, 너트 밖으로 나사산이 몇 피치 나옴): 너클과 함께 움직임.
+     [볼 중심, 볼트 축, 귀 바깥면 위 · 아래(축 방향 m, REF4 너클에서 잼), 귀 안쪽면, 머리 위?]. 아래 볼조인트는 위에서 꽂을 수 없어 아래에서 위로 꽂음 */
+  [[H.UBJ, axU, 0.019, -0.019, 0.014, true], [H.LBJ, axL, 0.022, -0.019, 0.014, false], [H.TRO, axL, 0.022, -0.022, 0.012, true]].forEach(([p, a0, tHi, tLo, tIn, up]) => {
+    const a = up ? a0.clone().normalize() : a0.clone().normalize().negate(), hi = up ? tHi : -tLo, lo = up ? tLo : -tHi;
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), yNb = lo - 0.008, yEnd = yNb - 0.0065;
+    kn.add(part(boltGeo(T, 0.005, yEnd, hi, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yEnd + 0.026).applyQuaternion(q).translate(...p), M.dark, {edges:0}));
+    kn.add(part(hexNut(T, 0.0095, 0.008, 0.0051, yNb + 0.004).applyQuaternion(q).translate(...p), M.dark, {edges:30}));
+    [[-tIn, -WB], [WB, tIn]].forEach(([s0, s1]) => kn.add(part(new T.CylinderGeometry(0.0078, 0.0078, s1 - s0, 20).translate(0, (s0 + s1)/2, 0).applyQuaternion(q).translate(...p), M.steel, {edges:0}))); });
   /* 막대: 단위 원통을 두 점 사이에 맞춤 (A암 네 다리 · 타이로드 · 랙) */
   const Y = new T.Vector3(0, 1, 0), unit = new T.CylinderGeometry(1, 1, 1, 14);
   const rod = (r, mat) => { const g = part(unit, mat, {edges:0}); g.userData.r = r; root.add(g); return g; };
@@ -17575,7 +17579,7 @@ function UPRIGHT_BUILD(kit){
     callouts:[
       { name:'위 볼조인트 (위 A암)', obj:kn, at:v => v.set(...H.UBJ), side:'L' },
       { name:'아래 볼조인트 (아래 A암)', obj:kn, at:v => v.set(...H.LBJ), side:'L' },
-      { name:'조향 암 (타이로드)', obj:kn, at:v => v.set(H.TRO[0] - 0.012, H.TRO[1] + 0.004, H.TRO[2] - 0.004) },
+      { name:'스티어링 암 (타이로드)', obj:kn, at:v => v.set(H.TRO[0] - 0.012, H.TRO[1] + 0.004, H.TRO[2] - 0.004) },
       { name:'베어링 자리 (허브가 돎)', obj:kn, at:v => v.set(cx - 0.036, cy + 0.002, cz - 0.056) },
       { name:'캘리퍼 자리', obj:kn, at:v => v.set(1.512, 0.330, 0.548) },
     ],
@@ -17708,16 +17712,33 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   /* 림: 통(안쪽 면 포함 닫힌 단면) + 양쪽 테두리 */
   const rim = lathe([[0.166, -0.104], [0.184, -0.106], [0.186, -0.100], [0.170, -0.094], [0.166, -0.086], [0.160, -0.060], [0.156, 0.000], [0.160, 0.060], [0.166, 0.090], [0.172, 0.096], [0.186, 0.100], [0.184, 0.106], [0.166, 0.104], [0.150, 0.096], [0.146, 0.060], [0.150, 0.000], [0.152, -0.060], [0.156, -0.090], [0.166, -0.104]], 96);
   const rimP = (geo, e) => o.ghostRim ? kit.ghost(geo, e) : part(geo, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:e});
+  if(o.stud){
+    /* 한 덩어리 휠 (림 + 가운데 장착판 + 살 10개): 장착판과 살을 한 평면 외곽선(겹침 없음)으로 그려 돌출 → 장착판 밖은 접시 모양으로 바깥(+z)으로 휨 → 살 끝이 림 안쪽 면에 닿음 → 림과 합침.
+       장착판 = z +0.030 → +0.046 (안쪽 면이 허브 휠 플랜지 바깥면에 닿음), 살 기울기 0.55 rad */
+    const Rp = 0.068, Re = 0.1485, sl = Math.tan(0.55), N = 10, hwf = s => 0.010 + Math.max(0, s - 0.060)/0.090*0.007;
+    let s0 = Rp; for(let i = 0; i < 30; i++) s0 = Math.sqrt(Rp*Rp - hwf(s0)**2);   /* 살 옆선이 장착판 원과 만나는 축 방향 거리 */
+    const da = Math.atan2(hwf(s0), s0), out = [];
+    for(let k = 0; k < N; k++){ const th = k*2*Math.PI/N + Math.PI/10, c = Math.cos(th), sn = Math.sin(th), P = (s, w) => [s*c - w*sn, s*sn + w*c];
+      for(let i = 0; i <= 12; i++){ const s = s0 + (Re - s0)*i/12; out.push(P(s, -hwf(s))); }
+      for(let i = 12; i >= 0; i--){ const s = s0 + (Re - s0)*i/12; out.push(P(s, hwf(s))); }
+      for(let i = 1; i < 10; i++){ const a = th + da + (2*Math.PI/N - 2*da)*i/10; out.push([Rp*Math.cos(a), Rp*Math.sin(a)]); } }
+    const fs = new T.Shape(); fs.moveTo(...out[0]); out.slice(1).forEach(q => fs.lineTo(...q)); fs.closePath();
+    const fh = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); fs.holes.push(h); };
+    fh(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; fh(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
+    const face = new T.ExtrudeGeometry(fs, {depth:0.016, bevelEnabled:false, curveSegments:28}), fp = face.attributes.position;
+    for(let i = 0; i < fp.count; i++){ const r = Math.hypot(fp.getX(i), fp.getY(i)); fp.setZ(i, fp.getZ(i) + 0.030 + Math.max(0, r - Rp)*sl); }
+    g.add(rimP(mergeGeo(T, [rim, face]), 40)); }
+  else {
   g.add(rimP(rim, 50));
   /* 가운데 장착판: 볼트 4개 · 가운데 구멍 */
   const hub = new T.Shape(); hub.absarc(0, 0, 0.068, 0, Math.PI*2, false);
   const hole = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); hub.holes.push(h); };
   hole(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; hole(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
-  g.add(rimP(new T.ExtrudeGeometry(hub, {depth:0.016, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:28}).translate(0, 0, o.stud ? 0.030 : 0.010), 40));   /* o.stud: REF4 처럼 휠 안쪽 면이 허브 휠 플랜지 바깥면(+0.030)에 닿음 */
+  g.add(rimP(new T.ExtrudeGeometry(hub, {depth:0.016, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:28}).translate(0, 0, 0.010), 40));
   /* 살 10개: 장착판에서 림 바깥 테두리 쪽으로, 바깥으로 갈수록 넓고 얇게, 조금 바깥(+z)으로 접시 모양 */
   for(let k = 0; k < 10; k++){ const s = new T.Shape(); s.moveTo(0.060, -0.010); s.lineTo(0.150, -0.017); s.quadraticCurveTo(0.158, 0, 0.150, 0.017); s.lineTo(0.060, 0.010); s.lineTo(0.060, -0.010);
     const sg = new T.ExtrudeGeometry(s, {depth:0.012, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:8});
-    sg.translate(0, 0, -0.006).rotateY(-0.55).translate(0, 0, o.stud ? 0.008 : -0.012).rotateZ(k*Math.PI/5 + Math.PI/10); g.add(rimP(sg, 40)); }
+    sg.translate(0, 0, -0.006).rotateY(-0.55).translate(0, 0, -0.012).rotateZ(k*Math.PI/5 + Math.PI/10); g.add(rimP(sg, 40)); } }
   if(o.stud){
     /* 허브 (REF4 24_Front_Hub 단면대로, 축 = z, 바깥 +z):
        축끝 나사(안쪽으로 삐져나옴) → 베어링 6008 두 개 자리(반지름 20 mm, −0.058 → −0.023) → 턱 → 디스크 장착 플랜지(−0.0105 → −0.0045, 볼트 6개)
@@ -17725,9 +17746,9 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     g.add(part(lathe([[0.000, -0.0735], [0.0185, -0.0735], [0.0193, -0.0727], [0.0193, -0.0582], [0.020, -0.0582], [0.020, -0.021], [0.0245, -0.021], [0.0245, -0.0105],
       [0.036, -0.0105], [0.036, 0.0185], [0.030, 0.0185], [0.030, 0.030], [0.025, 0.030], [0.025, 0.0365], [0.0238, 0.0377], [0.012, 0.0377], [0.012, 0.030], [0.000, 0.030]], 48), M.steel, {edges:40}));
     for(let z = -0.0715; z <= -0.0620; z += 0.0015) g.add(new T.Mesh(new T.TorusGeometry(0.0193, 0.0006, 6, 32).translate(0, 0, z), M.dark));   /* 축끝 나사산 */
-    /* 와셔 + 로크너트(얇은 육각): 업라이트 안쪽 면에서 베어링 안륜을 눌러 잡음 */
+    /* 와셔 + 로크너트(얇은 육각): 너클 안쪽 면에서 베어링 안륜을 눌러 잡음 */
     g.add(part(new T.CylinderGeometry(0.026, 0.026, 0.002, 32).rotateX(Math.PI/2).translate(0, 0, -0.0592), M.steel, {edges:40}));
-    g.add(part(new T.CylinderGeometry(0.025, 0.025, 0.006, 6).rotateX(Math.PI/2).translate(0, 0, -0.0632), M.dark, {edges:30}));
+    g.add(part(hexNut(T, 0.025, 0.006, 0.0195, 0).rotateX(Math.PI/2).translate(0, 0, -0.0632), M.dark, {edges:30}));   /* 가운데 나사 구멍이 뚫린 로크너트 */
     /* 귀 달린 판: 가운데 원 + 볼트 자리 원들의 볼록 껍질, 구멍 뚫음 */
     const lobed = (rc, rb, rl, n, a0, rh, z0, d) => { const pts = []; for(let i = 0; i < 64; i++){ const t = i/64*Math.PI*2; pts.push([rc*Math.cos(t), rc*Math.sin(t)]); }
       for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; pts.push([rb*Math.cos(a) + rl*Math.cos(t), rb*Math.sin(a) + rl*Math.sin(t)]); } }
@@ -17742,7 +17763,8 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     const hex = new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI/2).translate(0, 0, 0.0595), top = new T.CylinderGeometry(0.0088, 0.011, 0.0016, 6).rotateX(Math.PI/2).translate(0, 0, 0.0663);
     for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2, x = 0.051*Math.cos(a), y = 0.051*Math.sin(a);
       g.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 20).rotateX(Math.PI/2).translate(x, y, 0.0165), M.dark, {edges:40}));   /* 머리 (휠 플랜지 뒤) */
-      g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.044, 14).rotateX(Math.PI/2).translate(x, y, 0.040), M.dark, {edges:40}));      /* 몸통 */
+      g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.0595, 14).rotateX(Math.PI/2).translate(x, y, 0.04775), M.dark, {edges:40}));      /* 몸통: 너트 밖으로 약 9 mm (6 피치) 나옴 */
+      for(let z = 0.0480; z <= 0.0770; z += 0.0015) g.add(new T.Mesh(new T.TorusGeometry(0.006, 0.0006, 6, 20).translate(x, y, z), M.dark));   /* 나사산 */
       g.add(part(mergeGeo(T, [cone.clone(), hex.clone(), top.clone()]).translate(x, y, 0), M.dark, {edges:30})); }   /* 휠 너트 */
     /* 디스크 볼트 6개: 머리 바깥, 너트 안쪽 (디스크 귀 + 디스크 장착 플랜지를 함께 조임) */
     for(let k = 0; k < 6; k++){ const a = Math.PI/6 + k*Math.PI/3, x = 0.046*Math.cos(a), y = 0.046*Math.sin(a);
@@ -17756,13 +17778,20 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.05, 12).rotateX(Math.PI/2).translate(x, y, 0.018), M.dark, {edges:40}));
     g.add(part(new T.CylinderGeometry(0.0095, 0.0095, 0.010, 6).rotateX(Math.PI/2).translate(x, y, 0.040), M.dark, {edges:40})); } }
   /* 디스크: 고리 판 + 허브로 잇는 볼트 6개 */
-  const ds = new T.Shape(); ds.absarc(0, 0, 0.1075, 0, Math.PI*2, false); const dh = new T.Path(); dh.absarc(0, 0, o.stud ? 0.0585 : 0.070, 0, Math.PI*2, true); ds.holes.push(dh);
+  const ds = new T.Shape(); ds.absarc(0, 0, 0.1075, 0, Math.PI*2, false);
+  if(o.stud){   /* 한 덩어리 디스크: 마찰 고리 + 안쪽 귀 6개(REF4, 볼트 구멍)를 한 외곽선으로. 가운데 구멍 경계 = 각 방향에서 처음 만나는 재료(귀 또는 고리 안쪽 원) */
+    const ep = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ep.push([0.046 + 0.0075*Math.cos(t), 0.0075*Math.sin(t)]); } ep.push([0.062, -0.011], [0.062, 0.011]);
+    const ear = hull2(ep), inEar = (x, y) => { let c = false; for(let i = 0, j = ear.length - 1; i < ear.length; j = i++){ const [xi, yi] = ear[i], [xj, yj] = ear[j]; if((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
+    const dh = new T.Path(), NS = 720;
+    for(let i = 0; i < NS; i++){ const f = -i/NS*Math.PI*2; let rho = 0.0585;
+      for(let k = 0; k < 6; k++){ const a = f - (Math.PI/6 + k*Math.PI/3); for(let r = 0.036; r < rho; r += 0.0002) if(inEar(r*Math.cos(a), r*Math.sin(a))){ rho = r; break; } }
+      i ? dh.lineTo(rho*Math.cos(f), rho*Math.sin(f)) : dh.moveTo(rho*Math.cos(f), rho*Math.sin(f)); }
+    dh.closePath(); ds.holes.push(dh);
+    for(let k = 0; k < 6; k++){ const a = Math.PI/6 + k*Math.PI/3, h = new T.Path(); h.absarc(0.046*Math.cos(a), 0.046*Math.sin(a), 0.0035, 0, Math.PI*2, true); ds.holes.push(h); } }
+  else { const dh = new T.Path(); dh.absarc(0, 0, 0.070, 0, Math.PI*2, true); ds.holes.push(dh); }
   for(let k = 0; k < 12; k++){ const a = k*Math.PI/6, p = new T.Path(); p.absarc(0.090*Math.cos(a), 0.090*Math.sin(a), 0.004, 0, Math.PI*2, true); ds.holes.push(p); }   /* 뚫은 구멍 */
   g.add(part(new T.ExtrudeGeometry(ds, {depth:0.005, bevelEnabled:false, curveSegments:48}).translate(0, 0, -0.0045), M.steel, {edges:40}));
-  if(o.stud){ for(let k = 0; k < 6; k++){ const a = Math.PI/6 + k*Math.PI/3, pts = [];   /* 디스크 안쪽 귀 6개 (REF4): 허브 디스크 장착 플랜지에 볼트로 */
-      for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; pts.push([0.046 + 0.0075*Math.cos(t), 0.0075*Math.sin(t)]); } pts.push([0.0588, -0.011], [0.0588, 0.011]);
-      const hl = hull2(pts), s = new T.Shape(); s.moveTo(...hl[0]); hl.slice(1).forEach(q => s.lineTo(...q)); s.closePath(); const h = new T.Path(); h.absarc(0.046, 0, 0.0035, 0, Math.PI*2, true); s.holes.push(h);
-      g.add(part(new T.ExtrudeGeometry(s, {depth:0.005, bevelEnabled:false, curveSegments:20}).translate(0, 0, -0.0045).rotateZ(a), M.steel, {edges:40})); } }
+  if(o.stud){}
   else for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.012, 10).rotateX(Math.PI/2).translate(0.075*Math.cos(a), 0.075*Math.sin(a), -0.002), M.dark, {edges:40})); }
   /* 캘리퍼: 디스크 바깥 테두리를 양쪽에서 무는 둥근 몸통 두 개 + 바깥 다리 (휠 중심 뒤쪽 = −x) */
   const cal = new T.Group(); cal.position.set(-0.098, 0, 0); g.userData.cal = cal; const cM = M.dark;   /* 캘리퍼는 너클에 붙어 돌지 않음 → 묶음에 넣지 않고 따로 돌려줌 */
@@ -17782,7 +17811,7 @@ function tireGeo(T, segs){ const W = SUSP_W, R0 = W.R0, pr = [];
 
 /* ============================================================
    서스펜션 · 타이어 · 휠 카드 그림 2장 (2026-12-01 시안)
-   - 그림 1: REF4 앞 왼쪽 바퀴(휠 · 타이어)와 허브 · 디스크 · 캘리퍼 · 업라이트, 땅에 닿은 접지면 (끌면 회전)
+   - 그림 1: REF4 앞 왼쪽 바퀴(휠 · 타이어)와 허브 · 디스크 · 캘리퍼 · 너클, 땅에 닿은 접지면 (끌면 회전)
    - 그림 2: 위에서 본 접지면. 슬립각 α 가 커지면 고무(트레드)가 붙은 채 옆으로 비틀려 횡력을 만들고,
              뒤쪽부터 미끄러지며 횡력이 더 늘지 않음. 오른쪽 그래프에 같은 시계로 F_y–α 가 그려짐
              (브러시 모델: 붙은 곳 변형 = 앞끝에서의 거리 × tan α, 미끄러지는 한계 = 접지 압력 ∝ 1 − x², 그림용 값)
@@ -17863,7 +17892,7 @@ function TIRE_BUILD(kit){
     legends:[
       { obj:trTag, text:'굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:-12, end:true },
       { obj:hdTag, text:'바퀴 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-6, dy:14, end:true },
-      { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:2, dy:0 },
+      { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:-2, dy:0, end:true },
       { obj:fyTag, text:'횡력 F_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-4 },
     ] };
 }
@@ -17877,7 +17906,7 @@ function TIRE_SLIP_BUILD(kit){
   const Fy = t => { let q = 0; const n = 200; for(let i = 0; i < n; i++){ const x = -1 + (i + 0.5)*2/n; q += defl(x, t)*2/n; } return q; };
   const tMax = 1.7*Y0, FyMax = Fy(tMax);
   /* 왼쪽: 위에서 본 접지면 (확대). 가운데 P, 길이 반 a. 그리는 바퀴 각 tan α_d = k·t, 변형도 같은 배율 → 붙은 고무 끝이 정확히 가로선 위에 놓임 */
-  const P = [0.30, 0.52], a = 0.27, hb = 0.085, k = 0.55;
+  const P = [0.60, 0.52], a = 0.27, hb = 0.085, k = 0.55;
   const lm = c => new T.LineBasicMaterial({color:c});
   const line = c => { const l = new T.Line(new T.BufferGeometry(), lm(c)); root.add(l); return l; };
   const setL = (l, pts) => { l.geometry.dispose(); l.geometry = new T.BufferGeometry().setFromPoints(pts); };
@@ -17913,11 +17942,12 @@ function TIRE_SLIP_BUILD(kit){
     l.computeLineDistances(); root.add(l); const da = new T.Object3D(), df = new T.Object3D(); da.position.copy(W((gx(t1) + gx(t2))/2, gy(F1))); df.position.copy(W(gx(t2), (gy(F1) + gy(F2))/2)); root.add(da, df); return {l, da, df, t2}; };
   const triB = tri(0.06*tMax, 0.24*tMax, 0x2f6fd0), triR = tri(0.72*tMax, 0.96*tMax, 0xe5482f);
   function pose(u){ const e = TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), sn = Math.sin(al);
-    const S = (xl, yl) => V(P[0] + xl*c - yl*sn, P[1] + xl*sn + yl*c);   /* 바퀴 좌표(앞 = +x, 옆 = +y) → 화면 좌표 */
+    /* 바퀴 좌표(앞 = +x, 옆 = +y) → 화면 좌표. 그림 1 첫 시점과 같게 P 둘레로 180° 돌려 그림: 굴러가는 방향 = 왼쪽, 횡력 = 아래 */
+    const S = (xl, yl) => V(P[0] - (xl*c - yl*sn), P[1] - (xl*sn + yl*c));
     const hp = S(a + 0.16, 0), hs = S(-a - 0.10, 0); arrow(hdL, hdH, hs, hp, 0.028); headTag.position.copy(W(hs.x, hs.y));
-    const Lp = S(a, 0), tp = V(Lp.x + 0.16*c + 0.0, Lp.y); arrow(trL, trH, V(P[0] - a*c - 0.10, Lp.y), V(Lp.x + (a + 0.16 - a)*1.0 + 0.0, Lp.y), 0.028); travelTag.position.copy(W(Lp.x + 0.16, Lp.y));
-    const ra = 0.13, arc = []; for(let j = 0; j <= 16; j++){ const q2 = al*j/16; arc.push(W(Lp.x + ra*Math.cos(q2), Lp.y + ra*Math.sin(q2))); } setL(arcL, al > 0.02 ? arc : []);
-    alTag.visible = al > 0.08; alTag.position.copy(W(Lp.x + (ra + 0.03)*Math.cos(al/2), Lp.y + (ra + 0.03)*Math.sin(al/2)));
+    const Lp = S(a, 0); arrow(trL, trH, V(P[0] + a*c + 0.10, Lp.y), V(Lp.x - 0.16, Lp.y), 0.028); travelTag.position.copy(W(Lp.x - 0.16, Lp.y));
+    const ra = 0.13, arc = []; for(let j = 0; j <= 16; j++){ const q2 = al*j/16; arc.push(W(Lp.x - ra*Math.cos(q2), Lp.y - ra*Math.sin(q2))); } setL(arcL, al > 0.02 ? arc : []);
+    alTag.visible = al > 0.08; alTag.position.copy(W(Lp.x - (ra + 0.03)*Math.cos(al/2), Lp.y - (ra + 0.03)*Math.sin(al/2)));
     setL(patchL, []);   /* 접지면 테두리는 그리지 않음 (고무 가닥 · 끝 선이 모양을 보여 줌) */
     /* 고무 끝 모양(촘촘히): 붙은 곳 파랑 · 미끄러지는 곳 빨강 */
     const tb = [], tr = []; for(let j = 0; j <= 48; j++){ const x = 1 - 2*j/48, d = defl(x, t), sl = d < (1 - x)*t - 1e-6, q = S(a*x, d*k*a); (sl ? tr : tb).push(W(q.x, q.y)); }
@@ -17946,25 +17976,25 @@ function TIRE_SLIP_BUILD(kit){
   pose(0.75);
   return { root, pose,
     legends:[
-      { obj:headTag, text:'바퀴 방향', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:14 },
-      { obj:travelTag, text:'굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:8 },
-      { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:2, dy:0 },
-      { obj:stickTag, text:'붙음', color:'#2f6fd0', anchor:[0, 0, 0], dx:-14, dy:18 },
-      { obj:slipTag, text:'미끄러짐', color:'#c0392b', anchor:[0, 0, 0], dx:-56, dy:-4 },
-      { obj:FaTag, text:'횡력 F_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:-8, dy:-4, end:true },
+      { obj:headTag, text:'바퀴 방향', color:'#3a4550', anchor:[0, 0, 0], dx:8, dy:-12 },
+      { obj:travelTag, text:'굴러가는 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:-2, dy:-14, end:true },
+      { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:-2, dy:0, end:true },
+      { obj:stickTag, text:'붙음', color:'#2f6fd0', anchor:[0, 0, 0], dx:14, dy:-18, end:true },
+      { obj:slipTag, text:'미끄러짐', color:'#c0392b', anchor:[0, 0, 0], dx:14, dy:30 },
+      { obj:FaTag, text:'횡력 F_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:8, dy:6 },
       { obj:axX, text:'슬립각 α', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
       { obj:axY, text:'횡력 F_y', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
       { obj:triB.da, text:'Δα', color:'#2f6fd0', anchor:[0, 0, 0], dx:-8, dy:10 },
       { obj:triB.df, text:'ΔF_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:5, dy:0 },
       { obj:triR.df, text:'ΔF_y ≈ 0', color:'#c0392b', anchor:[0, 0, 0], dx:-46, dy:24 },
-      { obj:limTag, text:'한계 μ × 압력', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:-30 },
-      { obj:rlTag, text:'구름', color:'#3a4550', anchor:[0, 0, 0], dx:8, dy:4 },
+      { obj:limTag, text:'한계 μ × 압력', color:'#5b6270', anchor:[0, 0, 0], dx:-6, dy:30, end:true },
+      { obj:rlTag, text:'구름', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:4, end:true },
     ] };
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   upright: () => [
-    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 업라이트와 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
+    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
     { build:UPRIGHT_KP_BUILD, view:{ target:new THREE.Vector3(-0.70, 0.27, 0), half:0.40, mode:'side' }, margin:10, controls:false, fixed:true, aria:'앞과 옆에서 본 킹핀축: 두 볼조인트를 잇는 선의 기울기(킹핀 경사 · 캐스터)와 땅에서의 위치(스크럽 반경)' },
   ],
 };
@@ -17990,7 +18020,7 @@ CARD.specs = { c:'질량·CG·휠베이스·트레드를 먼저 수치로 고정
   ['휠베이스','≥1,500 mm + 헤어핀 회전 반경','R ≈ L / tanδ'],
   ['트레드','좁은 쪽 ≥ 넓은 쪽의 75%','하중 이동 ∝ 1/t']])),
  Q('왜 가볍고 낮게인가', `<p>출력이 80 kW로 묶여 있어 중속 이후 가속은 a = P/(m·v)로 질량에 반비례합니다. 선회 중 좌우 하중 이동은 m·a<sub>y</sub>·h/t라 CG가 낮을수록 작아지고, 하중이 덜 쏠릴수록 네 바퀴 그립 합이 커집니다(하중 민감도).</p>`),
- Q('현가하 질량', `${EQ(String.raw`f_{\mathrm{hop}} = \dfrac{1}{2\pi}\sqrt{\dfrac{k_w + k_t}{m_u}}`)}<p>현가하 질량 m<sub>u</sub>(바퀴·업라이트·브레이크·링크 절반 등)가 가벼울수록 요철에서 바퀴가 덜 튀고 접지 하중 변동이 작습니다. 현가상 질량 = 총질량 − 현가하 질량이므로, 총질량과 현가하 질량 두 목표면 현가상 질량은 정해집니다. 라이드 주파수·롤 구배 계산에는 이 현가상 질량을 씁니다.</p>`),
+ Q('현가하 질량', `${EQ(String.raw`f_{\mathrm{hop}} = \dfrac{1}{2\pi}\sqrt{\dfrac{k_w + k_t}{m_u}}`)}<p>현가하 질량 m<sub>u</sub>(바퀴·너클·브레이크·링크 절반 등)가 가벼울수록 요철에서 바퀴가 덜 튀고 접지 하중 변동이 작습니다. 현가상 질량 = 총질량 − 현가하 질량이므로, 총질량과 현가하 질량 두 목표면 현가상 질량은 정해집니다. 라이드 주파수·롤 구배 계산에는 이 현가상 질량을 씁니다.</p>`),
  Q('질량 배치와 요 관성', `${EQ(String.raw`I_{zz}\,\ddot\psi = a F_{yf} - b F_{yr}, \qquad K = \dfrac{m}{L}\left(\dfrac{b}{C_f} - \dfrac{a}{C_r}\right)`)}<p>정상 선회의 언더·오버(K)에는 요 관성 I<sub>zz</sub>가 없습니다. I<sub>zz</sub>는 과도 상태를 바꿉니다: 크면 턴인이 굼뜨고 돌기 시작한 요가 잘 안 멈추며(스핀 회복이 느림), 작으면 민첩하지만 예민합니다. 무거운 부품(축전지·모터)을 CG 가까이 모으는 것이 P2 배치의 목표입니다.</p>`),
  Q('수치는 어떻게 고르나', `<ol class="steps"><li>기존 차 실측 무게·CG를 기준선으로</li><li>파트별 무게 예산 배분, 현가하 질량 목표 따로</li><li>CG 높이·앞뒤 하중배분: 배터리·모터·드라이버 배치안으로 계산해 기준선과 비교</li><li>휠베이스: 규정 하한 1,500 mm 이상에서 헤어핀 회전 반경 R ≈ L / tanδ<sub>max</sub>가 맞는 값</li><li>트레드: 규정(좁은 쪽 ≥ 넓은 쪽의 75%) 안에서 하중 이동 ∝ 1/t를 보고 결정</li><li>P4-7에서 실제 부품 무게로 계속 갱신</li></ol>`)
 ]};
@@ -18031,15 +18061,15 @@ CARD.bjzone = { c:'볼조인트는 림·브레이크·허브가 남긴 빈 공�
   ['디스크·캘리퍼','휠 중심면 근처 대부분 차지'],
   ['허브 베어링·스핀들','가운데 높이'],
   ['볼조인트 몸체','크기, 허용 회전각(미스얼라인먼트)'],
-  ['스티어링암·푸시로드 장착부','업라이트 위 다른 점과의 간섭']])),
- Q('영역 안에서 어디를 고르나', `<ul class="pl"><li><b>아래 볼조인트를 휠 중심면 쪽(바깥)으로</b>: d<sub>l</sub>이 줄어 작은 KPI로도 목표 스크럽을 맞춤</li><li><b>위아래 간격을 크게</b>: 같은 모멘트를 더 작은 힘으로 받음 F ≈ M / Δz → 볼조인트·업라이트 하중 감소</li></ul>`),
+  ['스티어링 암·푸시로드 장착부','너클 위 다른 점과의 간섭']])),
+ Q('영역 안에서 어디를 고르나', `<ul class="pl"><li><b>아래 볼조인트를 휠 중심면 쪽(바깥)으로</b>: d<sub>l</sub>이 줄어 작은 KPI로도 목표 스크럽을 맞춤</li><li><b>위아래 간격을 크게</b>: 같은 모멘트를 더 작은 힘으로 받음 F ≈ M / Δz → 볼조인트·너클 하중 감소</li></ul>`),
  Q('확인 방법', `<ol class="steps"><li>휠·브레이크·허브 2D 단면에 가능 영역을 칠함</li><li>CAD 휠 어셈블리로 3D 확인</li><li>최대 조향 × 최대 트래블에서 림 간섭 확인 (P3-5)</li></ol>`)
 ]};
 
 CARD.scrub = { c:'작은 양(+) 스크럽. 0이나 음은 KPI를 크게 키워야 해서 FS 휠 크기에서는 손해가 더 크다.', L:[
  Q('정의', `<p class="lead">스크럽 반경 r<sub>s</sub>는 정면에서 킹핀축을 지면까지 연장한 점(축 지면점)과 접지 중심 사이의 가로 거리입니다.</p>` + FIGS([FIG.trio(),'정면도: 킹핀축 지면점과 접지 중심']) + `<p>축 지면점이 접지 중심보다 <b>안쪽</b>(차량 중심 쪽)이면 양(+), 바깥이면 음(−)입니다.</p>`),
  Q('질문 1. 스크럽은 어떤 모멘트(비틀림)를 만드나?', `<p class="lead">제동력 F<sub>x</sub>가 킹핀축 지면점에서 스크럽 r<sub>s</sub>만큼 떨어져 작용해, 바퀴를 킹핀축 둘레로 비트는 모멘트 M = F<sub>x</sub>·r<sub>s</sub>를 만듭니다.</p>` + FIGS([FIG.top(),'위에서 본 접지면: 킹핀축 지면점과 F_x·F_y 작용점']), [
-  Q('어떤 앞뒤 힘이 r_s를 팔로 쓰나', `<p class="lead">제동력만입니다. 아웃보드 브레이크의 제동 토크가 업라이트에 걸리므로 제동력은 접지면에서 작용하는 것과 같고, 팔이 r<sub>s</sub>입니다. 양 스크럽에서 제동력은 바퀴 앞을 바깥으로 돌립니다(토아웃 방향).</p><p>노면 충격·구동력처럼 브레이크 토크 없이 허브로 들어오는 앞뒤 힘은 휠 중심에서 작용하므로, 팔은 r<sub>s</sub>가 아니라 휠 중심 높이의 킹핀 오프셋입니다 (The Autopian, "Our Suspension Engineer Talks About The Effects Of Wheel Spacers"; car-engineer.com, "Suspension design: definitions and effects").</p>`),
+  Q('어떤 앞뒤 힘이 r_s를 팔로 쓰나', `<p class="lead">제동력만입니다. 아웃보드 브레이크의 제동 토크가 너클에 걸리므로 제동력은 접지면에서 작용하는 것과 같고, 팔이 r<sub>s</sub>입니다. 양 스크럽에서 제동력은 바퀴 앞을 바깥으로 돌립니다(토아웃 방향).</p><p>노면 충격·구동력처럼 브레이크 토크 없이 허브로 들어오는 앞뒤 힘은 휠 중심에서 작용하므로, 팔은 r<sub>s</sub>가 아니라 휠 중심 높이의 킹핀 오프셋입니다 (The Autopian, "Our Suspension Engineer Talks About The Effects Of Wheel Spacers"; car-engineer.com, "Suspension design: definitions and effects").</p>`),
   Q('핸들에는 좌우 차이만 온다', `<p class="lead">평탄한 노면을 직진할 때처럼 양쪽 바퀴 모멘트가 같으면 타이로드·랙에서 서로 상쇄되어 핸들에 오지 않습니다. 핸들로 오는 것은 <b>좌우 차이</b>뿐입니다.</p>${T(['상황','좌우 모멘트','핸들'],[['평탄한 노면 직진','같음','상쇄 → 안 옴'],['양쪽 같은 세기로 직진 제동','같음 (크지만 같음)','상쇄 → 안 옴 (타이로드에는 하중이 걸림)'],['좌우 노면 그립 차이 (한쪽만 젖은 노면 등)','그립 큰 쪽 F<sub>x</sub>가 큼','그 쪽으로 쏠림'],['한쪽만 요철','그 쪽만 충격 F<sub>x</sub>가 순간적으로 커짐 (팔은 휠 중심 높이 킹핀 오프셋)','킥백'],['좌우 제동력 편차','제동력 큰 쪽 F<sub>x</sub>가 큼','그 쪽으로 쏠림']])}`),
   Q('횡력은 스크럽과 무관', `<p>위에서 보면 F<sub>y</sub>는 축 지면점과 <b>앞뒤로</b> 떨어져 있고 그 거리가 트레일입니다. 그래서 선회 중 핸들 무게는 스크럽이 아니라 트레일이 정합니다.</p>`)
  ]),
@@ -18053,14 +18083,14 @@ CARD.scrub = { c:'작은 양(+) 스크럽. 0이나 음은 KPI를 크게 키워�
  Q('질문 3. 왜 0이나 음이 아니라 작은 양인가?', `<p>이득 여섯 가지와 대가 하나입니다.</p>`, [
   Q('① KPI가 작아져 헤어핀 캠버 손실이 작다', `<p>KPI는 조향하면 양쪽 바퀴를 양(+) 캠버로 만듭니다(바깥 바퀴 그립 손실). 크기 σ(1−cosδ)는 조향각 제곱에 비례해 헤어핀에서 커집니다. 위 표에서 r<sub>s</sub> = +20 mm면 +0.57°, 0이면 +1.11°.</p>`),
   Q('② 잭킹이 작아 저속 조향력이 가볍다', `<p>KPI가 있으면 조향할 때 차체가 들립니다. 차체를 들어올리려는 무게가 킹핀축 둘레의 복원 토크가 되어 정지·저속에서 핸들이 무겁습니다. 양 스크럽 → 작은 KPI → 잭킹 감소. 정량값은 지오메트리별 계산이 필요합니다.</p>`),
-  Q('③ 패키징이 쉽다', `<p>σ가 작으면 위 볼조인트를 림 안쪽 공간에 그대로 둘 수 있습니다. σ가 크면 위 볼조인트가 안쪽으로 밀려 림 밖으로 나가거나 업라이트가 길어집니다(질문 2 그림의 회색 점).</p>`),
+  Q('③ 패키징이 쉽다', `<p>σ가 작으면 위 볼조인트를 림 안쪽 공간에 그대로 둘 수 있습니다. σ가 크면 위 볼조인트가 안쪽으로 밀려 림 밖으로 나가거나 너클이 길어집니다(질문 2 그림의 회색 점).</p>`),
   Q('④ 정적 음캠버를 덜 줘도 된다', `<p>KPI 양캠버를 상쇄하려고 정적 음캠버를 크게 주면 직진 제동·가속 때 접지면이 줄어듭니다.</p>`),
   Q('⑤ 노면 피드백이 조금 남는다', `<p>제동력 변화가 약하게 핸들로 전달되어 노면 상태를 느낄 수 있습니다.</p>`),
   Q('⑥ 공차 여유', `<p>목표를 0으로 잡으면 제작 오차·휠 오프셋 변경으로 음으로 넘어갈 수 있습니다. 작은 양이면 오차가 생겨도 부호가 유지됩니다.</p>`),
   Q('대가: 제동 킥백·좌우 쏠림', `<p>제동 모멘트 F<sub>x</sub>·r<sub>s</sub>는 r<sub>s</sub>에 비례해 커집니다. 그래서 "양"이되 "작은" 값이어야 합니다.</p>`)
  ]),
  Q('질문 4. 양으로 계속 키우면 계속 좋아지나?', `<p>아니오. 키울수록 좋아지는 것과 나빠지는 것이 갈립니다 (패키징 고정 기준).</p>${T(['묶음','r_s ↑ 일 때','포함 목적'],[
-  ['A 조향계 부담 (제동)','나빠짐','제동 킥백, 좌우 노면 차 제동 쏠림, 제동 시 타이로드·업라이트 하중, 직진 복원력 감소'],
+  ['A 조향계 부담 (제동)','나빠짐','제동 킥백, 좌우 노면 차 제동 쏠림, 제동 시 타이로드·너클 하중, 직진 복원력 감소'],
   ['B 그립·패키징·피드백','좋아짐','헤어핀 캠버 손실 ↓, 직진 접지면 ↑, 패키징 쉬움, 노면 피드백 ↑, 요철 킥백 ↓ (작은 KPI → 휠 중심 높이 킹핀 오프셋 감소)'],
   ['C 상쇄','극소점 존재','저속 조향 토크']])}`, [
   Q('최적점 찾기 (가중합)', `${EQ(String.raw`J(r_s) = \sum_i w_i\,\dfrac{f_i(r_s)}{f_{i,\mathrm{ref}}}, \qquad r_s^{*} = \arg\min_{r_s} J`)}<ul class="pl"><li>단위가 다른 목적은 기존 차 값으로 나눠 정규화</li><li>핸들 토크 상한·패키징은 가중치가 아니라 제약으로 처리</li><li>가중치를 바꿔도 r<sub>s</sub>*가 잘 안 움직이는 평평한 구간을 고름</li></ul>`)
@@ -18079,7 +18109,7 @@ CARD.scrub = { c:'작은 양(+) 스크럽. 0이나 음은 KPI를 크게 키워�
 CARD.kpi = { c:'KPI는 직접 고르는 값이 아니라 스크럽 목표와 볼조인트 위치의 결과다. FSK에서는 작게 유지하는 쪽이 유리하다.', L:[
  Q('정의', `<p class="lead">KPI σ는 정면도에서 본 킹핀축(위·아래 볼조인트를 잇는 선)의 기울기입니다.</p>` + FIGS([FIG.kpidef(),'정면도: 주황 점선 = 킹핀축(위·아래 ⑧ 볼조인트를 잇는 선), σ = KPI'+legend(CORNER_LEG.slice(0,8))]) + T(['값','기울어진 것','보는 방향'],[['캠버 γ','바퀴','정면'],['KPI σ','킹핀축','정면'],['캐스터 ν','킹핀축','측면']]) + `<p>KPI는 직접 고르는 값이 아닙니다. 아래 볼조인트 위치(d<sub>l</sub>, z<sub>l</sub>)와 스크럽 반경 r<sub>s</sub>를 정하면 따라 정해집니다.</p>${EQ(String.raw`r_s = d_l - z_l\tan\sigma \qquad\Longrightarrow\qquad \sigma = \arctan\dfrac{d_l - r_s}{z_l}`)}<p>유도는 <button type="button" class="lnk" data-goto="s_scrub">스크럽 반경</button> 카드의 질문 2에 있습니다.</p>`),
  Q('조향하면 왜 캠버가 변하나', `<p class="lead">킹핀축이 기울어 있으면 조향할 때 바퀴 축(스핀들)이 킹핀축 둘레로 원뿔을 그려 캠버가 변합니다.</p>${KP3D({nu:0})}${FIGS([FIG.steercamK(),'왼쪽: KPI만 있을 때 조향 시 바깥 바퀴 기울기 (과장). 오른쪽: KPI 9.5°일 때 캠버 변화 (가정값)'])}<p>KPI 몫은 양쪽 바퀴 모두 양(+) 캠버입니다.</p>${EQ(String.raw`\Delta\gamma_{\mathrm{KPI}} = +\,\sigma\,(1-\cos\delta)`)}${T(['조향각 δ','5°','10°','20°','30°'],[['σ = 9.5° 일 때','+0.04°','+0.14°','+0.57°','+1.27°']])}<p>작은 조향각에서는 무시할 수준이지만 헤어핀에서 급격히 커집니다.</p>`, [Q('식은 어떻게 나오나 (유도)', DERIV())]),
- Q('잭킹(차체 들림)', `<p class="lead">KPI가 있으면 조향 시 바퀴가 업라이트에 대해 아래로 내려가려 하지만 지면 아래로는 갈 수 없으므로, 킹핀 기하에 의해 차체가 들립니다. 차체를 들어올리려는 무게가 킹핀축 둘레의 직진 복원 토크가 되어 저속 조향력을 키웁니다.</p>${FIGS([FIG.jack(),'조향 시 차체가 들리는 모습: 링크 형상은 그대로, 차체 전체가 Δh만큼 올라감 (크기 과장)'])}`),
+ Q('잭킹(차체 들림)', `<p class="lead">KPI가 있으면 조향 시 바퀴가 너클에 대해 아래로 내려가려 하지만 지면 아래로는 갈 수 없으므로, 킹핀 기하에 의해 차체가 들립니다. 차체를 들어올리려는 무게가 킹핀축 둘레의 직진 복원 토크가 되어 저속 조향력을 키웁니다.</p>${FIGS([FIG.jack(),'조향 시 차체가 들리는 모습: 링크 형상은 그대로, 차체 전체가 Δh만큼 올라감 (크기 과장)'])}`),
  Q('KPI가 트레일을 정하나?', `<p>아니오. 트레일은 측면도 값(캐스터 ν, 캐스터 오프셋 e)입니다. KPI는 정면도 값입니다.</p>`)
 ]};
 
@@ -18110,7 +18140,7 @@ CARD.trail = { c:'트레일은 선회 중 핸들 무게와 피드백을 정한�
 
 CARD.fvsa = { c:'정면 스윙암 길이 l은 롤 캠버 보상과 히브 캠버 변화의 절충이다(예: 450 mm ≤ l ≤ 900 mm, 가정값).', L:[
  Q('그림으로 보기', FIGS([FIG.fvsa(),'상·하 위시본 연장선의 교점 IC, 접지 중심에서 IC까지의 가로 거리가 스윙암 길이 l'])),
- Q('왜 IC가 캠버를 정하나', `<p class="lead">순간적으로 바퀴·업라이트는 차체에 대해 IC를 중심으로 회전합니다. 그래서 바퀴가 z만큼 범프되면 캠버가 약 z / l [rad]만큼 변하고, IC가 차체 안쪽에 있으면 음(−) 캠버 방향입니다.</p>${FIGS([FIG.rollcam(),'정면도: 범프 z(차체가 바퀴에 대해 내려옴)와 IC 중심 회전에 의한 캠버 변화'])}${EQ(String.raw`\left.\dfrac{d\gamma}{dz}\right|_{\text{히브}} \approx \dfrac{1}{l}\quad[\mathrm{rad/m}]`)}`),
+ Q('왜 IC가 캠버를 정하나', `<p class="lead">순간적으로 바퀴·너클은 차체에 대해 IC를 중심으로 회전합니다. 그래서 바퀴가 z만큼 범프되면 캠버가 약 z / l [rad]만큼 변하고, IC가 차체 안쪽에 있으면 음(−) 캠버 방향입니다.</p>${FIGS([FIG.rollcam(),'정면도: 범프 z(차체가 바퀴에 대해 내려옴)와 IC 중심 회전에 의한 캠버 변화'])}${EQ(String.raw`\left.\dfrac{d\gamma}{dz}\right|_{\text{히브}} \approx \dfrac{1}{l}\quad[\mathrm{rad/m}]`)}`),
  Q('롤 캠버식 유도', `<p class="lead">부호는 지면 기준, 바퀴 위쪽이 차 바깥으로 기울면 양(+)입니다. 차체가 φ만큼 롤하면 바깥 바퀴는 차체와 함께 양(+) 방향으로 φ 기웁니다. 동시에 바깥 바퀴는 차체에 대해 φ·t/2만큼 범프되므로, IC 중심 회전으로 음(−) 방향으로 (t/2)/l·φ만큼 되돌아옵니다.</p>${EQ(String.raw`\Delta\gamma_{\text{지면}} \approx \phi\left(1 - \dfrac{t}{2l}\right)`)}`),
  Q('길게 / 짧게', T(['스윙암','롤 보상','히브 시 캠버 변화'],[['길다 (l ≫ t/2)','거의 없음 → 바깥 바퀴가 차체와 함께 양(+) 캠버로 기울어짐','작음'],['l = t/2','완전 보상 (Δγ<sub>지면</sub> ≈ 0)','큼'],['짧다 (l &lt; t/2)','과보상 → 바깥 바퀴가 음(−) 캠버로 넘어감','매우 큼']])),
  Q('계산 예', `${T(['단계','식','대입','결과'],[
@@ -18172,20 +18202,20 @@ CARD.ack = { c:'FSK는 헤어핀 반경이 작아 기하 항이 지배한다. 10
  Q('기존 코드 점검 결과', `<ul class="pl"><li>안티애커먼(음의 애커먼) 탐색 기능 삭제</li><li>삼각형 성립 조건을 양쪽·내외륜 모두 검사 (complex acos 은폐 제거)</li><li>ndgrid로 조합 생성, 동점 시 select(1,:)</li><li>비율 대신 외륜 각도 오차[deg]로 평가</li><li>핸들각 자유변수 + 랙 이송 종속 구조는 의도된 설계 → 유지</li></ul>`)
 ]};
 
-CARD.maxsteer = { c:'최대 조향각은 헤어핀 회전 반경에서 정하고, 너클암 길이와 랙 최대 이송으로 만든다. 랙 스토퍼가 한계일 때 이송비는 핸들 회전수만 바꾼다.', L:[
+CARD.maxsteer = { c:'최대 조향각은 헤어핀 회전 반경에서 정하고, 스티어링 암 길이와 랙 최대 이송으로 만든다. 랙 스토퍼가 한계일 때 이송비는 핸들 회전수만 바꾼다.', L:[
  Q('필요 조향각', `<p class="lead">헤어핀 외경 9 m(R<sub>out</sub> = 4.5 m) 안에 차의 가장 바깥 점이 들어와야 합니다. 바깥 앞바퀴(차폭 절반 w/2 = 0.65 m)는 뒤축 중앙 반경 R보다 큰 원 √((R + w/2)² + L²)을 그리므로, L = 1.55 m에서 R ≤ √(4.5² − 1.55²) − 0.65 ≈ 3.57 m → 평균 조향각 ≈ arctan(1.55/3.57) ≈ 23.4° + (α<sub>앞</sub> − α<sub>뒤</sub>). ${A}</p>${EQ(String.raw`R_{\min} \approx \dfrac{L}{\tan\delta_{\max}}, \qquad \left(R + \dfrac{w}{2}\right)^2 + L^2 \le R_{\mathrm{out}}^2`)}${FIGS([FIG.hairpin(),'위에서 본 헤어핀: 바깥 앞바퀴 바깥 끝이 그리는 원(반경 √((R + w/2)² + L²))이 바깥 경계 안에 들어와야 한다. 축척 1 m = 50 px'])}<p>앞 오버행(윙 끝)이 바깥 앞바퀴보다 바깥을 지나면 R은 더 작아져야 하므로 실제 외형으로 확인합니다.</p>`),
- Q('만드는 방법', `${EQ(String.raw`\delta_{\max} \approx \arcsin\dfrac{s_{\max}}{l_{\mathrm{arm}}} \qquad (s_{\max}:\ \text{랙 최대 이송},\ \ l_{\mathrm{arm}}:\ \text{너클암 길이})`)}<p>너클암이 짧을수록 같은 랙 이송에서 조향각이 커집니다. 대신 같은 킹핀 모멘트를 이기는 랙 힘이 커져(F<sub>랙</sub> ≈ M<sub>kp</sub> / l<sub>arm</sub>) 핸들이 무거워집니다(트레일 카드의 킹핀 모멘트 환산).</p>`),
+ Q('만드는 방법', `${EQ(String.raw`\delta_{\max} \approx \arcsin\dfrac{s_{\max}}{l_{\mathrm{arm}}} \qquad (s_{\max}:\ \text{랙 최대 이송},\ \ l_{\mathrm{arm}}:\ \text{스티어링 암 길이})`)}<p>스티어링 암이 짧을수록 같은 랙 이송에서 조향각이 커집니다. 대신 같은 킹핀 모멘트를 이기는 랙 힘이 커져(F<sub>랙</sub> ≈ M<sub>kp</sub> / l<sub>arm</sub>) 핸들이 무거워집니다(트레일 카드의 킹핀 모멘트 환산).</p>`),
  Q('이송비(mm/rev)는?', `<p class="lead">랙 스토퍼가 최대 이송 s<sub>max</sub>를 정하면 최대 조향각과 무관하고, 핸들을 몇 바퀴 돌려야 하는지만 바꿉니다. 핸들 회전 범위(팔이 닿는 범위)가 먼저 한계가 되면 이송비가 최대 조향각을 정합니다.</p><p>이송비가 크면 핸들이 빠르지만 무거워집니다.</p>`)
 ]};
 
 CARD.verify3d = { c:'인보드를 동결하기 전에 3D로 트래블×조향을 동시에 돌려, 아웃보드 조정만으로 보정 가능한지까지 확인한다.', L:[
- Q('확인 항목', T(['항목','판단 기준'],[['범프 스티어','트래블 전 구간 토 변화 최소'],['롤 스티어','롤 시 토 변화가 목표 방향(예: 언더스티어 쪽)이고 허용 크기 이내'],['조향 캠버','헤어핀 조향각에서 바깥 바퀴 목표 캠버'],['간섭','최대 조향 × 최대 트래블에서 림·암·타이로드·캘리퍼·푸시로드 (뒤: 드라이브샤프트)'],['<b>아웃보드 조정 가능성</b>','업라이트 쪽 점·조정 범위만으로 목표를 맞출 수 있는가']])),
- Q('왜 마지막 항목이 중요한가', `<p>동결 1 이후 인보드를 바꾸려면 프레임의 용접 브래킷·튜브를 다시 만들어야 합니다(브래킷 체결형은 브래킷 교체로 일부 흡수). 아웃보드(업라이트 측)는 업라이트 설계로 계속 바꿀 수 있습니다.</p>`)
+ Q('확인 항목', T(['항목','판단 기준'],[['범프 스티어','트래블 전 구간 토 변화 최소'],['롤 스티어','롤 시 토 변화가 목표 방향(예: 언더스티어 쪽)이고 허용 크기 이내'],['조향 캠버','헤어핀 조향각에서 바깥 바퀴 목표 캠버'],['간섭','최대 조향 × 최대 트래블에서 림·암·타이로드·캘리퍼·푸시로드 (뒤: 드라이브샤프트)'],['<b>아웃보드 조정 가능성</b>','너클 쪽 점·조정 범위만으로 목표를 맞출 수 있는가']])),
+ Q('왜 마지막 항목이 중요한가', `<p>동결 1 이후 인보드를 바꾸려면 프레임의 용접 브래킷·튜브를 다시 만들어야 합니다(브래킷 체결형은 브래킷 교체로 일부 흡수). 아웃보드(너클 측)는 너클 설계로 계속 바꿀 수 있습니다.</p>`)
 ]};
 
 CARD.freeze = { c:'동결 1에서 인보드 하드포인트와 타이로드 내측점을 고정해 프레임이 노칭·지그 설계를 시작하게 한다.', L:[
  Q('왜 이 시점인가', `<p>프레임 노칭·지그는 제작 일정의 앞부분입니다. 하드포인트를 통합 검증(P5)까지 미루면 프레임이 기다리게 됩니다.</p>`),
- Q('동결을 안전하게 만드는 방법', T(['방법','효과'],[['인보드 먼저 확정','이후 미세 조정은 업라이트(아웃보드) 쪽 점으로만'],['브래킷 체결형 인보드 하드포인트','위치 수정을 브래킷 교체로 흡수'],['조정 여유','심·슬롯·로드엔드로 캠버·토·차고 보정'],['지그 블록을 브래킷 위치별로 분리','변경 시 해당 블록만 수정']])),
+ Q('동결을 안전하게 만드는 방법', T(['방법','효과'],[['인보드 먼저 확정','이후 미세 조정은 너클(아웃보드) 쪽 점으로만'],['브래킷 체결형 인보드 하드포인트','위치 수정을 브래킷 교체로 흡수'],['조정 여유','심·슬롯·로드엔드로 캠버·토·차고 보정'],['지그 블록을 브래킷 위치별로 분리','변경 시 해당 블록만 수정']])),
  Q('넘기는 것', `<p>하드포인트 표 v1 (좌표, 허용 공차, 하중 방향·크기 추정).</p>`)
 ]};
 
@@ -18295,7 +18325,7 @@ CARD.daq = { c:'센서를 다는 목적은 P9 튜닝과 P10 실측 대조다. �
  Q('분석 방법', T(['방법','내용'],[['랩 비교','거리 기준으로 두 랩의 속도·조향·페달을 겹쳐 차이 구간 찾기'],['목표 대조','설계값(K, 롤 구배, 랩 에너지) ↔ 실측값 표 → P10 보고서 근거'],['주행 기록','날짜·셋업 시트 번호·드라이버·노면·피드백을 데이터 파일과 함께 저장']]))
 ]};
 CARD.setup = { c:'트랙에서 빨리 바꾸고 결과를 비교하려면 조정 항목별 감도와 기록 양식이 필요하다. 정적 측정으로 기준 셋업을 기록해 둔다.', L:[
- Q('조정 항목과 감도', `${T(['항목','조정 수단','감도 (한 단계당)'],[['캠버','심 두께','심 1 mm당 캠버 변화'],['토','타이로드 회전','1회전당 토 변화'],['차고','푸시로드 길이','1회전당 차고 변화'],['ARB','암 구멍 위치','구멍별 롤강성'],['댐퍼','클릭 수','클릭별 감쇠력 (제품 데이터)'],['타이어압','공기압','—']])}${EQ(String.raw`\Delta\delta_{\mathrm{toe}} \approx \dfrac{p}{L_{\mathrm{arm}}}\ \text{[rad/회전]}`)}<p>p: 타이로드 나사 피치, L<sub>arm</sub>: 너클암 길이. 다른 감도도 하드포인트 표로 같은 방식으로 계산하고 P8에서 실측해 확인합니다.</p>`),
+ Q('조정 항목과 감도', `${T(['항목','조정 수단','감도 (한 단계당)'],[['캠버','심 두께','심 1 mm당 캠버 변화'],['토','타이로드 회전','1회전당 토 변화'],['차고','푸시로드 길이','1회전당 차고 변화'],['ARB','암 구멍 위치','구멍별 롤강성'],['댐퍼','클릭 수','클릭별 감쇠력 (제품 데이터)'],['타이어압','공기압','—']])}${EQ(String.raw`\Delta\delta_{\mathrm{toe}} \approx \dfrac{p}{L_{\mathrm{arm}}}\ \text{[rad/회전]}`)}<p>p: 타이로드 나사 피치, L<sub>arm</sub>: 스티어링 암 길이. 다른 감도도 하드포인트 표로 같은 방식으로 계산하고 P8에서 실측해 확인합니다.</p>`),
  Q('타이어 공기압과 열화상 비교', `<p>공기압은 접지면 형상과 코너링 강성을 바꿔 그립·응답에 영향을 줍니다. 방향과 크기는 타이어마다 달라 셋업 항목으로 바꿔 보며 판정합니다. 주행 직후 열화상(또는 접촉식) 측정은 절대 온도가 아니라 같은 순서·같은 시간 안에 찍은 상대 비교로만 씁니다.</p>${T(['분포','흔한 해석'],[['가운데가 뜨거움','공기압 높음'],['양 끝이 뜨거움','공기압 낮음'],['안쪽이 뜨거움','음캠버 과다'],['바깥쪽이 뜨거움','캠버 부족'],['앞 전체 > 뒤','앞이 더 일함 (언더 경향)']])}<p>(Carroll Smith, <i>Tune to Win</i>) 저속 코스에서는 타이어가 작동 온도에 못 미칠 수 있어, 해석은 경향 참고로만 씁니다.</p>`),
  Q('셋업 시트', T(['칸','내용'],[['번호·날짜·드라이버','데이터 파일과 연결'],['정적 값','코너 웨이트, 캠버·토·차고 실측 (코너 웨이트·턴테이블·절연)'],['조정 값','위 표 항목 전부'],['결과','랩타임·K·드라이버 피드백'],['다음 변경','한 번에 한 항목만']]))
 ]};
@@ -18329,7 +18359,7 @@ CARD.inv = { c:'인버터 조정 범위는 제품마다 다르지만, 어떤 파
  Q('기록', `<p>설정값은 주행 모드별(가속·스키드패드·오토크로스·내구) 세트로 저장하고, 바꿀 때마다 셋업 시트처럼 날짜·변경·결과를 남깁니다.</p>`)
 ]};
 CARD.stwheel = { c:'핸들 반경이 손 힘을 정한다. 같은 조향 토크라도 핸들이 작으면 손 힘이 커진다.', L:[
- Q('손 힘', `${EQ(String.raw`F_{\mathrm{hand}} = \dfrac{T_{sw}}{r_{sw}}, \qquad T_{sw} = \dfrac{F_{\mathrm{rack}}\, c}{2\pi}`)}<p>c: 랙 이송비 [m/rev], F<sub>rack</sub>: 타이로드 힘의 합 (킹핀 모멘트 ÷ 너클암 길이, 스크럽·트레일 카드). 핸들 지름을 키우면 손 힘은 줄지만 조향각당 손 이동이 길어지고 콕핏 공간을 더 씁니다.</p>`),
+ Q('손 힘', `${EQ(String.raw`F_{\mathrm{hand}} = \dfrac{T_{sw}}{r_{sw}}, \qquad T_{sw} = \dfrac{F_{\mathrm{rack}}\, c}{2\pi}`)}<p>c: 랙 이송비 [m/rev], F<sub>rack</sub>: 타이로드 힘의 합 (킹핀 모멘트 ÷ 스티어링 암 길이, 스크럽·트레일 카드). 핸들 지름을 키우면 손 힘은 줄지만 조향각당 손 이동이 길어지고 콕핏 공간을 더 씁니다.</p>`),
  Q('규정 (차량기술규정 제9조)', T(['조항','요구'],[['②','유격: 회전 7° 이하, 축방향 10 mm 이하'],['③','퀵릴리즈로 칼럼에 연결, 장갑 낀 손으로 분리'],['④','원형·타원형에 가까운 폐곡선 (H형·끊긴 형상 금지)'],['⑤','어떤 조향각에서도 전방 롤후프 최상단보다 아래, 손이 후프 연장선 안']])),
  Q('그립·버튼·표시', `<p>장갑 낀 손으로 주행 중 조작할 것만 핸들에 둡니다 (예: 주행 모드, 회생 단계, 데이터 마커). 표시는 드라이버가 바로 판단할 것(경고, 온도, SOC)만 둡니다. 배선은 퀵릴리즈 분리 시 함께 분리되는 커넥터가 필요합니다.</p>`)
 ]};
@@ -18350,7 +18380,7 @@ CARD.bms = { c:'BMS는 규정 차단 조건을 지키면서, 차단되기 전에
 ]};
 CARD.compl = { c:'기구학 목표는 부품이 휘지 않는다는 가정이다. 힘을 받으면 부품이 휘어 토·캠버가 변하므로, 허용값을 정하고 강성으로 확인한다.', L:[
  Q('무엇을 정하나', `<p>설계 횡력·제동력(하중 케이스)에서 허용하는 토·캠버 변화 [°/kN]. 토 변화는 조향 응답과 안정성에, 캠버 변화는 접지에 직접 영향을 줍니다.</p>`),
- Q('추정', `${EQ(String.raw`\dfrac{1}{k_{\mathrm{total}}} = \sum_i \dfrac{1}{k_i}, \qquad \Delta\theta = \dfrac{M}{K_\theta}`)}<p>업라이트·허브 베어링, 링크·로드엔드·인서트, 프레임 브래킷, 타이로드·랙 마운트의 강성을 FEA로 구해 직렬로 더합니다. 가장 무른 것이 전체를 정합니다.</p>`),
+ Q('추정', `${EQ(String.raw`\dfrac{1}{k_{\mathrm{total}}} = \sum_i \dfrac{1}{k_i}, \qquad \Delta\theta = \dfrac{M}{K_\theta}`)}<p>너클·허브 베어링, 링크·로드엔드·인서트, 프레임 브래킷, 타이로드·랙 마운트의 강성을 FEA로 구해 직렬로 더합니다. 가장 무른 것이 전체를 정합니다.</p>`),
  Q('확인 원리', `<p>알려진 힘(접지점 높이의 횡력 등)을 걸고 바퀴 각도 변화를 잽니다. 측정 분해능이 예상 변화보다 충분히 작아야 의미가 있습니다. 저가 장비로 측정한 FS 사례에서는 캠버 0.1°가 분해능 한계였습니다 (저가 장비로 FS 차량 기구학을 실측한 학술 논문 사례).</p>`)
 ]};
 CARD.driver = { c:'랩 시뮬은 타이어 한계로 달리는 드라이버를 가정한다. 실제 기록과의 차이를 줄이는 것이 드라이버다.', L:[
@@ -18421,13 +18451,13 @@ const SYM = {
  scrub:[["r_s","스크럽 반경: 킹핀축 지면점 ~ 접지 중심 가로 거리. 지면점이 안쪽이면 양(+)","+20 mm (예)","목표값 예|A"],["\\sigma","KPI(킹핀 경사): 정면도에서 본 킹핀축 기울기","계산 결과",""],["d_l","아래 볼조인트 ~ 휠 중심면 가로 거리","40 mm","@s_bjzone|A"],["z_l","아래 볼조인트 높이","120 mm","@s_bjzone|A"],["F_x","제동력 (아웃보드 브레이크, 접지면에서 작용). 노면 충격·구동력은 휠 중심에서 작용해 팔이 r_s가 아님"],["F_y","접지면 횡력"],["\\delta","조향각","20° (헤어핀)","A"],["\\Delta\\gamma_{\\sigma}","KPI가 만드는 캠버 변화","계산 결과",""]],
  kpi:[["\\sigma","KPI: 정면도에서 본 킹핀축(위·아래 볼조인트를 잇는 선) 기울기"],["\\delta","조향각"],["\\Delta\\gamma","조향에 따른 캠버 변화 (양 = 위가 바깥)"],["d_l","아래 볼조인트 ~ 휠 중심면 가로 거리"],["z_l","아래 볼조인트 높이"],["r_s","스크럽 반경: 킹핀축 지면점 ~ 접지 중심 가로 거리. 지면점이 안쪽이면 양(+)"]],
  caster:[["\\nu","캐스터: 측면도에서 본 킹핀축 기울기 (위가 뒤로 = 양)","계산 결과",""],["\\sigma","KPI","9.5°","@s_kpi (스크럽 카드 계산 결과)"],["\\delta","조향각","20° (헤어핀)","A"],["\\Delta\\gamma","조향에 따른 캠버 변화",""," "],["\\gamma_{\\mathrm{tgt}}","선회 중 바깥 바퀴 목표 캠버 (지면 기준)","−1.5°","A"],["\\gamma_0","정적 캠버","−1.0°","@s_static|A"],["\\Delta\\gamma_{\\mathrm{roll}}","롤에 의한 바깥 바퀴 캠버 손실","+0.6°","@s_fvsa|A"],["\\Delta\\gamma_{\\delta}","조향이 채워야 할 캠버","계산 결과",""]],
- trail:[["t_{\\mathrm{mech}}","기계적 트레일: 측면에서 킹핀축 지면점 ~ 접지 중심 앞뒤 거리","계산 결과",""],["t_{\\mathrm{pneu}}","공압 트레일: 접지 중심 ~ 횡력 작용점 거리 (슬립각 따라 변함)","15 mm","@p_tire (타이어 데이터)|A"],["R","타이어 반경 (무부하)","206 mm (예: 10인치 림 Hoosier 16.0×7.5-10, 외경 16.2 in)","@p_tire|A"],["e","캐스터 오프셋: 휠 중심 ~ 킹핀축 앞뒤 거리 (휠 중심이 축보다 앞이면 양(+))","",""],["T_h","핸들 토크 상한 (드라이버가 버틸 값)","15 N·m","A"],["c","랙 이송비 (핸들 1회전당 랙 이동)","87.9 mm/rev","@p_rack|A"],["F_{\\mathrm{rack}}","랙 힘 (양쪽 타이로드 합)","계산 결과",""],["l_{\\mathrm{arm}}","너클암 길이: 킹핀축 ~ 타이로드 아웃보드 점","75 mm","@st_arm|A"],["M_z","킹핀축 회전 모멘트, 양쪽 바퀴 합 (핸들 무게의 원인)","계산 결과",""],["W_f","앞축 정적 하중 (양쪽 바퀴 합)","1,618 N<br>= 330 kg × 9.807 m/s² × 50%","@g_mass|A"],["a_y/g","설계 횡가속도 (g 단위)","1.5","@g_ay|A"],["F_y","앞축 횡력 (양쪽 바퀴 합)","계산 결과",""]],
+ trail:[["t_{\\mathrm{mech}}","기계적 트레일: 측면에서 킹핀축 지면점 ~ 접지 중심 앞뒤 거리","계산 결과",""],["t_{\\mathrm{pneu}}","공압 트레일: 접지 중심 ~ 횡력 작용점 거리 (슬립각 따라 변함)","15 mm","@p_tire (타이어 데이터)|A"],["R","타이어 반경 (무부하)","206 mm (예: 10인치 림 Hoosier 16.0×7.5-10, 외경 16.2 in)","@p_tire|A"],["e","캐스터 오프셋: 휠 중심 ~ 킹핀축 앞뒤 거리 (휠 중심이 축보다 앞이면 양(+))","",""],["T_h","핸들 토크 상한 (드라이버가 버틸 값)","15 N·m","A"],["c","랙 이송비 (핸들 1회전당 랙 이동)","87.9 mm/rev","@p_rack|A"],["F_{\\mathrm{rack}}","랙 힘 (양쪽 타이로드 합)","계산 결과",""],["l_{\\mathrm{arm}}","스티어링 암 길이: 킹핀축 ~ 타이로드 아웃보드 점","75 mm","@st_arm|A"],["M_z","킹핀축 회전 모멘트, 양쪽 바퀴 합 (핸들 무게의 원인)","계산 결과",""],["W_f","앞축 정적 하중 (양쪽 바퀴 합)","1,618 N<br>= 330 kg × 9.807 m/s² × 50%","@g_mass|A"],["a_y/g","설계 횡가속도 (g 단위)","1.5","@g_ay|A"],["F_y","앞축 횡력 (양쪽 바퀴 합)","계산 결과",""]],
  fvsa:[["IC","순간중심: 상·하 위시본 연장선 교점"],["l","정면 스윙암 길이: 접지 중심 ~ IC 가로 거리"],["t","트레드 (좌우 접지 중심 거리)"],["\\phi","롤각","계산 결과",""],["z","바퀴 상하 변위 (범프 +)","25 mm (히브 예)","규정 최소 트래블 (제8조)"],["\\phi/a_y","롤 구배","1.0 °/g","@s_rollgrad|A"],["a_y","설계 횡가속도","1.5 g","@g_ay|A"],["t/2","반 트레드","600 mm","@g_mass|A"],["\\Delta\\gamma_{\\max}","허용 지면 캠버 변화 (바깥 바퀴)","+0.5°","A"]],
  rc:[["RC","롤센터: 접지 중심과 IC를 잇는 선이 차량 중심선과 만나는 점"],["IC","순간중심"]],
  rollgrad:[["\\phi/a_y","롤 구배 [°/g]"],["h_r","CG ~ 롤축 수직 거리","0.24 m<br>(CG 0.29 m − 롤축 0.05 m)","A"],["K_{\\phi}","롤강성 [N·m/rad]","45,300 N·m/rad (1.0 °/g)","계산 결과"],["k","바퀴 기준 강성(휠 레이트) [N/mm]","17.3 N/mm (앞뒤 같음)","A"],["k_{\\mathrm{arb}}","ARB의 바퀴 기준 강성 (한쪽 바퀴만 움직일 때, 순수 롤에서는 바퀴당 2k<sub>arb</sub>)","평균 7.1 N/mm<br>(앞 10.2 · 뒤 3.9)","@a_wheelrate"],["X\\%","캠버 이탈로 허용하는 횡력 손실"],["Y\\%","하중 변동으로 허용하는 그립 손실"],["\\gamma_{\\mathrm{opt}}","타이어 최대 횡력 캠버"]],
  anti:[["\\text{등가 피벗점}","위시본 피벗축이 바퀴 중심을 지나는 횡방향 수직 평면(정면도 평면)을 뚫는 점"],["\\text{안티 \\%}","제동·가속 하중 이동 중 링크가 직접 받는 비율","앞 안티다이브 30% (예)","A"]],
  ack:[["\\delta_{\\mathrm{in}},\\ \\delta_{\\mathrm{out}}","안쪽·바깥 앞바퀴 조향각"],["L","휠베이스"],["t","트레드"],["R","회전 반경 (뒤축 중앙 기준)"],["\\alpha","슬립각"],["\\mathrm{Ack}\\ \\%","애커먼 %: (δin − δout) ÷ 같은 R의 정애커먼 (δin − δout) × 100"]],
- maxsteer:[["s_{\\max}","랙 최대 이송(한쪽)"],["l_{\\mathrm{arm}}","너클암 길이: 킹핀축 ~ 타이로드 아웃보드 점"],["R_{\\min}","최소 회전 반경 (뒤축 중앙 기준)"]],
+ maxsteer:[["s_{\\max}","랙 최대 이송(한쪽)"],["l_{\\mathrm{arm}}","스티어링 암 길이: 킹핀축 ~ 타이로드 아웃보드 점"],["R_{\\min}","최소 회전 반경 (뒤축 중앙 기준)"]],
  rolldist:[["M","롤 모멘트"],["K_{\\phi,\\text{앞}},\\ K_{\\phi,\\text{뒤}}","앞·뒤축 롤강성","앞 비율 60% / 40% (비교)","A"],["\\Delta F","좌우 하중 이동 (앞뒤 합)","계산 결과",""],["m","총질량 (드라이버 포함)","330 kg","@g_mass|A"],["h","CG 높이","0.29 m","@g_mass|A"],["t","트레드","1.2 m","@g_mass|A"],["a_y","설계 횡가속도","1.5 g","@g_ay|A"],["F_{z0}","한 바퀴 정적 하중 (앞뒤 50:50)","809 N","@g_mass|A"],["F_{y,\\max}","한 바퀴 최대 횡력 (하중 민감도)","1.8F<sub>z</sub> − 0.0004F<sub>z</sub>²<br>(F<sub>z</sub> [N])","A"],["k_w","스프링 휠 레이트 (앞뒤 같음)","17.3 N/mm","@s_rollgrad|A"],["k_{\\mathrm{arb},f},\\ k_{\\mathrm{arb},r}","앞·뒤 ARB의 바퀴 기준 강성 (스프링·ARB 카드 정의)","10.2 / 3.9 N/mm","계산 결과"],["\\phi","롤각"],["k_{\\mathrm{req}}","LSD 필요 잠김 비율 (= 후축 하중 이동 / 정적 하중)"]],
  spring_arb:[["k_w","휠 레이트(바퀴 기준 스프링 강성)","17.3 N/mm","@s_rollgrad|A"],["k_{\\mathrm{arb}}","ARB의 바퀴 기준 강성: 한쪽 바퀴만 움직일 때(반대편 고정) 바퀴 변위당 두 바퀴에 반대로 걸리는 힘. 좌우가 반대로 움직이는 순수 롤에서는 바퀴당 2k<sub>arb</sub>","10.2 N/mm (앞축)","@a_wheelrate|A"],["z","요철 높이","10 mm","A"],["F_{z0}","한 바퀴 정적 하중","809 N","@g_mass|A"],["F_{y,\\max}","한 바퀴 최대 횡력 (하중 민감도)","1.8F<sub>z</sub> − 0.0004F<sub>z</sub>²<br>(F<sub>z</sub> [N])","A"]],
  mr:[["MR","모션비: 댐퍼 길이 변화 / 바퀴 상하 변위","0.8 (이 예)","A"],["r_p,\\ r_d","로커 피벗 ~ 푸시로드점 / 댐퍼점 거리"],["k_{\\text{휠}},\\ k_{\\text{스프링}}","바퀴 기준 / 스프링 자체 강성","k<sub>휠</sub> 목표 17.3 N/mm","@s_rollgrad|A"]],
@@ -18457,17 +18487,17 @@ const STEPS = [
  {id:"P3-1",t:"휠 패키징 + 킹핀축",w:"휠 안에 볼조인트를 배치하고 스크럽·KPI·캐스터·트레일 목표로 킹핀축과 아웃보드 볼조인트 두 점을 잡는다."},
  {id:"P3-2",t:"정면도 기하",w:"캠버 게인·롤센터·롤 구배로 순간중심을 정하고 인보드 하드포인트(정면)를 잡는다."},
  {id:"P3-3",t:"측면도 기하",w:"안티다이브·스쿼트로 피벗축 기울기를 정하고 앞뒤 인보드 하드포인트를 잡는다. 캐스터·트레일을 확정한다."},
- {id:"P3-4",t:"조향 기구",w:"최대 조향각·애커먼·범프 스티어로 너클암(타이로드 아웃보드 점)과 랙 위치(타이로드 인보드 점)를 잡는다."},
+ {id:"P3-4",t:"조향 기구",w:"최대 조향각·애커먼·범프 스티어로 스티어링 암(타이로드 아웃보드 점)과 랙 위치(타이로드 인보드 점)를 잡는다."},
  {id:"P3-5",t:"3D 기구학 검증",w:"트래블×조향을 동시에 해석하고 아웃보드 조정 가능성을 확인한다."},
  {id:"P3-6",t:"액추에이션 개략",w:"푸시로드 경로·로커 후보를 잡아 프레임 공간을 확보한다."},
- {id:"F1",t:"★ 하드포인트 표 v1",w:"인보드 하드포인트와 타이로드 인보드 점은 동결(프레임 쪽), 아웃보드 하드포인트는 확정(업라이트 쪽, 조정 범위 안에서만 변경)한다. 프레임은 노칭·지그 설계 착수.",fz:1},
+ {id:"F1",t:"★ 하드포인트 표 v1",w:"인보드 하드포인트와 타이로드 인보드 점은 동결(프레임 쪽), 아웃보드 하드포인트는 확정(너클 쪽, 조정 범위 안에서만 변경)한다. 프레임은 노칭·지그 설계 착수.",fz:1},
  {id:"P3-7",t:"액추에이션 인자",w:"휠 레이트·롤강성 배분, 모션비, 스프링·ARB 강성, 댐퍼 세팅을 정한다."},
  {id:"P3-8",t:"제동·공력 배분",w:"제동 배분·회생 블렌딩과 공력 하중 배분(압력 중심)을 기계적 밸런스에 맞춘다."},
  {id:"P3-9",t:"구동 제어 인자",w:"APPS 페달 맵, 인버터 파라미터, LSD 램프각·프리로드, 회생, 트랙션·안정성 제어, 출력 제한·디레이팅·효율 전략을 정한다."},
  {id:"F2",t:"★ 동결 2 · 마운트",w:"로커·댐퍼·ARB·랙·페달박스·모터·배터리·윙 마운트를 동결한다. 프레임은 지그 발주.",fz:1},
  {id:"P4-1",t:"하중 산출",w:"하중 케이스(선회·제동·범프·조합)를 정하고 각 하드포인트·링크·마운트에 걸리는 하중을 구한다. 모든 부품 해석의 입력이다."},
- {id:"P4-2",t:"서스 부품 설계",w:"업라이트·허브, 위시본, 푸시로드·로커, 드라이브샤프트: 3D 형상 → 하중 적용 해석 → 경량화 → 도면."},
- {id:"P4-3",t:"조향·제동 부품 설계",w:"너클암·타이로드, 칼럼, 조향휠, 디스크, 페달박스: 3D 형상 → 해석 → 경량화 → 도면. 조향 유격 7°·10 mm."},
+ {id:"P4-2",t:"서스 부품 설계",w:"너클·허브, 위시본, 푸시로드·로커, 드라이브샤프트: 3D 형상 → 하중 적용 해석 → 경량화 → 도면."},
+ {id:"P4-3",t:"조향·제동 부품 설계",w:"스티어링 암·타이로드, 칼럼, 조향휠, 디스크, 페달박스: 3D 형상 → 해석 → 경량화 → 도면. 조향 유격 7°·10 mm."},
  {id:"P4-4",t:"프레임 상세 설계",w:"튜브 사이즈·브래킷·하중 경로를 정하고 해석한다."},
  {id:"P4-5",t:"파워트레인·배터리·냉각·회로 부품",w:"모터 마운트·구동 체인, 축전지(전기·냉각·BMS·박스), 라디에이터·펌프, HV·LV 회로·하네스·센서, 데이터 로거·텔레메트리·대시보드 화면을 설계·선정한다."},
  {id:"P4-6",t:"에어로 부품 설계",w:"윙·플로어 형상과 냉각 덕트를 설계한다 (목표 다운포스·압력 중심·차고 범위 안에서)."},
@@ -18520,13 +18550,13 @@ const ITEMS = [
  ["s_pivot","피벗축 기울기·앞뒤 인보드 하드포인트","P3-3","서스","", "등가 피벗점을 중심으로 기울임."],
  ["st_caster_fix","캐스터·트레일 확정","P3-3","조향","", "트래블 중 캐스터 변화 포함."],
  ["st_maxsteer","최대 조향각·회전 반경","P3-4","조향","maxsteer","헤어핀 반경에서 역산."],
- ["st_arm","너클암 점","P3-4","조향","", "킹핀축 기준 스티어링암 위치·길이."],
+ ["st_arm","스티어링 암 점","P3-4","조향","", "킹핀축 기준 스티어링 암 위치·길이."],
  ["st_ack","애커먼 곡선","P3-4","조향","ack","부분 양의 애커먼."],
  ["st_rack","랙 위치·타이로드 내측점","P3-4","조향","", "범프 스티어 최소가 되는 높이·앞뒤 위치."],
  ["b_pedal","페달박스 위치","P2","제동","", "드라이버 발 위치·프레임 공간."],
  ["v_bumpsteer","범프·롤 스티어","P3-5","조향","", "트래블 중 토 변화."],
  ["v_3d","3D 기구학·간섭 검증","P3-5","서스","verify3d","트래블×조향 동시 해석."],
- ["v_outboard","아웃보드 조정 가능성","P3-5","서스","", "인보드 고정 후 업라이트 쪽만으로 보정 가능한가."],
+ ["v_outboard","아웃보드 조정 가능성","P3-5","서스","", "인보드 고정 후 너클 쪽만으로 보정 가능한가."],
  ["a_path","푸시로드 경로·로커 후보","P3-6","서스","", "로드 장착점·로커 위치 후보."],
  ["f_space","액추에이션 공간 확보","P3-6","프레임","", "로커·댐퍼가 들어갈 프레임 공간."],
  ["fz1_hp","인보드 하드포인트 동결","F1","서스","freeze","하드포인트 표 v1."],
@@ -18542,8 +18572,8 @@ const ITEMS = [
  ["fz2_motor","모터 마운트","F2","구동계","", "모터·디퍼렌셜 브래킷."],
  ["fz2_bat","배터리 박스 마운트","F2","배터리","", "박스 고정점·하중."],
  ["fz2_frame","마운트 브래킷·지그 발주","F2","프레임","", "모든 마운트 반영해 지그 발주."],
- ["u_outboard","아웃보드 하드포인트 확정","F1","서스","", "볼조인트·너클암·로드 하단점."],
- ["u_upright","업라이트·허브 상세","P4-2","서스","", "강성·무게·베어링."],
+ ["u_outboard","아웃보드 하드포인트 확정","F1","서스","", "볼조인트·스티어링 암·로드 하단점."],
+ ["u_upright","너클·허브 상세","P4-2","서스","", "강성·무게·베어링."],
  ["u_shaft","드라이브샤프트·CV","P4-2","구동계","", "플런지·각도 범위."],
  ["b_dist","제동 배분·밸런스 바","P3-8","제동","bdist","목표 배분 → MC 지름 조합 → 밸런스 바 미세 조정."],
  ["b_disc","디스크 설계","P4-3","제동","disc","재질·두께·외경, 온도 상승·열응력, 타공·가공."],
@@ -18556,7 +18586,7 @@ const ITEMS = [
  ["ae_height","목표 차고·피치 민감도","P0","에어로","", "윙·플로어의 차고 의존성."],
  ["ae_mount","윙 마운트 고정점·하중","F2","에어로","", "200 N 강도·변형 규정."],
  ["ae_duct","냉각 덕트","P4-6","냉각","", "라디에이터 공기 유입."],
- ["w_fea","공통 해석 기준","P4-7","공통","", "암·업라이트·로커·브래킷."],
+ ["w_fea","공통 해석 기준","P4-7","공통","", "암·너클·로커·브래킷."],
  ["w_cg","무게·CG 갱신","P4-7","공통","", "목표 대비 추적."],
  ["d_ramp","LSD 램프각·프리로드","P3-9","구동계","lsd","가속 측 = 하중 이동, 감속 측 = 회생."],
  ["d_torque","토크 제한·80 kW","P3-9","모터컨트롤러","", "출력 제한기, 에너지 미터 대응."],
@@ -18577,7 +18607,7 @@ const ITEMS = [
  ["ld_hp","하드포인트·링크 하중","P4-1","서스","", "각 링크 축력, 하드포인트·마운트 하중."],
  ["u_arm","위시본·로드엔드","P4-2","서스","", "튜브 규격·로드엔드·인서트, 축력·좌굴."],
  ["u_rocker","푸시로드·로커 부품","P4-2","서스","", "로커 판·베어링, 푸시로드 좌굴."],
- ["st_link","너클암·타이로드 부품","P4-3","조향","", "너클암 형상, 타이로드·로드엔드."],
+ ["st_link","스티어링 암·타이로드 부품","P4-3","조향","", "스티어링 암 형상, 타이로드·로드엔드."],
  ["b_pedalbox","페달박스·마스터실린더 장착","P4-3","제동","", "페달비, 페달 하중(규정)."],
  ["pt_mount","모터 마운트·구동 체인 부품","P4-5","구동계","", "마운트 강성, 체인·스프로킷."],
  ["bat_box","배터리 박스 구조","P4-5","배터리","", "충돌 하중·고정·절연."],
@@ -18636,7 +18666,7 @@ const EDGES = [
  ["p_motor","d_launch","토크 맵"],["d_tc","d_launch","슬립 제어"],["e_sensor","d_launch","앞바퀴 속도"],["d_launch","t_tune","런치 튜닝"],
  ["fz1_hp","ld_hp","하드포인트 좌표"],["u_outboard","ld_hp","아웃보드 점"],["ld_case","ld_hp","하중 케이스"],["g_ay","ld_case","설계 횡가속도"],["g_mass","ld_case","질량·CG"],
  ["ld_hp","u_upright","볼조인트·캘리퍼 하중"],["ld_hp","u_arm","링크 축력"],["ld_hp","u_rocker","푸시로드 축력"],["ld_hp","st_link","타이로드 축력"],["ld_hp","f_bracket","마운트 하중"],
- ["s_pivot","u_arm","인보드 점"],["a_mr","u_rocker","로커 형상"],["st_arm","st_link","너클암 길이"],["st_rack","st_link","타이로드 인보드 점"],
+ ["s_pivot","u_arm","인보드 점"],["a_mr","u_rocker","로커 형상"],["st_arm","st_link","스티어링 암 길이"],["st_rack","st_link","타이로드 인보드 점"],
  ["b_pedal","b_pedalbox","페달박스 위치"],["b_dist","b_pedalbox","마스터실린더 조합"],["l_pt","pt_mount","구동계 배치"],["fz2_motor","pt_mount","모터 고정점"],
  ["fz2_bat","bat_box","박스 고정점"],["p_cell","bat_box","팩 치수"],["g_cool","cool_sel","방열량 목표"],["l_cool","cool_sel","라디에이터 위치"],["cool_sel","ae_duct","코어 크기"],
  ["l_hv","e_hv","배선 경로"],["e_hv","e_sensor","회로 구성"],["g_aero","ae_wing","목표 C_LA"],["ae_balance","ae_wing","압력 중심"],["ae_height","ae_wing","목표 차고"],["ae_wing","ae_mount","윙 하중"],
@@ -18668,7 +18698,7 @@ const EDGES = [
  ["f_zone","s_inboard_f","인보드 하드포인트 가능 영역"],
  ["s_inboard_f","s_pivot","등가 피벗점"],["s_anti","s_pivot","안티 %"],
  ["s_pivot","st_caster_fix","트래블 중 캐스터 변화"],["s_pivot","v_3d","피벗축"],
- ["st_caster_fix","st_ack","확정 킹핀축"],["st_arm","st_ack","너클암 점"],["st_maxsteer","st_ack","최대 조향각"],["st_maxsteer","st_arm","암 길이"],
+ ["st_caster_fix","st_ack","확정 킹핀축"],["st_arm","st_ack","스티어링 암 점"],["st_maxsteer","st_ack","최대 조향각"],["st_maxsteer","st_arm","암 길이"],
  ["st_ack","st_rack","랙 위치"],["st_rack","v_bumpsteer","타이로드 내측점"],["b_pedal","fz2_rack","페달박스 위치"],
  ["v_bumpsteer","v_3d","토 변화"],["s_inboard_f","v_3d","인보드 점"],["v_3d","v_outboard","검증 결과"],
  ["v_outboard","fz1_hp","검증 통과"],["st_rack","fz1_hp","타이로드 내측점"],
@@ -18682,11 +18712,11 @@ const EDGES = [
  ["fz2_mount","fz2_frame","하드포인트 표 v2"],["fz2_motor","fz2_frame","모터 마운트"],["fz2_bat","fz2_frame","박스 마운트"],["fz2_rack","fz2_frame","랙·페달박스 마운트"],
  ["fz2_frame","f_bracket","브래킷 위치"],["fz2_bat","r_bat","박스 구조"],
  ["u_outboard","u_upright","아웃보드 점"],["u_shaft","u_upright","허브 스플라인"],["b_disc","u_upright","디스크 크기"],
- ["u_upright","w_fea","업라이트 하중"],["f_bracket","w_fea","브래킷 하중"],
+ ["u_upright","w_fea","너클 하중"],["f_bracket","w_fea","브래킷 하중"],
  ["b_regen","b_dist","회생 몫"],["d_regen","b_regen","회생 토크"],["d_regen","d_ramp","감속 측 토크 → 램프"],
  ["st_column","st_sensor","칼럼 위치"],["st_sensor","d_tc","조향각"],["e_sensor","d_tc","센서 신호"],["e_sensor","r_esf","회로 구성"],
  ["d_ramp","d_tc","LSD k (토크 상한 모델)"],["d_torque","d_tc","토크 한계"],
- ["w_fea","w_cg","부품 무게"],["w_cg","x_int","무게·CG"],["f_tube","r_sef","구조 자료"],["f_tube","x_int","프레임 상세"],["u_upright","x_int","업라이트 상세"],
+ ["w_fea","w_cg","부품 무게"],["w_cg","x_int","무게·CG"],["f_tube","r_sef","구조 자료"],["f_tube","x_int","프레임 상세"],["u_upright","x_int","너클 상세"],
  ["x_int","m_build","확정 도면"],["r_sef","m_build","승인"],["r_esf","m_build","승인"],["r_bat","m_build","승인"],
  ["m_build","t_static","완성 차량"],["m_build","t_log","주행 데이터"],["t_static","t_skid","실측 기하"],
  ["t_skid","t_tune","K·슬립 실측"],["d_tc","t_tune","제어 파라미터"],["t_tune","t_report","튜닝값"],["t_log","t_report","실측 에너지"]
@@ -18719,7 +18749,7 @@ const GOALS = [
  {t:"가볍게", s:"같은 힘으로 더 가볍고 낮게",
   why:"F1이 최저 무게 규정에 딱 맞추고, 남는 무게는 바닥에 밸러스트로 깔아 무게중심을 낮추는 것도 이 때문입니다. 같은 힘이면 가벼운 차가 더 빨리 가속하고, 무게중심이 낮을수록 코너에서 하중이 덜 쏠립니다.",
   subs:[
-  {t:"⑤ 가볍게 · 낮게", why:"출력이 80 kW로 묶여 있어 같은 힘이면 가벼울수록 더 빨리 가속합니다(a = P/(m·v)). 같은 그립이면 가벼울수록 코너에서 덜 밀립니다. CG가 낮으면 코너에서 바깥으로 쏠리는 하중(m·a<sub>y</sub>·h/t)이 줄어 ①의 그립 합도 커집니다. 그래서 <b>차는 가볍고 낮을수록 빠릅니다.</b> 이를 위해 무게 예산, 배터리·모터 배치, 현가하 질량(업라이트·허브·휠)을 신경 써야 합니다.",
+  {t:"⑤ 가볍게 · 낮게", why:"출력이 80 kW로 묶여 있어 같은 힘이면 가벼울수록 더 빨리 가속합니다(a = P/(m·v)). 같은 그립이면 가벼울수록 코너에서 덜 밀립니다. CG가 낮으면 코너에서 바깥으로 쏠리는 하중(m·a<sub>y</sub>·h/t)이 줄어 ①의 그립 합도 커집니다. 그래서 <b>차는 가볍고 낮을수록 빠릅니다.</b> 이를 위해 무게 예산, 배터리·모터 배치, 현가하 질량(너클·허브·휠)을 신경 써야 합니다.",
    rel:"CG가 낮으면 하중 이동이 줄어 ① 그립과 ⑥ 자세 모두 좋아짐", g:"총질량·CG 높이 최소, 현가하 질량 경량화", w:"80 kW 제한 가속 a = P/(m·v), 하중 이동 m·a<sub>y</sub>·h/t", j:"총질량, CG 높이, 앞뒤 배분", go:["g_mass","w_cg","w_light","u_upright"]}]},
  {t:"일관성", s:"매 코너 같은 차처럼 움직이기",
   why:"F1 드라이버가 가장 많이 요구하는 것은 '예측할 수 있는 차'입니다. 자세가 크게 바뀌면 캠버와 다운포스가 설계와 달라지고, 드라이버는 매 코너 다른 차를 모는 셈이 됩니다. 자세와 하중이 일정해야 그립과 다운포스가 설계대로 나옵니다.",
@@ -18764,7 +18794,7 @@ const BG_SYS = [
  {p:'서스', t:'서스펜션',
   why:'바퀴를 차체에 볼트로 바로 붙였다고 생각해 보십시오. 노면의 작은 턱을 밟을 때마다 바퀴가 들리고 차체 전체가 같이 튀어 오릅니다. 바퀴가 떠 있는 동안 타이어는 힘을 낼 수 없으니 그립이 끊기고, 드라이버도 차를 다루기 어렵습니다. 그래서 바퀴와 차체 사이에 <b>스프링</b>을 넣어 바퀴만 오르내리게 했고, 스프링이 계속 출렁이는 것을 멈추려고 <b>댐퍼</b>를 더했습니다. 이어서 한쪽 바퀴가 턱을 밟으면 반대쪽까지 흔들리는 문제를 없애려고 좌우가 따로 움직이는 <b>독립 현가</b>가, 바퀴가 오르내릴 때의 각도(캠버)까지 설계자가 정하려고 <b>더블 위시본</b>이 나왔습니다. 결국 서스펜션의 목적은 노면이 거칠고 차체가 기울어도 네 타이어가 노면에 고르게, 좋은 각도로 붙어 있게 하는 것입니다.',
   hist:'초기 자동차는 마차에서 물려받은 판 스프링과, 좌우 바퀴를 한 축으로 묶은 고정 차축을 썼습니다. 1930년대 그랑프리 차들은 앞바퀴부터 독립 현가를 쓰기 시작했고, 1934년 메르세데스-벤츠 W25는 앞에 더블 위시본과 코일 스프링을 썼습니다(당시 댐퍼는 마찰식). 이후 유압 댐퍼가 마찰식을 대신했고, 1960년대 미드십 경주차에서는 위·아래 A자 링크로 바퀴를 잡는 더블 위시본이 앞뒤 모두의 표준이 되었습니다. 1970년 로터스 72처럼 스프링·댐퍼를 차체 안쪽으로 옮기는 인보드 배치가 나왔고, 이후 막대(푸시로드·풀로드)와 로커로 바퀴 움직임을 안쪽 스프링·댐퍼에 전하는 방식이 자리 잡았습니다. 그라운드 이펙트로 다운포스가 차체 높이에 민감해지자, 1980~90년대에는 컴퓨터가 차고를 조절하는 액티브 서스펜션까지 등장했습니다(아래 "F1이 빨라지려고 시도한 기술들").',
-  fs:'FSK 규정은 드라이버가 탄 상태에서 바퀴가 위아래로 50 mm 이상(각 25 mm) 움직이고, 쇽업소버를 포함한 서스펜션을 네 바퀴 모두에 달도록 요구합니다. 대부분의 팀은 더블 위시본 + 푸시로드(또는 풀로드)를 쓰고, 이 가이드도 그 구성을 기준으로 합니다. 하드포인트(링크가 차체·업라이트에 붙는 점) 좌표를 정하는 일이 서스 설계의 중심이며, 이 가이드의 P3 단계가 그 순서입니다.'},
+  fs:'FSK 규정은 드라이버가 탄 상태에서 바퀴가 위아래로 50 mm 이상(각 25 mm) 움직이고, 쇽업소버를 포함한 서스펜션을 네 바퀴 모두에 달도록 요구합니다. 대부분의 팀은 더블 위시본 + 푸시로드(또는 풀로드)를 쓰고, 이 가이드도 그 구성을 기준으로 합니다. 하드포인트(링크가 차체·너클에 붙는 점) 좌표를 정하는 일이 서스 설계의 중심이며, 이 가이드의 P3 단계가 그 순서입니다.'},
 
  {p:'조향', t:'조향',
   why:'차가 커브를 돌려면 앞바퀴를 꺾어야 합니다. 마차처럼 앞 축 전체를 가운데 한 점에서 돌리면, 꺾을수록 바퀴가 차체 안쪽으로 들어와 차가 쉽게 기울고 큰 힘이 듭니다. 그래서 바퀴마다 따로 회전축(킹핀)을 두고 링크로 두 바퀴를 함께 꺾는 방식이 나왔습니다. 이때 코너 안쪽 바퀴는 더 작은 원을 그리므로 바깥쪽보다 더 많이 꺾여야 하고, 이 관계를 맞추는 것이 <b>애커먼 기하</b>입니다. 레이스카에서는 여기에 더해, 드라이버 손의 움직임이 빠르고 정확하게 바퀴로 전해지고, 타이어가 한계에 가까운지가 손으로 느껴지는 것이 중요합니다.',
@@ -18939,24 +18969,24 @@ const COMP = {
    fs:'FS용 슬릭 타이어와 비 올 때 쓰는 레인 타이어를 따로 준비합니다. 레인 타이어는 트레드 깊이 2.4 mm 이상이어야 하고, 트레드를 임의로 가공하면 안 됩니다. 휠은 알루미늄·마그네슘·CFRP이며 여러 볼트나 센터락으로 붙입니다. 검차 후에는 타이어·휠의 크기와 종류를 바꿀 수 없고 타이어 워머도 금지입니다.',
    con:'타이어 특성 데이터가 없으면 서스펜션 목표값을 정하기 어렵습니다.',
    go:['p_tire','s_static','g_ay','t_skid']},
-  {id:'upright', n:'업라이트', en:'Upright',
-   desc:['바퀴는 회전해야 하고, 동시에 위아래로 움직이며 조향까지 되어야 합니다. 이 세 가지 움직임을 한 점에서 받아 주려면 바퀴 베어링을 품고, 위·아래 A암과 타이로드, 브레이크 캘리퍼를 모두 한 덩어리에 붙여 주는 부품이 필요합니다. 그 덩어리가 업라이트입니다.',
-    '업라이트는 가운데에 베어링 구멍이 있고, 위아래로 A암 볼조인트 자리, 옆으로 조향 암과 캘리퍼 자리가 뻗은 모양입니다. 위·아래 볼조인트를 잇는 선이 바퀴가 조향될 때 도는 축(킹핀축)이 되므로, 두 볼조인트의 위치가 킹핀 경사·캐스터·스크럽 반경 같은 조향축 기하를 정합니다. 타이어 힘은 베어링을 거쳐 이 볼조인트들과 타이로드로 나뉘어 들어가기 때문에, 업라이트는 그 경로를 따라 굽힘에 단단해야 합니다.',
-    '업라이트는 스프링 아래에 있으므로 가벼워야 합니다. 그래서 흔히 힘이 지나는 길만 남기고 나머지를 깎아낸 형상으로 만듭니다.'],
+  {id:'upright', n:'너클', en:'Knuckle',
+   desc:['바퀴는 회전해야 하고, 동시에 위아래로 움직이며 조향까지 되어야 합니다. 이 세 가지 움직임을 한 점에서 받아 주려면 바퀴 베어링을 품고, 위·아래 A암과 타이로드, 브레이크 캘리퍼를 모두 한 덩어리에 붙여 주는 부품이 필요합니다. 그 부품이 너클입니다.',
+    '너클은 가운데에 베어링 구멍이 있고, 위아래로 A암 볼조인트 자리, 옆으로 스티어링 암과 캘리퍼 자리가 뻗은 모양입니다. 위·아래 볼조인트를 잇는 선이 바퀴가 조향될 때 도는 축(킹핀축)이 되므로, 두 볼조인트의 위치가 킹핀 경사·캐스터·스크럽 반경 같은 조향축 기하를 정합니다. 타이어 힘은 베어링을 거쳐 이 볼조인트들과 타이로드로 나뉘어 들어가기 때문에, 너클은 그 경로를 따라 굽힘에 단단해야 합니다.',
+    '너클은 스프링 아래에 있으므로 가벼워야 합니다. 그래서 흔히 힘이 지나는 길만 남기고 나머지를 깎아낸 형상으로 만듭니다.'],
    fs:'알루미늄 블록을 CNC 가공하는 형태가 가장 흔하고, 강판 용접이나 금속 3D 프린팅으로 만드는 팀도 있습니다. 캠버 조절용 심이 위 볼조인트 자리에 들어가는 경우가 많습니다.',
    con:'림 안쪽 공간이 좁아 브레이크와 자주 부딪칩니다.',
    go:['u_upright','s_scrub','s_kpi','s_caster','b_package']},
   {id:'hub', n:'허브·휠 베어링', en:'Hub · Wheel Bearing',
-   desc:['휠은 돌아야 하지만 업라이트는 돌면 안 됩니다. 그 사이에서 회전은 자유롭게 하면서 타이어의 수직 하중, 코너링 횡력, 제동 토크는 업라이트로 그대로 넘겨 주는 부품이 필요합니다. 이 역할을 휠 허브와 베어링이 나눠 맡습니다.',
-    '허브는 휠과 브레이크 디스크를 붙이는 회전 부품이고, 업라이트 구멍에 끼운 베어링이 허브를 받칩니다. 코너에서 타이어가 받는 횡력은 바퀴 중심에서 떨어진 접지면에 작용하므로 허브를 기울이려는 굽힘(모멘트)이 됩니다. 베어링 하나로는 이 굽힘을 잘 버티지 못하므로 베어링 두 개를 축 방향으로 띄워 놓습니다. 두 베어링 사이가 멀수록 같은 모멘트를 더 작은 힘의 짝으로 받을 수 있어 바퀴가 덜 기울고 베어링 수명도 깁니다.',
+   desc:['휠은 돌아야 하지만 너클은 돌면 안 됩니다. 그 사이에서 회전은 자유롭게 하면서 타이어의 수직 하중, 코너링 횡력, 제동 토크는 너클로 그대로 넘겨 주는 부품이 필요합니다. 이 역할을 휠 허브와 베어링이 나눠 맡습니다.',
+    '허브는 휠과 브레이크 디스크를 붙이는 회전 부품이고, 너클 구멍에 끼운 베어링이 허브를 받칩니다. 코너에서 타이어가 받는 횡력은 바퀴 중심에서 떨어진 접지면에 작용하므로 허브를 기울이려는 굽힘(모멘트)이 됩니다. 베어링 하나로는 이 굽힘을 잘 버티지 못하므로 베어링 두 개를 축 방향으로 띄워 놓습니다. 두 베어링 사이가 멀수록 같은 모멘트를 더 작은 힘의 짝으로 받을 수 있어 바퀴가 덜 기울고 베어링 수명도 깁니다.',
     '베어링은 허브의 어깨와 너트 사이에 끼워 축 방향으로 고정합니다. 휠은 허브의 휠 볼트 여러 개로, 디스크는 허브 플랜지에 붙습니다. 휠을 큰 너트 하나로 붙이는 센터락도 있는데, 교환이 빠른 대신 풀림 방지 장치가 꼭 필요합니다.'],
    fs:'알루미늄·강 허브를 가공하고 베어링 두 개를 띄워 쓰는 형태가 흔합니다. 휠은 볼트 여러 개나 센터락으로 붙입니다. 센터락처럼 고정 너트 하나로 휠을 다는 경우 풀림 방지 장치가 필수이고, 이중 너트(잼 너트)는 풀림 방지로 인정되지 않습니다. 휠 볼트·너트는 98 Nm 이상으로 조일 수 있어야 합니다.',
    con:'횡하중으로 생기는 굽힘이 커서 베어링 선정과 예압을 잘못하면 캠버가 흔들리고 수명이 짧아집니다.',
    go:['u_upright','u_shaft','ld_case']},
   {id:'wishbone', n:'위시본(A암)·더블 위시본', en:'Wishbone (A-arm) · Double Wishbone',
-   desc:['업라이트는 위아래로는 움직이되 앞뒤·좌우로는 차체에 단단히 붙어 있어야 합니다. 또 바퀴가 오르내릴 때 바퀴의 기울기(캠버)가 원하는 대로 변해야 코너에서 바깥 바퀴가 땅에 똑바로 섭니다. 이 두 조건을 링크 몇 개로 만족시키는 구조가 필요합니다.',
-    '더블 위시본은 업라이트 위와 아래를 각각 A자 모양의 링크인 위시본(A암)으로 프레임에 잇습니다. A의 두 다리는 프레임 쪽 두 점을 축으로 돌기 때문에, 업라이트 끝은 그 축을 중심으로 원호를 그리며 위아래로만 움직입니다. 위 A암을 아래 A암보다 짧게 만들면, 바퀴가 올라갈 때 위 볼조인트가 안쪽으로 더 끌려 들어와 바퀴 위쪽이 차체 쪽으로 기웁니다. 코너에서 차체가 기울 때 바깥 바퀴가 이렇게 기울어 주면 차체 기울기를 상쇄해 타이어가 땅에 더 똑바로 섭니다. 두 A암을 연장한 선이 만나는 점(순간 중심)이 이 변화량을 정합니다.',
-    '각 A암은 양 끝이 관절이라 거의 당기거나 미는 축력만 받으므로 가는 강관으로 가볍게 만들 수 있습니다. 흔히 프레임 쪽 끝은 로드엔드로 브래킷에 볼트로 잡고, 업라이트 쪽 끝은 볼조인트에 잇습니다.'],
+   desc:['너클은 위아래로는 움직이되 앞뒤·좌우로는 차체에 단단히 붙어 있어야 합니다. 또 바퀴가 오르내릴 때 바퀴의 기울기(캠버)가 원하는 대로 변해야 코너에서 바깥 바퀴가 땅에 똑바로 섭니다. 이 두 조건을 링크 몇 개로 만족시키는 구조가 필요합니다.',
+    '더블 위시본은 너클 위와 아래를 각각 A자 모양의 링크인 위시본(A암)으로 프레임에 잇습니다. A의 두 다리는 프레임 쪽 두 점을 축으로 돌기 때문에, 너클 끝은 그 축을 중심으로 원호를 그리며 위아래로만 움직입니다. 위 A암을 아래 A암보다 짧게 만들면, 바퀴가 올라갈 때 위 볼조인트가 안쪽으로 더 끌려 들어와 바퀴 위쪽이 차체 쪽으로 기웁니다. 코너에서 차체가 기울 때 바깥 바퀴가 이렇게 기울어 주면 차체 기울기를 상쇄해 타이어가 땅에 더 똑바로 섭니다. 두 A암을 연장한 선이 만나는 점(순간 중심)이 이 변화량을 정합니다.',
+    '각 A암은 양 끝이 관절이라 거의 당기거나 미는 축력만 받으므로 가는 강관으로 가볍게 만들 수 있습니다. 흔히 프레임 쪽 끝은 로드엔드로 브래킷에 볼트로 잡고, 너클 쪽 끝은 볼조인트에 잇습니다.'],
    fs:'강관이나 CFRP 튜브 양 끝에 로드엔드·구면 베어링을 단 형태입니다. 위아래 링크 길이와 각도를 자유롭게 정할 수 있어 캠버 변화, 롤센터, 안티다이브를 따로 고를 수 있으므로 오픈휠 차는 거의 모두 더블 위시본을 씁니다.',
    con:'하드포인트가 많아 설계·제작 정밀도가 필요하고, 프레임 쪽 위치가 프레임과 함께 정해져야 합니다.',
    go:['u_arm','s_fvsa','s_rc','s_pivot','s_anti']},
@@ -18964,26 +18994,26 @@ const COMP = {
    desc:['서스펜션 링크의 양 끝은 바퀴가 오르내리고 조향되는 동안 여러 방향으로 꺾입니다. 그런데 끝을 볼트 하나로 단단히 고정하면 꺾일 때 링크가 휘거나 볼트가 비틀려 부러집니다. 꺾이는 것은 허용하면서 당기고 미는 힘만 전달하는 관절이 필요합니다.',
     '로드엔드는 몸체 구멍 안에 공(볼)이 들어 있고, 그 공을 볼트가 관통하는 구조입니다. 공이 구멍 안에서 어느 방향으로든 돌 수 있어 링크가 꺾여도 걸리지 않으므로, 양 끝이 모두 이런 관절인 링크에는 축 방향 힘만 걸립니다. 몸체에 나사 축이 달려 있어 돌려서 링크 길이를 조절하고, 잼 너트로 그 자리에 고정합니다.',
     '로드엔드는 프레임에 용접한 브래킷 두 장 사이에 끼워 답니다. 공 양옆에는 원뿔 모양 스페이서를 넣어 브래킷과 몸체 사이 간격을 채우는데, 스페이서가 공의 안쪽 링만 누르므로 몸체는 브래킷에 닿지 않고 큰 각도로 꺾일 수 있습니다. 나사 축은 굽힘에 약하므로 링크에는 축 방향 힘만 걸리게 배치합니다.'],
-   fs:'A암의 프레임 쪽 끝은 로드엔드, 업라이트 쪽 끝은 구면 베어링을 쓰는 형태가 흔합니다. 볼트를 양쪽 브래킷으로 잡는 더블 시어가 기본입니다. 서스펜션·조향 볼트는 8.8 등급 이상이어야 하고 풀림 방지 체결이 필요합니다.',
+   fs:'A암의 프레임 쪽 끝은 로드엔드, 너클 쪽 끝은 구면 베어링을 쓰는 형태가 흔합니다. 볼트를 양쪽 브래킷으로 잡는 더블 시어가 기본입니다. 서스펜션·조향 볼트는 8.8 등급 이상이어야 하고 풀림 방지 체결이 필요합니다.',
    con:'꺾임 각 한계를 넘으면 간섭과 파손이 생깁니다.',
    go:['u_arm','ld_hp','f_bracket','u_rocker']},
   {id:'toelink', n:'토 링크 (뒤 타이로드)', en:'Toe Link (Rear Tie Rod)',
-   desc:['뒷바퀴는 조향하지 않지만, 위·아래 A암만으로는 업라이트가 볼조인트 축을 중심으로 좌우로 돌 수 있습니다. 코너에서 횡력이나 구동력이 걸리면 뒷바퀴가 제멋대로 돌아가 차가 불안정해지므로, 이 회전을 붙잡아 두는 링크가 하나 더 필요합니다.',
-    '토 링크는 업라이트의 볼조인트 축에서 앞이나 뒤로 떨어진 점과 프레임을 잇는 막대입니다. 막대 길이가 고정되어 있으니 업라이트는 그 축을 중심으로 돌 수 없고, 막대 길이를 바꾸면 그만큼 바퀴가 돌아가 토 각도가 바뀝니다. 토 링크는 보통 양 끝에 왼나사와 오른나사 로드엔드를 달아, 막대를 돌리면 양쪽이 함께 늘거나 줄어 토를 미세하게 맞춥니다.',
+   desc:['뒷바퀴는 조향하지 않지만, 위·아래 A암만으로는 너클이 볼조인트 축을 중심으로 좌우로 돌 수 있습니다. 코너에서 횡력이나 구동력이 걸리면 뒷바퀴가 제멋대로 돌아가 차가 불안정해지므로, 이 회전을 붙잡아 두는 링크가 하나 더 필요합니다.',
+    '토 링크는 너클의 볼조인트 축에서 앞이나 뒤로 떨어진 점과 프레임을 잇는 막대입니다. 막대 길이가 고정되어 있으니 너클은 그 축을 중심으로 돌 수 없고, 막대 길이를 바꾸면 그만큼 바퀴가 돌아가 토 각도가 바뀝니다. 토 링크는 보통 양 끝에 왼나사와 오른나사 로드엔드를 달아, 막대를 돌리면 양쪽이 함께 늘거나 줄어 토를 미세하게 맞춥니다.',
     '토 링크의 안쪽 점 위치는 바퀴가 오르내릴 때 토가 얼마나 변하는지도 정합니다. 토 링크가 A암과 같은 원호를 그리도록 놓으면 범프 때 토가 거의 변하지 않고, 높이를 바꾸면 일부러 토가 변하게 만들 수 있습니다.'],
    fs:'강관 양 끝에 왼나사·오른나사 로드엔드를 달아 막대를 돌려 토를 맞춥니다. 안쪽 끝은 위나 아래 A암 마운트 근처의 프레임 브래킷에 둡니다.',
    con:'링크 지지 폭이 좁거나 브래킷이 약하면 횡력에 따라 토가 변해(컴플라이언스 스티어) 뒤가 불안정해집니다.',
    go:['u_arm','s_static','v_bumpsteer','w_compl']},
   {id:'shim', n:'캠버 조정 심', en:'Camber Shims',
    desc:['캠버는 타이어가 땅에 얼마나 고르게 닿는지를 정하므로 트랙과 타이어 상태에 맞춰 자주 바꿔야 합니다. 이때 바꾼 양을 정확히 알고, 나중에 같은 값으로 되돌릴 수 있어야 셋업을 비교할 수 있습니다. 그래서 재현성 있게 캠버를 조절하는 방법이 필요합니다.',
-    '캠버 심은 위 볼조인트 브래킷과 업라이트 사이에 끼우는 얇은 판으로, 업라이트, 심, 브래킷, A암 끝을 겹쳐 볼트로 함께 조입니다. A암이 정한 볼조인트 위치는 그대로인데 심이 두꺼워지면 업라이트 위쪽이 위 볼조인트에서 그만큼 멀어지고, 아래 볼조인트는 제자리에 있으므로 업라이트가 아래 볼조인트를 중심으로 기웁니다.',
+    '캠버 심은 위 볼조인트 브래킷과 너클 사이에 끼우는 얇은 판으로, 너클, 심, 브래킷, A암 끝을 겹쳐 볼트로 함께 조입니다. A암이 정한 볼조인트 위치는 그대로인데 심이 두꺼워지면 너클 위쪽이 위 볼조인트에서 그만큼 멀어지고, 아래 볼조인트는 제자리에 있으므로 너클이 아래 볼조인트를 중심으로 기웁니다.',
     '심은 두께별로 여러 장을 만들어 두고 장수로 조절하므로 같은 장수를 넣으면 언제나 같은 캠버가 나옵니다. 로드엔드 나사를 돌리는 방식보다 재현성이 좋고, 나사 축에 굽힘이 걸리지 않습니다.'],
-   fs:'위 볼조인트 브래킷과 업라이트 사이에 알루미늄·강 심을 넣고 볼트로 함께 조이는 형태가 흔합니다. 심을 넣고 빼도 토가 바뀌지 않도록 배치하면 셋업이 쉬워집니다. 경기 중 서스펜션 조절은 허용됩니다.',
+   fs:'위 볼조인트 브래킷과 너클 사이에 알루미늄·강 심을 넣고 볼트로 함께 조이는 형태가 흔합니다. 심을 넣고 빼도 토가 바뀌지 않도록 배치하면 셋업이 쉬워집니다. 경기 중 서스펜션 조절은 허용됩니다.',
    con:'조절 단계가 심 두께로 정해지고, 바꿀 때마다 볼트를 풀어야 합니다.',
    go:['s_static','u_outboard','v_outboard','t_setup']},
   {id:'pushrod', n:'푸시로드·풀로드', en:'Pushrod · Pullrod',
    desc:['스프링과 댐퍼를 바퀴 옆에 바로 달면 공기 흐름 속에 놓여 저항이 생기고, 스프링 아래 질량도 늘어납니다. 차체 안쪽에 두면 이 문제가 없어지지만, 그러려면 바퀴의 위아래 움직임을 차체 안쪽까지 옮겨 줄 부재가 필요합니다.',
-    '푸시로드는 A암이나 업라이트와 차체 안쪽 벨크랭크를 비스듬히 잇는 막대입니다. 바퀴가 올라가면 막대 아래 끝이 위·안쪽으로 밀려 올라가고, 막대가 벨크랭크를 밀어 돌립니다. 막대는 양 끝이 로드엔드라 축력만 받으므로 가는 강관으로 충분하지만, 미는 힘을 받으므로 길고 가늘면 좌굴로 휠 수 있습니다.',
+    '푸시로드는 A암이나 너클과 차체 안쪽 벨크랭크를 비스듬히 잇는 막대입니다. 바퀴가 올라가면 막대 아래 끝이 위·안쪽으로 밀려 올라가고, 막대가 벨크랭크를 밀어 돌립니다. 막대는 양 끝이 로드엔드라 축력만 받으므로 가는 강관으로 충분하지만, 미는 힘을 받으므로 길고 가늘면 좌굴로 휠 수 있습니다.',
     '풀로드는 같은 부품을 위아래로 뒤집어 놓은 배치입니다. 막대가 위 A암 바깥쪽에서 차체 아래쪽 벨크랭크로 내려가, 바퀴가 올라가면 막대가 벨크랭크를 당겨 돌립니다. 벨크랭크와 댐퍼가 낮게 놓여 무게 중심이 내려가고, 막대는 당기는 힘만 받아 좌굴 걱정이 없으므로 더 가늘게 만들 수 있습니다. 대신 바닥 가까이에 벨크랭크와 댐퍼를 둘 공간이 필요하고 정비 때 손이 닿기 어렵습니다.'],
    fs:'강관 양 끝에 로드엔드를 단 형태로, 길이를 조절해 차고를 맞춥니다. 앞은 다리 공간 때문에 푸시로드가 흔하고, 뒤는 푸시로드와 풀로드를 모두 씁니다.',
    con:'막대 각도가 모션비를 좌우하므로 벨크랭크와 함께 정해야 합니다.',
@@ -19032,25 +19062,25 @@ const COMP = {
    con:'베어링 블록이 헐거우면 휠이 흔들려 유격이 커집니다.',
    go:['st_column','st_sensor','l_driver']},
   {id:'rack', n:'랙 앤 피니언', en:'Rack and Pinion',
-   desc:['휠과 칼럼은 도는 운동을 넘기지만, 바퀴를 돌리려면 양쪽 업라이트의 조향 암을 차 폭 방향으로 밀고 당겨야 합니다. 그래서 회전 운동을 좌우 직선 운동으로 바꾸는 장치가 필요합니다.',
+   desc:['휠과 칼럼은 도는 운동을 넘기지만, 바퀴를 돌리려면 양쪽 너클의 스티어링 암을 차 폭 방향으로 밀고 당겨야 합니다. 그래서 회전 운동을 좌우 직선 운동으로 바꾸는 장치가 필요합니다.',
     '랙 앤 피니언은 칼럼 끝의 작은 기어(피니언)가 막대 위에 이를 낸 직선 기어(랙)와 맞물린 구조입니다. 피니언이 한 바퀴 돌면 랙은 피니언 피치원 둘레만큼 옆으로 움직이므로, 피니언 크기가 휠 회전각과 랙 이동량의 비를 정합니다. 이가 맞물려 있어 이 비는 일정하고 미끄러지지 않습니다.',
     '이 사이에 틈이 있으면 휠을 돌려도 바퀴가 바로 반응하지 않는 유격이 생깁니다. 그래서 피니언 반대편에서 서포트 요크가 스프링 힘으로 랙 뒷면을 직접 눌러 랙을 피니언 쪽으로 붙여 두고, 하우징에 나사로 끼운 마개가 그 스프링을 받칩니다. 랙 양 끝은 타이로드 안쪽 점이 되므로, 랙 위치는 서스펜션 하드포인트의 하나입니다. 랙 하우징은 흔히 프레임 앞쪽 관에 가로로 붙입니다.'],
-   fs:'FS에서는 FS용 상용 랙을 사거나, 하우징을 직접 가공하고 기어만 사서 넣는 경우가 많습니다. 규정은 조향 잠김을 막는 조향 제한 장치를 업라이트나 랙에 두고, 최대 조향에서도 타이어가 서스펜션·바디·프레임에 닿지 않게 하라고 요구합니다.',
+   fs:'FS에서는 FS용 상용 랙을 사거나, 하우징을 직접 가공하고 기어만 사서 넣는 경우가 많습니다. 규정은 조향 잠김을 막는 조향 제한 장치를 너클이나 랙에 두고, 최대 조향에서도 타이어가 서스펜션·바디·프레임에 닿지 않게 하라고 요구합니다.',
    con:'요크를 너무 세게 누르면 조향이 무겁고, 너무 약하면 유격과 덜컥거림이 생깁니다.',
    go:['p_rack','st_rack','fz2_rack','v_bumpsteer']},
   {id:'tierod', n:'타이로드', en:'Tie Rod',
-   desc:['랙이 옆으로 움직이는 동안에도 업라이트는 서스펜션과 함께 위아래로 움직이고, 조향할 때는 킹핀축을 중심으로 돕니다. 랙 끝과 업라이트를 용접하듯 단단히 이으면 어느 한쪽 움직임이 막히므로, 양 끝은 어느 방향으로든 꺾이면서 길이 방향으로만 밀고 당기는 막대가 필요합니다.',
-    '타이로드는 양 끝에 로드엔드를 단 막대로, 안쪽 끝은 랙에, 바깥 끝은 업라이트의 조향 암에 붙습니다. 랙이 한쪽으로 움직이면 한쪽 타이로드는 조향 암을 밀고 반대쪽 타이로드는 조향 암을 당겨, 두 업라이트가 각자의 킹핀축(위·아래 볼조인트를 잇는 선)을 중심으로 같은 방향으로 돕니다. 막대 길이를 바꾸면 바퀴가 조금 돌아간 자리에서 고정되므로 토를 맞추는 데도 씁니다.',
+   desc:['랙이 옆으로 움직이는 동안에도 너클은 서스펜션과 함께 위아래로 움직이고, 조향할 때는 킹핀축을 중심으로 돕니다. 랙 끝과 너클을 용접하듯 단단히 이으면 어느 한쪽 움직임이 막히므로, 양 끝은 어느 방향으로든 꺾이면서 길이 방향으로만 밀고 당기는 막대가 필요합니다.',
+    '타이로드는 양 끝에 로드엔드를 단 막대로, 안쪽 끝은 랙에, 바깥 끝은 너클의 스티어링 암에 붙습니다. 랙이 한쪽으로 움직이면 한쪽 타이로드는 스티어링 암을 밀고 반대쪽 타이로드는 스티어링 암을 당겨, 두 너클이 각자의 킹핀축(위·아래 볼조인트를 잇는 선)을 중심으로 같은 방향으로 돕니다. 막대 길이를 바꾸면 바퀴가 조금 돌아간 자리에서 고정되므로 토를 맞추는 데도 씁니다.',
     '바퀴가 위아래로 움직이면 타이로드 바깥 끝은 A암과 함께 원호를 그립니다. 타이로드가 A암과 다른 원호를 그리면 범프 때 바퀴가 저절로 조향되는 범프 스티어가 생기므로, 타이로드 안쪽 점과 길이를 A암 배치에 맞춰 정합니다.'],
    fs:'FS에서는 강관 양 끝에 왼나사·오른나사 로드엔드를 달아, 막대를 돌리기만 하면 길이가 바뀌게 만드는 형태가 흔합니다. 로드엔드는 볼트가 양쪽을 잡는 이중 전단으로 답니다.',
    con:'길이를 바꾼 뒤 잼 너트를 잠그지 않으면 주행 중 막대가 돌아 토가 풀립니다.',
    go:['st_link','st_rack','v_bumpsteer']},
-  {id:'steerarm', n:'조향 암·너클암', en:'Steering Arm',
-   desc:['타이로드는 직선으로 밀고 당길 뿐이고, 바퀴를 돌리려면 그 힘이 킹핀축 둘레의 회전력(모멘트)이 되어야 합니다. 힘이 축을 지나가면 회전이 생기지 않으므로 타이로드 끝은 킹핀축에서 떨어진 점에 붙어야 하고, 그 거리를 만드는 팔이 조향 암입니다.',
-    '조향 암이 길면 같은 랙 이동에 바퀴가 덜 돌아가 조향이 느리고 가벼워지며, 짧으면 빠르고 무거워집니다. 그래서 조향 암 길이와 피니언 크기가 함께 휠 각과 바퀴 각의 비(조향비)를 정합니다. 또 코너에서 안쪽 바퀴는 바깥 바퀴보다 작은 원을 돌므로 더 많이 꺾여야 하는데, 조향 암을 차 앞뒤 방향에서 조금 비스듬히 두면 좌우 조향 암이 랙에 대해 다른 각도로 움직여 안쪽 바퀴가 더 많이 돌아갑니다. 타이로드가 바퀴 뒤에 있으면 조향 암 끝을 차 안쪽으로, 앞에 있으면 바깥쪽으로 기울입니다. 이를 애커먼 지오메트리라 합니다. 다만 코너에서 타이어는 조금씩 미끄러지며 돌기 때문에 완전한 애커먼이 늘 좋은 것은 아니고, 보통은 그 일부만 넣으며 그 정도를 조향 암 각도로 정합니다.',
-    '조향 암은 림과 캘리퍼 사이 좁은 공간에 들어가므로, 최대 조향각에서 림·캘리퍼·타이로드가 서로 닿지 않아야 합니다.'],
-   fs:'FS에서는 업라이트와 한 몸으로 가공하거나, 볼트로 붙이는 브래킷으로 만들어 바꿔 끼우며 애커먼을 조절하기도 합니다.',
-   con:'타이로드와 조향 암이 일직선에 가까워지면 조향이 잠길 수 있어, 그 전에 조향 제한 장치로 막습니다.',
+  {id:'steerarm', n:'스티어링 암', en:'Steering Arm',
+   desc:['타이로드는 직선으로 밀고 당길 뿐이고, 바퀴를 돌리려면 그 힘이 킹핀축 둘레의 회전력(모멘트)이 되어야 합니다. 힘이 축을 지나가면 회전이 생기지 않으므로 타이로드 끝은 킹핀축에서 떨어진 점에 붙어야 하고, 그 거리를 만드는 팔이 스티어링 암입니다.',
+    '스티어링 암이 길면 같은 랙 이동에 바퀴가 덜 돌아가 조향이 느리고 가벼워지며, 짧으면 빠르고 무거워집니다. 그래서 스티어링 암 길이와 피니언 크기가 함께 휠 각과 바퀴 각의 비(조향비)를 정합니다. 또 코너에서 안쪽 바퀴는 바깥 바퀴보다 작은 원을 돌므로 더 많이 꺾여야 하는데, 스티어링 암을 차 앞뒤 방향에서 조금 비스듬히 두면 좌우 스티어링 암이 랙에 대해 다른 각도로 움직여 안쪽 바퀴가 더 많이 돌아갑니다. 타이로드가 바퀴 뒤에 있으면 스티어링 암 끝을 차 안쪽으로, 앞에 있으면 바깥쪽으로 기울입니다. 이를 애커먼 지오메트리라 합니다. 다만 코너에서 타이어는 조금씩 미끄러지며 돌기 때문에 완전한 애커먼이 늘 좋은 것은 아니고, 보통은 그 일부만 넣으며 그 정도를 스티어링 암 각도로 정합니다.',
+    '스티어링 암은 림과 캘리퍼 사이 좁은 공간에 들어가므로, 최대 조향각에서 림·캘리퍼·타이로드가 서로 닿지 않아야 합니다.'],
+   fs:'FS에서는 너클과 한 몸으로 가공하거나, 볼트로 붙이는 브래킷으로 만들어 바꿔 끼우며 애커먼을 조절하기도 합니다.',
+   con:'타이로드와 스티어링 암이 일직선에 가까워지면 조향이 잠길 수 있어, 그 전에 조향 제한 장치로 막습니다.',
    go:['st_arm','st_ack','st_link','st_maxsteer']}
  ],
  '제동': [
@@ -19077,10 +19107,10 @@ const COMP = {
    go:['b_pedalbox','p_brake','b_package']},
   {id:'caliper', n:'캘리퍼', en:'Brake Caliper',
    desc:['압력이 캘리퍼까지 왔으면 이제 그 압력을 바퀴를 세우는 힘으로 바꿔야 합니다. 바퀴와 함께 도는 디스크를 양쪽에서 세게 집으면 마찰력이 디스크 회전을 막는 토크가 되므로, 디스크를 사이에 두고 패드를 누르는 장치가 필요합니다.',
-    '캘리퍼는 업라이트에 볼트로 고정된 몸체 안에 피스톤이 든 유압 실린더입니다. 대향형 캘리퍼는 디스크 양쪽에 피스톤이 마주 보고 있어, 오일 압력이 들어오면 양쪽 피스톤이 동시에 패드를 디스크에 밀어 붙입니다. 두 쪽 실린더는 몸체 안 통로로 이어져 같은 압력을 받으므로 양쪽 힘이 같고 디스크가 한쪽으로 밀리지 않습니다. 캘리퍼 피스톤은 마스터실린더 피스톤보다 넓어서, 같은 압력으로 더 큰 힘이 패드를 누릅니다. 패드가 디스크를 집는 마찰력은 디스크 중심에서 떨어진 곳에 작용하므로 바퀴를 세우는 토크가 됩니다.',
+    '캘리퍼는 너클에 볼트로 고정된 몸체 안에 피스톤이 든 유압 실린더입니다. 대향형 캘리퍼는 디스크 양쪽에 피스톤이 마주 보고 있어, 오일 압력이 들어오면 양쪽 피스톤이 동시에 패드를 디스크에 밀어 붙입니다. 두 쪽 실린더는 몸체 안 통로로 이어져 같은 압력을 받으므로 양쪽 힘이 같고 디스크가 한쪽으로 밀리지 않습니다. 캘리퍼 피스톤은 마스터실린더 피스톤보다 넓어서, 같은 압력으로 더 큰 힘이 패드를 누릅니다. 패드가 디스크를 집는 마찰력은 디스크 중심에서 떨어진 곳에 작용하므로 바퀴를 세우는 토크가 됩니다.',
     '압력을 빼면 피스톤 둘레의 사각 단면 고무 씰이 비틀렸다 펴지며 피스톤을 살짝 끌어당겨 패드가 디스크에서 떨어집니다. 패드가 닳으면 피스톤이 씰을 지나 조금 더 나온 자리에서 멈추므로 간격이 저절로 맞춰집니다. 통로 맨 위에는 공기를 빼는 블리드 니플이 있습니다.'],
    fs:'FS에서는 가벼운 차에 맞춘 소형 대향형 알루미늄 캘리퍼를 쓰는 경우가 많고, 작은 림 안에 캘리퍼가 들어가는지가 가장 큰 제약이 됩니다.',
-   con:'림·조향 암과 공간을 다투므로 최대 조향과 범프에서 간섭이 생기기 쉽습니다.',
+   con:'림·스티어링 암과 공간을 다투므로 최대 조향과 범프에서 간섭이 생기기 쉽습니다.',
    go:['p_brake','b_package']},
   {id:'disc', n:'브레이크 디스크', en:'Brake Disc (Rotor)',
    desc:['브레이크는 차의 운동 에너지를 없애는 장치가 아니라 열로 바꾸는 장치입니다. 고속에서 멈출 때마다 그 에너지가 짧은 시간에 패드와 디스크로 들어오므로, 디스크는 마찰면이 되는 동시에 그 열을 잠시 담았다가 공기로 내보내는 열 저장소 역할을 합니다.',
@@ -19641,7 +19671,7 @@ const REFS = [
  {t:"용어집", s:"이 가이드의 표기 기준", b:T(['용어','뜻'],[
   ['정면도 · 측면도 · 평면도','차를 앞에서 · 옆에서 · 위에서 본 그림'],
   ['휠 중심면','타이어 폭 가운데를 지나는 수직면'],
-  ['아웃보드 하드포인트','업라이트 쪽 장착점. 위·아래 볼조인트, 너클암(타이로드 아웃보드 점), 푸시로드 하단점'],
+  ['아웃보드 하드포인트','너클 쪽 장착점. 위·아래 볼조인트, 스티어링 암(타이로드 아웃보드 점), 푸시로드 하단점'],
   ['인보드 하드포인트','프레임 쪽 장착점(로드엔드가 브래킷에 붙는 점)'],
   ['볼조인트 가능 영역','림·브레이크·허브와 겹치지 않고 볼조인트를 둘 수 있는 공간'],
   ['킹핀축','위·아래 볼조인트를 잇는 선. 조향 회전축'],
@@ -19651,7 +19681,7 @@ const REFS = [
   ['기계적 트레일','측면도에서 킹핀축 지면점 ~ 접지 중심 앞뒤 거리'],
   ['캠버 (γ)','지면 수직선 대비 휠 중심면 기울기 (위가 안쪽 = 음)'],
   ['순간중심 (IC) · 롤센터 (RC)','위시본 연장선 교점 · 접지 중심과 IC를 잇는 선이 차량 중심선과 만나는 점'],
-  ['현가하 질량','스프링 아래 질량 (휠·업라이트·허브·브레이크)'],
+  ['현가하 질량','스프링 아래 질량 (휠·너클·허브·브레이크)'],
   ['우리 팀 값 · 계산값 · 제약','팀이 정하는 자유 입력 · 앞 값에서 계산되는 종속 값 · 규정·부품 치수로 정해지는 값'],
   ['캠버 게인','바퀴가 위아래로 움직이거나 차체가 롤할 때 캠버가 변하는 양'],
   ['토인 · 토아웃','위에서 볼 때 바퀴 앞쪽이 안쪽(토인)·바깥쪽(토아웃)을 향하는 각'],
@@ -19673,7 +19703,7 @@ const REFS = [
   ['슬립률 (κ)','구동·제동 때 바퀴 회전 속도와 차속의 차이 비율'],
   ['요 관성','수직축 회전에 대한 관성. 클수록 턴인이 굼뜨고 돌기 시작한 요가 잘 안 멈춤'],
   ['컴플라이언스','힘을 받을 때 부품이 휘어 생기는 토·캠버 변화'],
-  ['업라이트','바퀴·허브·브레이크를 위시본에 잇는 부품 (너클)'],
+  ['너클','바퀴·허브·브레이크를 위시본에 잇는 부품'],   ['업라이트 어셈블리','너클에 허브·베어링·디스크·캘리퍼를 조립한 묶음'],
   ['위시본','A자 모양의 서스 링크 (상·하)'],
   ['푸시로드 · 로커','바퀴 움직임을 스프링·댐퍼로 전달하는 막대 · 회전 레버'],
   ['LSD','좌우 바퀴 회전 차이를 제한해 구동력을 그립 있는 쪽으로 보내는 디퍼렌셜'],
@@ -19842,7 +19872,7 @@ const ACT = {
  bat_elec:[2.1,"셀 직병렬과 세그먼트 분할을 확정하고, 버스바·셀 연결부의 저항·발열·전압 강하를 계산해 단면과 연결 방식을 정한다",["직렬·병렬 수","세그먼트 분할","버스바 재질·단면·연결 방식"],["팩 전압·용량·내부저항","연결부 발열·전압 강하"],["세그먼트 ≤ 12 kg·120 V·6 MJ","최대 600 V DC","고전류 연결부 규정"]],
  bat_cool:[2.3,"내구 중 셀 발열량을 구하고 냉각 방식(공랭·수랭)·유로·팬(펌프)을 정해 셀 온도를 한계 아래로 유지한다",["냉각 방식","팬·펌프","유로·셀 간격"],["셀 발열량","예상 셀 최고 온도"],["셀 ≤ min(데이터시트, 60℃)","환기 구멍 원형 ≤ 10 mm·필터/덕트","우천검사 시 팬 작동"]],
  bat_bms:[2.6,"BMS의 셀 전압·온도·전류 한계, 셀 탭·버스바 저항 보정, 밸런싱, SOC 추정을 설정한다 (상용·자작 공통)",["전압·온도·전류 한계","SOC 설정 (용량·전압표)"],["방전·충전 전류 한계","SOC 오차"],["BMS 규정"]],
- w_compl:[1.5,"힘을 받을 때 토·캠버가 변하는 양의 허용값을 정하고, 업라이트·브래킷·링크·마운트 강성으로 변화량을 추정해 확인한다",["허용 토·캠버 변화 (힘당)"],["예상 토·캠버 변화"],[]],
+ w_compl:[1.5,"힘을 받을 때 토·캠버가 변하는 양의 허용값을 정하고, 너클·브래킷·링크·마운트 강성으로 변화량을 추정해 확인한다",["허용 토·캠버 변화 (힘당)"],["예상 토·캠버 변화"],[]],
  w_light:[2.5,"랩 시뮬 감도(점/kg 등)로 경량화 후보별 점수 이득을 계산하고, 작업량 대비 이득이 큰 순서로 경량화한다",["작업량 어림 (상·중·하)"],["후보별 점수 이득","경량화 순서"],[]],
  t_driver:[4,"드라이버를 선발하고 코스 유형별 연습·데이터 비교·교대 연습으로 훈련한다",["선발 기준","훈련 계획"],["드라이버별 기록·편차"],["경기당 드라이버 2명","내구 교대 3분·출입 3명"]],
  g_lapsim:[0.5,"차량 제원·타이어·모터 맵·감속비로 종목별 기록을 계산하는 랩 시뮬레이션을 만들고, 설계 변수별 점수 민감도를 구한다",["모델 수준 (포인트매스 QSS부터)","코스 모델"],["종목별 예상 기록·점수","설계 변수별 점수 민감도"],["배점 1,000점"]],
@@ -19864,7 +19894,7 @@ const ACT = {
  ld_hp:[2,"하드포인트 좌표와 하중 케이스로 각 링크 축력과 하드포인트·마운트 하중을 계산한다",[],["링크 축력","하드포인트·마운트 하중"],[]],
  u_arm:[3,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 위시본 튜브·로드엔드·인서트를 설계한다 (축력·좌굴 확인)",["튜브 규격","로드엔드 규격"],["위시본 도면"],[]],
  u_rocker:[4,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 푸시로드·로커를 설계한다 (로커 판 두께·베어링, 푸시로드 좌굴)",[],["로커·푸시로드 도면"],[]],
- st_link:[1,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 너클암과 타이로드·로드엔드를 설계한다",[],["너클암·타이로드 도면"],[]],
+ st_link:[1,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 스티어링 암과 타이로드·로드엔드를 설계한다",[],["스티어링 암·타이로드 도면"],[]],
  b_pedalbox:[4,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 페달박스와 마스터실린더 장착부를 설계한다 (페달비, 규정 페달 하중)",["페달비"],["페달박스 도면"],["규정 페달 하중"]],
  pt_mount:[1,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 모터 마운트와 구동 체인(기어) 부품을 설계한다",[],["마운트·체인 부품 도면"],[]],
  bat_box:[2,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 배터리 박스 구조·고정·절연을 설계한다",[],["배터리 박스 도면"],["충돌 하중 규정"]],
@@ -19909,8 +19939,8 @@ const ACT = {
  s_pivot:[2,"등가 피벗점을 중심으로 위시본 피벗축을 측면도에서 기울여 안티 %를 맞추고, 앞뒤 인보드 하드포인트를 잡는다",[],["피벗축 기울기","앞뒤 인보드 하드포인트"],[]],
  st_caster_fix:[3,"트래블 중 캐스터 변화를 반영해 캐스터·기계적 트레일을 확정한다",[],["확정 캐스터·트레일"],[]],
  st_maxsteer:[1,"헤어핀을 돌 수 있는 최소 회전 반경에서 최대 조향각을 구한다",["최소 회전 반경"],["최대 조향각"],["헤어핀 외경 ≥ 9 m"]],
- st_arm:[2,"최대 조향각과 랙 최대 이송으로 너클암 길이와 타이로드 아웃보드 점을 잡는다",[],["너클암 길이","타이로드 아웃보드 점"],[]],
- st_ack:[3,"조향각별 목표 애커먼 %를 정해 너클암 각도를 정한다",["애커먼 % 곡선"],["너클암 각도"],[]],
+ st_arm:[2,"최대 조향각과 랙 최대 이송으로 스티어링 암 길이와 타이로드 아웃보드 점을 잡는다",[],["스티어링 암 길이","타이로드 아웃보드 점"],[]],
+ st_ack:[3,"조향각별 목표 애커먼 %를 정해 스티어링 암 각도를 정한다",["애커먼 % 곡선"],["스티어링 암 각도"],[]],
  st_rack:[4,"범프 스티어가 최소가 되는 랙 높이·앞뒤 위치(타이로드 인보드 점)를 잡는다",[],["랙 위치","타이로드 인보드 점"],[]],
  b_pedal:[5,"드라이버 발 위치와 프레임 공간에 맞춰 페달박스 위치를 정한다",["페달박스 위치"],[],["드라이버 템플릿"]],
  v_bumpsteer:[1,"트래블·롤 중 토 변화를 계산해 범프·롤 스티어를 확인한다",[],["토 변화 곡선"],[]],
@@ -19933,7 +19963,7 @@ const ACT = {
  fz2_frame:[5,"모든 마운트를 반영해 브래킷을 확정하고 지그를 발주한다",[],["브래킷 도면","지그 발주"],[]],
  u_outboard:[2,"P3에서 잡은 볼조인트·타이로드 아웃보드 점·푸시로드 하단점(아웃보드 하드포인트)을 하드포인트 표 v1에 확정한다. 이후 변경은 조정 범위 안에서만",[],["아웃보드 하드포인트"],[]],
  u_shaft:[2,"드라이브샤프트 플런지·각도 범위를 확인하고 CV를 정한다",["CV 모델"],["플런지·각도 범위"],[]],
- u_upright:[1,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 아웃보드 하드포인트·베어링·캘리퍼 마운트를 담은 업라이트·허브를 강성·무게 목표로 설계한다",["강성·무게 목표"],["업라이트·허브 형상"],[]],
+ u_upright:[1,"3D 형상 → P4-1 하중을 걸어 해석 → 경량화 → 도면 순으로 아웃보드 하드포인트·베어링·캘리퍼 마운트를 담은 너클·허브를 강성·무게 목표로 설계한다",["강성·무게 목표"],["너클·허브 형상"],[]],
  b_regen:[1,"회생과 유압 제동을 합치는 방식(블렌딩)을 정한다",["블렌딩 방식"],[],["브레이크 바이 와이어 금지"]],
  b_dist:[2,"최대 감속의 앞뒤 하중으로 목표 제동 배분(앞이 조금 먼저 잠김)을 정하고, 마스터실린더 지름 조합으로 기본 배분을 만든 뒤 밸런스 바로 미세 조정한다",["목표 제동 배분"],["마스터실린더 조합","밸런스 바 설정"],["네 바퀴 잠김·차체 회전 45° 이내, 유압만으로"]],
  b_disc:[3,"디스크 재질·두께·외경을 정하고, 제동 에너지로 온도 상승·열응력을 해석해 타공·경량화 형상과 가공 방법을 정한다",["재질","두께·외경","타공 형상"],["랩당 온도 상승","열응력"],[]],
@@ -19945,7 +19975,7 @@ const ACT = {
  ae_height:[8,"공력 개념(윙·플로어)의 차고·피치 민감도를 가정해 목표 차고 범위를 정한다. 하드포인트·스프링·안티가 이 차고를 지키도록 설계하고, 형상은 P4-6에서 확인한다",["목표 차고"],["차고 민감도"],[]],
  ae_mount:[3,"규정 강도·변형을 만족하는 윙 마운트를 설계한다",[],["마운트 하중"],["200 N·변형 규정"]],
  ae_duct:[4,"라디에이터로 공기를 보내는 덕트를 설계한다",[],["덕트 형상"],[]],
- w_fea:[1,"암·업라이트·로커·브래킷 강도를 해석한다",["안전계수"],["응력·변형"],[]],
+ w_fea:[1,"암·너클·로커·브래킷 강도를 해석한다",["안전계수"],["응력·변형"],[]],
  w_cg:[2,"실제 부품 무게로 무게·CG를 갱신해 목표와 비교한다",[],["무게·CG"],[]],
  d_torque:[1,"80 kW 출력 제한과 토크 한계 로직을 정한다",[],["토크 한계"],["80 kW","에너지 미터"]],
  d_regen:[2,"턴인 회생 크기와 효율 목표로 회생 전략을 정한다",["회생 토크 상한"],[],[]],
@@ -20020,7 +20050,7 @@ const CHIP = {
  s_rollgrad:"목표 롤 구배·총 롤강성", s_static:"정적 캠버·토", s_fvsa:"정면 IC 가로 위치 (y)", s_rc:"정면 IC 높이 (z)",
  f_zone:"인보드 후보 영역 (y, z)", s_inboard_f:"인보드 등가 피벗점 (y, z)",
  s_anti:"안티다이브·스쿼트 %", s_pivot:"인보드 앞·뒤 4점 (x, y, z)", st_caster_fix:"캐스터·트레일 최종값",
- st_maxsteer:"최대 조향각", st_arm:"타이로드 아웃보드 점 (x, y, z) (잠정)", st_ack:"너클암 각도 (평면도)", st_rack:"타이로드 인보드 점 (x, y, z)",
+ st_maxsteer:"최대 조향각", st_arm:"타이로드 아웃보드 점 (x, y, z) (잠정)", st_ack:"스티어링 암 각도 (평면도)", st_rack:"타이로드 인보드 점 (x, y, z)",
  v_bumpsteer:"토 변화 곡선 확인", v_3d:"기구학·간섭 검증", v_outboard:"아웃보드 조정 범위 판정",
  a_path:"푸시로드 하단점·로커 후보 (x, y, z)", f_space:"로커·댐퍼 공간",
  fz1_hp:"동결: 인보드 하드포인트·타이로드 인보드 점", u_outboard:"확정: 볼조인트·타이로드·푸시로드 하단점 (x, y, z)", fz1_node:"노드·브래킷 방식", fz1_jig:"노칭·지그 기준점",
@@ -20030,8 +20060,8 @@ const CHIP = {
  fz2_mount:"동결: 로커 피벗·댐퍼·ARB 마운트 (x, y, z)", fz2_rack:"동결: 랙·페달박스 고정점", fz2_motor:"동결: 모터·디퍼렌셜 고정점",
  fz2_bat:"동결: 배터리 박스 고정점", ae_mount:"동결: 윙 마운트 고정점", fz2_frame:"브래킷 도면·지그 발주",
  ld_case:"하중 케이스·배수", ld_hp:"링크 축력·하드포인트 하중 (Fx, Fy, Fz)",
- u_upright:"업라이트·허브 도면", u_shaft:"CV·플런지 범위", u_arm:"위시본 튜브·로드엔드 규격·도면", u_rocker:"로커·푸시로드 도면",
- st_link:"너클암·타이로드 도면", st_column:"칼럼·UJ 배치", st_sensor:"조향각 센서 방식", b_disc:"디스크 재질·두께·형상", b_pedalbox:"페달비·페달박스 도면",
+ u_upright:"너클·허브 도면", u_shaft:"CV·플런지 범위", u_arm:"위시본 튜브·로드엔드 규격·도면", u_rocker:"로커·푸시로드 도면",
+ st_link:"스티어링 암·타이로드 도면", st_column:"칼럼·UJ 배치", st_sensor:"조향각 센서 방식", b_disc:"디스크 재질·두께·형상", b_pedalbox:"페달비·페달박스 도면",
  f_tube:"튜브 사이즈", f_bracket:"브래킷·하중 경로",
  pt_mount:"모터 마운트·체인 부품 도면", bat_box:"배터리 박스 도면", cool_sel:"라디에이터·펌프 모델", e_hv:"회로도·회로 부품", e_sensor:"센서 목록·배선",
  ae_wing:"윙·플로어 형상", ae_duct:"덕트 형상", w_fea:"안전계수·해석 결과", w_cg:"실제 무게·CG", dw_draw:"제작 방법·공차·도면",
@@ -20047,13 +20077,13 @@ const CHIP = {
 const chipTxt = t => t.replace(/a_y/g,'a<sub>y</sub>').replace(/C_LA/g,'C<sub>L</sub>A').replace(/F([xyz])/g,'F<sub>$1</sub>').replace(/\(잠정\)/g,'<i class="fxp">잠정</i>');
 const PTREE = [
  {sys:"서스", parts:[
-  {n:"업라이트·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["아래 볼조인트 (x, y, z)","s_scrub","s_trail"],["위 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
+  {n:"너클·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["아래 볼조인트 (x, y, z)","s_scrub","s_trail"],["위 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
   {n:"위시본 (상·하)", d:"u_arm", why:"바퀴 궤적(기구학)을 만든다", p:[["인보드 앞·뒤 4점 (x, y, z)","s_inboard_f","s_pivot"],["아웃보드 볼조인트 2점 (x, y, z)","s_scrub","s_kpi","s_trail"],["푸시로드 하단점 (x, y, z)","a_path"],["링크 축력","ld_hp"]]},
   {n:"푸시로드·로커", d:"u_rocker", why:"바퀴 움직임을 스프링·댐퍼로 전달한다", p:[["푸시로드 하단점 (x, y, z)","a_path"],["로커 피벗 (x, y, z)","fz2_mount"],["모션비·로커 형상","a_mr"],["푸시로드 축력","ld_hp"]]},
   {n:"스프링·댐퍼·ARB", d:"a_spring", why:"차체 자세와 접지 하중을 조절한다", p:[["휠 레이트·롤강성 배분","a_wheelrate"],["히브·피치 요구 강성·서드 스프링","a_heave"],["스프링·ARB 강성","a_spring"],["댐퍼 세팅","a_damp"],["댐퍼 모델","p_damper"],["마운트 위치","fz2_mount"]]},
   {n:"드라이브샤프트·CV", d:"u_shaft", why:"구동력을 뒷바퀴로 전달한다", p:[["허브 위치·트래블","v_3d"],["디퍼렌셜 위치","l_pt"]]}]},
  {sys:"조향", parts:[
-  {n:"너클암·타이로드", d:"st_link", why:"랙 이동을 조향각으로 바꾼다", p:[["너클암 길이·각도","st_ack"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["타이로드 인보드 점 (x, y, z)","st_rack"],["타이로드 축력","ld_hp"]]},
+  {n:"스티어링 암·타이로드", d:"st_link", why:"랙 이동을 조향각으로 바꾼다", p:[["스티어링 암 길이·각도","st_ack"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["타이로드 인보드 점 (x, y, z)","st_rack"],["타이로드 축력","ld_hp"]]},
   {n:"랙", d:"p_rack", why:"핸들 회전을 직선 이동으로 바꾼다", p:[["이송비·최대 이송","p_rack"],["랙 위치","st_rack"],["고정점","fz2_rack"]]},
   {n:"칼럼·핸들·센서", d:"st_column", why:"드라이버 입력을 랙에 전달한다", p:[["핸들 위치","l_driver"],["유격 규정","st_column"],["조향각 센서","st_sensor"]]}]},
  {sys:"제동", parts:[
@@ -20916,8 +20946,8 @@ const CALC = {
     f:v=>{ const t=v.R*Math.tan(v.nu*D2R)-v.e;
       return [['t_mech = R·tanν − e', `${v.R}·tan ${v.nu}° − ${v.e} = <b>${f1(t)} mm</b>`],
               ['기계적 트레일에 의한 복원 모멘트', `M_z = F_y·t_mech = ${v.Fy}·${f1(t/1000,4)} = <b>${f1(v.Fy*t/1000)} N·m</b> (뉴매틱 트레일 제외)`]]; }},
-  maxsteer:{t:'최대 조향각 · 최소 회전 반경', ins:[['s','s_max','랙 최대 이송 (한쪽)','mm',30],['la','l_arm','너클암 길이','mm',75],['L','L','휠베이스','mm',1550]],
-    f:v=>{ const r=v.s/v.la; if(r>=1) return [['δ_max','랙 이송이 너클암보다 깁니다. 값을 확인하십시오.']];
+  maxsteer:{t:'최대 조향각 · 최소 회전 반경', ins:[['s','s_max','랙 최대 이송 (한쪽)','mm',30],['la','l_arm','스티어링 암 길이','mm',75],['L','L','휠베이스','mm',1550]],
+    f:v=>{ const r=v.s/v.la; if(r>=1) return [['δ_max','랙 이송이 스티어링 암보다 깁니다. 값을 확인하십시오.']];
       const d=Math.asin(r), R=v.L/Math.tan(d)/1000;
       return [['δ_max ≈ arcsin(s_max / l_arm)', `arcsin(${v.s}/${v.la}) = <b>${f1(d/D2R)}°</b>`],
               ['R_min ≈ L / tan δ_max', `${v.L/1000} / tan ${f1(d/D2R)}° = <b>${f1(R,2)} m</b>`]]; }},
@@ -22315,7 +22345,7 @@ function spNav(attr, prev, pv, next, nv){
   return `<button type="button" class="sp-arw sp-list" data-sysgo="" aria-label="시작 탭 목록으로"><i aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg></i><span>목록</span></button>
     <nav class="sp-side" aria-label="이전 · 다음">${prev?arw('sp-prev', pv, prev.t, '‹'):''}${next?arw('sp-next', nv, next.t, '›'):''}</nav>`; }
 /* 세부 목표 그림 (2026-11-25 관리자: 위쪽 큰 그림은 설명과 따로 놀고 세부 목표와 연결이 없음 → 세부 목표 카드마다 그 목표의 그림을 글 바로 옆에).
-   ①~⑧ 하나씩. 개념 도식이라 축에 숫자를 두지 않음 (모양은 식으로 계산). 차 그림은 FS 정면도: 더블위시본을 기구학으로 풀어 그림 (롤을 주면 위 · 아래 팔 길이를 지키며 업라이트가 움직여 캠버가 바뀜) */
+   ①~⑧ 하나씩. 개념 도식이라 축에 숫자를 두지 않음 (모양은 식으로 계산). 차 그림은 FS 정면도: 더블위시본을 기구학으로 풀어 그림 (롤을 주면 위 · 아래 팔 길이를 지키며 너클이 움직여 캠버가 바뀜) */
 const GS = (() => {
   const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12.5}"${o.a ? ` text-anchor="${o.a}"` : ''} fill="${o.c || 'var(--ink-2)'}"${o.b ? ' font-weight="600"' : ''}>${s}</text>`;
   const sub = s => `<tspan baseline-shift="sub" font-size="9.5">${s}</tspan>`;
@@ -22335,10 +22365,10 @@ const GS = (() => {
 
   /* ---- FS 정면도 (mm, 차 중심 x = 0, 지면 y = 0, 위 = +). 하드포인트는 일반적인 FS 차 크기의 예시 ---- */
   const HP = {t: 1200, tireR: 260, tireW: 200, lo: {px: 230, py: 120, bx: 545, by: 140}, up: {px: 270, py: 300, bx: 520, by: 360}};
-  /* 업라이트(오른쪽 바퀴)의 몸 좌표: 접지점 원점, 회전 th(라디안, 반시계 +) */
+  /* 너클(오른쪽 바퀴)의 몸 좌표: 접지점 원점, 회전 th(라디안, 반시계 +) */
   const rot = (p, th) => [p[0] * Math.cos(th) - p[1] * Math.sin(th), p[0] * Math.sin(th) + p[1] * Math.cos(th)];
   const upr = {L: [HP.lo.bx - HP.t / 2, HP.lo.by], U: [HP.up.bx - HP.t / 2, HP.up.by], W: [0, HP.tireR]};
-  /* 롤 phi(도, 차체가 오른쪽으로 기울면 +)에서 오른쪽(바깥) · 왼쪽(안쪽) 바퀴 자세를 풂: 미지수 = 접지점 x, 업라이트 각 th. 조건 = 위 · 아래 팔 길이 유지 */
+  /* 롤 phi(도, 차체가 오른쪽으로 기울면 +)에서 오른쪽(바깥) · 왼쪽(안쪽) 바퀴 자세를 풂: 미지수 = 접지점 x, 너클 각 th. 조건 = 위 · 아래 팔 길이 유지 */
   function solveSide(sign, phi) { const ph = -phi * Math.PI / 180, rc = [0, 40];   /* 차체 롤: 롤 중심 rc 둘레로 회전 (오른쪽으로 기울면 시계 방향) */
     const P = (x, y) => { const r = rot([x * sign - rc[0], y - rc[1]], ph); return [r[0] + rc[0], r[1] + rc[1]]; };
     const pl = P(HP.lo.px, HP.lo.py), pu = P(HP.up.px, HP.up.py);
@@ -22654,7 +22684,7 @@ const TOOL_LIST = [
   ['3','제동 시스템 사이징','P1','질량·무게중심, 마스터실린더·캘리퍼','제동 배분, 페달력, 잠김 순서'],
   ['4','축전지 팩 계산기','P1','셀 사양, 직렬·병렬, 세그먼트','팩 전압·용량·저항, 규정 확인, 부하 전압·출력'],
   ['5','서스 기하 3D','P3-1~3','하드포인트','캠버 게인, 롤센터, 안티 지오메트리'],
-  ['6','조향 기구 + 3D 검증','P3-4~5','도구 5, 랙·너클암','조향각 곡선, 애커먼, 범프 스티어'],
+  ['6','조향 기구 + 3D 검증','P3-4~5','도구 5, 랙·스티어링 암','조향각 곡선, 애커먼, 범프 스티어'],
   ['7','액추에이션·스프링','P3-6~7','로커·푸시로드, 스프링·ARB','모션비, 휠 레이트, 롤강성 배분'],
   ['8','하중 산출','P4-1','도구 1·5·7, 하중 케이스','하드포인트별 부재력'],
   ['9','냉각 계통 계산기','P4-5','회로 배치(라디 · 펌프 · 부품), 주행 평균 발열 · 차속','부품 · 냉각수 정상 온도, 주행 중 온도, 도구 2P 등가값'],
@@ -23757,8 +23787,8 @@ function M1EXSEED(){ const mass={}, o={n:0}, S0=m1Season(), S1=String(+S0 - 1);
   G('frame','시트 · 헤드레스트','s',760,0,380,[['시트',2.3],['헤드레스트',0.6],['벨트',1.1]]);
   G('frame','카울 · 언더트레이','s',1410,0,330,[['카울',5.2],['언더트레이',1.4],['패스너',0.02,24]]);
   [['왼',1],['오른',-1]].forEach(([sd,k])=>{
-    G('sus','앞 업라이트 assy '+sd,'uf',1560,560*k,240,[['너클',1.1],['허브',0.9],['디스크',0.7],['캘리퍼',0.8],['베어링',0.2,2],['휠',3.0],['타이어',4.6],['휠 너트',0.03,4],['위시본',0.7,2,1],['푸시로드',0.2,1,1],['로드엔드',0.05,4,1]]);
-    G('sus','뒤 업라이트 assy '+sd,'ur',0,550*k,240,[['너클',1.2],['허브',1.1],['디스크',0.7],['캘리퍼',0.7],['베어링',0.25,2],['휠',3.0],['타이어',4.6],['휠 너트',0.03,4],['위시본',0.75,2,1],['토 링크',0.15,1,1]]); });
+    G('sus','앞 업라이트 어셈블리 '+sd,'uf',1560,560*k,240,[['너클',1.1],['허브',0.9],['디스크',0.7],['캘리퍼',0.8],['베어링',0.2,2],['휠',3.0],['타이어',4.6],['휠 너트',0.03,4],['위시본',0.7,2,1],['푸시로드',0.2,1,1],['로드엔드',0.05,4,1]]);
+    G('sus','뒤 업라이트 어셈블리 '+sd,'ur',0,550*k,240,[['너클',1.2],['허브',1.1],['디스크',0.7],['캘리퍼',0.7],['베어링',0.25,2],['휠',3.0],['타이어',4.6],['휠 너트',0.03,4],['위시본',0.75,2,1],['토 링크',0.15,1,1]]); });
   G('sus','댐퍼 · 벨크랭크 (앞)','s',1410,0,520,[['댐퍼',0.8,2,1],['벨크랭크',0.4,2],['ARB',0.6,0]]);
   G('sus','댐퍼 · 벨크랭크 (뒤)','s',110,0,470,[['댐퍼',0.8,2,1],['벨크랭크',0.4,2],['ARB',0.6,1]]);
   G('str','조향','s',1660,0,210,[['랙 · 피니언',1.3],['타이로드',0.2,2,1],['스티어링 휠',0.9],['칼럼',0.4]]);
@@ -23858,7 +23888,7 @@ function m1MassHTML(){ const gs = m1Groups(), ed = m1CanEdit(), D = WB.R && WB.R
       <li>옮기기: 카드 왼쪽 위 점 손잡이를 끌기 (줄마다 왼쪽부터 채움)</li>
       <li>놓는 곳: 카드 위 = 그 앞에 끼움 · 줄 끝 빈칸 = 그 줄 끝 · 줄 사이 = 새 줄</li>
       <li>좌표 = 어셈블리 하나의 무게중심, 질량 = 항목 질량 × 개수의 합 (개수 0 = 빠짐)</li>
-      <li>½ 체크: 차체와 업라이트를 잇는 부품(드라이브샤프트 · 링크 · 스프링 · 댐퍼) → 질량 절반을 반대쪽(현가상 ↔ 현가하)으로</li>
+      <li>½ 체크: 차체와 너클을 잇는 부품(드라이브샤프트 · 링크 · 스프링 · 댐퍼) → 질량 절반을 반대쪽(현가상 ↔ 현가하)으로</li>
       <li>복사로 만든 좌우 대칭 어셈블리는 y 부호와 이름의 왼/오른이 바뀜</li>
       <li>드라이버 카드의 몸무게 · 장비 = 드라이버 모델과 같은 값</li></ul></div>`; }
 /* 걸침(½): 체크한 항목은 질량 절반을 반대쪽으로. 현가하 카드 → 현가상. 현가상 카드 → 가장 가까운(3차원 거리) 현가하 카드의 앞 · 뒤
@@ -23867,7 +23897,7 @@ function m1HalfTo(g, gs){ if((g.cat||'s')!=='s') return {cat:'s'};
   let best = null, bd = Infinity; gs.forEach(u => { if(u.cat!=='uf' && u.cat!=='ur') return; const d = Math.hypot((+u.x||0) - (+g.x||0), (+u.y||0) - (+g.y||0), (+u.z||0) - (+g.z||0)); if(d < bd){ bd = d; best = u; } });
   return best ? {cat:best.cat, near:best.name||''} : {cat:null}; }
 function m1HalfTip(g, gs){ const h = m1HalfTo(g, gs);
-  return '걸침: 체크하면 이 항목 질량의 절반은 ' + (h.cat==='s' ? '현가상' : h.cat ? `${h.cat==='uf' ? '앞' : '뒤'} 현가하 (가장 가까운 현가하 카드: ${h.near || '이름 없음'})` : '현가하 (현가하 카드가 없어 휠베이스 절반 기준으로 앞 · 뒤)') + '으로 셉니다. 드라이브샤프트 · 링크 · 스프링 · 댐퍼처럼 차체와 업라이트를 잇는 부품'; }
+  return '걸침: 체크하면 이 항목 질량의 절반은 ' + (h.cat==='s' ? '현가상' : h.cat ? `${h.cat==='uf' ? '앞' : '뒤'} 현가하 (가장 가까운 현가하 카드: ${h.near || '이름 없음'})` : '현가하 (현가하 카드가 없어 휠베이스 절반 기준으로 앞 · 뒤)') + '으로 셉니다. 드라이브샤프트 · 링크 · 스프링 · 댐퍼처럼 차체와 너클을 잇는 부품'; }
 /* 카드 끌어 옮기기 (휴대폰 홈 화면처럼)
    - 빈칸에 놓음: 그 자리로
    - 다른 카드 위에 놓음: 그 자리에 끼워 넣고, 원래 있던 카드부터 읽는 순서(왼→오른, 줄 끝 → 다음 줄 첫 칸)로 한 칸씩 밀림. 첫 빈칸(끌어서 비운 원래 자리 포함)에서 멈춤
@@ -24168,7 +24198,7 @@ const M1TOUR = [
   ['#wb .m1-tabs', '표 입력', '[부품 질량 표]는 어셈블리별 질량과 위치, [드라이버 모델]은 드라이버 자세와 체절 질량입니다.', m1TT('mass')],
   ['#m1list [data-m1g]', '어셈블리 카드', '카드 하나가 어셈블리 하나입니다. 좌표는 그 어셈블리의 무게중심이고, 질량은 항목의 질량 × 개수 합입니다. 개수를 0으로 하면 그 항목은 빠집니다. 왼쪽 위 동그라미로 카드 색을, 오른쪽 위 단추로 좌우 바꿔 복사 · 지우기를 합니다.', m1TT('mass')],
   ['#m1list [data-m1g] .m1-grip', '카드 옮기기', '점 손잡이를 끌어 옮깁니다. 카드는 줄마다 왼쪽부터 채워집니다. 다른 카드 위에 놓으면 그 앞에 끼워 넣고(줄이 넘치면 마지막 카드가 바로 아래 새 줄로), 줄 끝 빈칸에 놓으면 그 줄 끝에 붙고, 줄 사이에 놓으면 새 줄이 생깁니다. 끄는 동안 파란 선으로 들어갈 자리를 보여 줍니다.', m1TT('mass')],
-  ['#m1list [data-m1g] .m1-half', '걸침 ½ 체크', '드라이브샤프트(CV축) · 위시본 · 푸시로드 · 타이로드 · 스프링 · 댐퍼처럼 한쪽은 차체, 한쪽은 업라이트에 붙는 부품은 ½을 체크합니다. 체크한 항목은 질량 절반을 반대쪽으로 셉니다. 현가하 카드면 절반은 현가상으로, 현가상 카드(예: 구동계의 CV축)면 가장 가까운 현가하 카드 쪽(앞 · 뒤)으로 갑니다. 총질량 · 무게중심 · 코너웨이트는 그대로이고 현가상 · 현가하질량만 바뀝니다. 체크 칸에 마우스를 올리면 절반이 갈 곳이 나옵니다.', m1TT('mass')],
+  ['#m1list [data-m1g] .m1-half', '걸침 ½ 체크', '드라이브샤프트(CV축) · 위시본 · 푸시로드 · 타이로드 · 스프링 · 댐퍼처럼 한쪽은 차체, 한쪽은 너클에 붙는 부품은 ½을 체크합니다. 체크한 항목은 질량 절반을 반대쪽으로 셉니다. 현가하 카드면 절반은 현가상으로, 현가상 카드(예: 구동계의 CV축)면 가장 가까운 현가하 카드 쪽(앞 · 뒤)으로 갑니다. 총질량 · 무게중심 · 코너웨이트는 그대로이고 현가상 · 현가하질량만 바뀝니다. 체크 칸에 마우스를 올리면 절반이 갈 곳이 나옵니다.', m1TT('mass')],
   ['#m1list .m1-drvc', '드라이버 카드', '첫 줄 첫 칸에 고정입니다. 계산에 넣을 드라이버(1st · 2nd · 3rd)를 고르고, 몸무게와 장비는 여기서 고쳐도 드라이버 모델과 같은 값이 됩니다. 좌표는 드라이버 모델이 계산한 무게중심입니다.', m1TT('mass')],
   ['#wb .m1-gadd', '어셈블리 더하기', '새 어셈블리 카드를 만듭니다. 이름 · 범주(현가상 · 현가하 앞 · 뒤) · 좌표 · 항목을 채웁니다.', m1TT('mass')],
   ['#m1dfig', '드라이버 그림', '흰 점(엉덩이점 · 발목 · 핸들)을 끌어 자세를 맞춥니다. 그림 위 숫자(체절 길이 · 등받이 · 목 각도 · 발 각도 · 좌표)를 누르면 그 자리에서 고칩니다. 빨간 기호가 드라이버 무게중심입니다.', m1TT('drv')],
@@ -31766,7 +31796,7 @@ function calc(I) {
 <script>
 /* ============================================================
    도구 5 서스 기하 (3D 기구학) — docs/TOOLS-PLAN.md 5절
-   - 더블 위시본 3D 하드포인트(축마다 8 점)로 업라이트 자세를 풀어 롤센터 · 순간중심 · 캠버 게인 · KPI · 캐스터 · 스크럽 · 트레일 ·
+   - 더블 위시본 3D 하드포인트(축마다 8 점)로 너클 자세를 풀어 롤센터 · 순간중심 · 캠버 게인 · KPI · 캐스터 · 스크럽 · 트레일 ·
      범프 / 롤 스티어 · 안티다이브 · 안티리프트 · 안티스쿼트, 휠 트래블 곡선(캠버 · 토 · 롤센터 · 윤거 · KPI · 캐스터)
    - 기본 점 = 2024 REF4 STEP(`REF4_Assy_07.22.STEP`) 왼쪽 바퀴 로드엔드 볼 중심 (차 좌표로 옮김: x = 앞 +, 바퀴 중심 0 · y = 바깥 + · z = 지면 위 +)
    - 공통 엔진 K3D (계산 코드 맨 앞) 는 도구 6 · 7 · 8 도 같이 씀. 입력 칸 만드는 k3dIn · 기본 점 K3D_HP 도 여기서 정의 (도구 6 · 7 · 8 이 뒤에 읽힘)
@@ -31867,8 +31897,8 @@ WB_TOOLS['5'] = {
      src:'볼조인트는 측면에서 회전축과 평행하게 움직임 → 측면 순간중심 = 아래 선 z = 100 과 위 선 z = 300 + 0.2 x 의 교점 (−1000, 100). tanθ = 100 ÷ 1000, 안티다이브 = 0.1 × 1550 ÷ 290 × 0.736 = 39.338 %'},
     {n:'안티리프트 · 안티스쿼트 (뒤: 위 팔 기울기 −0.2 → 순간중심 (1000, 100), 바퀴 중심 236)', I:{r_lf_x:175, r_lf_y:200, r_lf_z:100, r_lr_x:-175, r_lr_y:200, r_lr_z:100, r_lo_x:0, r_lo_y:560, r_lo_z:100, r_uf_x:175, r_uf_y:250, r_uf_z:265, r_ur_x:-175, r_ur_y:250, r_ur_z:335, r_uo_x:0, r_uo_y:560, r_uo_z:300, r_ti_x:-70, r_ti_y:200, r_ti_z:100, r_to_x:-70, r_to_y:560, r_to_z:100, r_load:236}, expect:{sv_x_r:1000, sv_z_r:100, anti_lift:14.110345, anti_squat:-72.689655},
      src:'안티리프트 (접지점 기준) = 0.1 × 1550 ÷ 290 × 0.264 = 14.110 %, 안티스쿼트 (안쪽 구동 → 바퀴 중심 기준) tanθ = (100 − 236) ÷ 1000 = −0.136 → −0.136 × 1550 ÷ 290 = −72.69 %'},
-    {n:'범프 스티어 (팔 평행 · 같은 길이 360, 킹핀 수직, 타이로드 안쪽이 50 mm 높음, 너클암 70 mm 뒤)', I:{f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:560, f_lo_z:100, f_uf_x:175, f_uf_y:200, f_uf_z:300, f_ur_x:-175, f_ur_y:200, f_ur_z:300, f_uo_x:0, f_uo_y:560, f_uo_z:300, f_ti_x:-70, f_ti_y:200, f_ti_z:250, f_to_x:-70, f_to_y:560, f_to_z:200}, expect:{bs_f:0.113682, rs_f:1.190476},
-     src:'업라이트 평행 이동 (ω = 0) + 킹핀 둘레 ψ. 타이로드 길이 일정: 2 × 360 × (−70 dψ/ds) + 2 × (s − 50) = 0 (s = 0) → dψ/ds = −100 ÷ 50400 rad/mm → 토인 +0.11368 °/mm, 롤 스티어 = 0.11368 × 600 × π/180 = 1.1905 °/°'}
+    {n:'범프 스티어 (팔 평행 · 같은 길이 360, 킹핀 수직, 타이로드 안쪽이 50 mm 높음, 스티어링 암 70 mm 뒤)', I:{f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:560, f_lo_z:100, f_uf_x:175, f_uf_y:200, f_uf_z:300, f_ur_x:-175, f_ur_y:200, f_ur_z:300, f_uo_x:0, f_uo_y:560, f_uo_z:300, f_ti_x:-70, f_ti_y:200, f_ti_z:250, f_to_x:-70, f_to_y:560, f_to_z:200}, expect:{bs_f:0.113682, rs_f:1.190476},
+     src:'너클 평행 이동 (ω = 0) + 킹핀 둘레 ψ. 타이로드 길이 일정: 2 × 360 × (−70 dψ/ds) + 2 × (s − 50) = 0 (s = 0) → dψ/ds = −100 ÷ 50400 rad/mm → 토인 +0.11368 °/mm, 롤 스티어 = 0.11368 × 600 × π/180 = 1.1905 °/°'}
   ],
   code: `// ================================================================
 // 3D 서스 기구학 엔진 (도구 5 · 6 · 7 · 8 공통) — 더블 위시본, 왼쪽 바퀴 (오른쪽 = 거울)
@@ -31877,10 +31907,10 @@ WB_TOOLS['5'] = {
 // 점 (축 s = f · r): 아래 팔 안쪽 앞 LF · 뒤 LR, 바깥 (볼조인트) LO, 위 팔 UF · UR · UO, 타이로드 (뒤는 토 링크) 안쪽 TI · 바깥 TO
 //   입력 이름 = s_점_x · s_점_y · s_점_z (예: f_lf_x). 바퀴: 윤거 t (정지 접지점 y = t/2, z = 0), 하중 반경 r (접지점 → 바퀴 중심),
 //   정적 캠버 (위가 안쪽이면 −) · 정적 토 (토인 +) [deg]
-// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 업라이트 킹핀 둘레 각 ψ 를 미지수로
-//   ① |UO − LO| = 처음 길이 (업라이트 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
-//   를 뉴턴법 (수치 야코비안) 으로 풂. 업라이트 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
-// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 업라이트 각속도 ω = ½ Σ eᵢ × ėᵢ → 업라이트에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
+// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 너클 킹핀 둘레 각 ψ 를 미지수로
+//   ① |UO − LO| = 처음 길이 (너클 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
+//   를 뉴턴법 (수치 야코비안) 으로 풂. 너클 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
+// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 너클 각속도 ω = ½ Σ eᵢ × ėᵢ → 너클에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
 //   정면 순간중심 = CP − (0, v_z/ω_x, −v_y/ω_x),  롤센터 (대칭) = 접지점 → 순간중심 선이 y = 0 과 만나는 높이 = CP_z + CP_y v_y ÷ v_z
 //   측면: 앞 안티다이브 tanθ = v_x ÷ v_z (접지점 경로, 바깥 브레이크), 뒤 안티리프트 tanθ = −v_x ÷ v_z, 뒤 안티스쿼트 tanθ = −v_x,WC ÷ v_z,WC (안쪽 구동)
 const K3D = (() => {
@@ -31935,7 +31965,7 @@ const K3D = (() => {
       for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
     return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
   }
-  // 업라이트 직교 3 축 (각속도 계산용)
+  // 너클 직교 3 축 (각속도 계산용)
   const triad = X => { const e1 = unit(sub(X.UO, X.LO)), e2 = unit(cross(e1, sub(X.TO, X.LO))); return [e1, e2, cross(e1, e2)]; };
   // 정지 자세 둘레 순간 운동 · 기하 값
   function metrics(A, sz0, rk) {
@@ -31944,7 +31974,7 @@ const K3D = (() => {
     const tp = triad(Xp), tm = triad(Xm), t0 = triad(X0);
     let w = [0, 0, 0]; for (let i = 0; i < 3; i++) w = add(w, cross(t0[i], mul(sub(tp[i], tm[i]), 1 / (2 * h))));
     w = mul(w, 0.5);                                                                     // [rad/mm]
-    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 업라이트에 붙은 접지점 (바퀴가 업라이트와 함께 도는 점) 속도
+    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 너클에 붙은 접지점 (바퀴가 너클과 함께 도는 점) 속도
     const CP = X0.CP, k = X0.kp;
     const fin = (x, lim) => Math.abs(x) > lim ? NaN : x;
     const icy = Math.abs(w[0]) > 1e-12 ? CP[1] - v[2] / w[0] : NaN, icz = Math.abs(w[0]) > 1e-12 ? CP[2] + v[1] / w[0] : NaN;
@@ -32004,8 +32034,8 @@ function calc(I) {
 <script>
 /* ============================================================
    도구 6 조향 (3D 기구학) — docs/TOOLS-PLAN.md 5절
-   - 앞축 3D 하드포인트(도구 5 와 같은 8 점, 엔진 K3D)로 랙을 옮기며 업라이트 자세를 풀어 바퀴 조향각(안 · 바깥), 조향비, 애커먼 %, 최대 조향각, 최소 회전 반경,
-     최대 조향에서 캠버 · 잭킹, 유효 너클암, 범프 스티어
+   - 앞축 3D 하드포인트(도구 5 와 같은 8 점, 엔진 K3D)로 랙을 옮기며 너클 자세를 풀어 바퀴 조향각(안 · 바깥), 조향비, 애커먼 %, 최대 조향각, 최소 회전 반경,
+     최대 조향에서 캠버 · 잭킹, 유효 스티어링 암, 범프 스티어
    - 기본 점 = 2024 REF4 STEP (도구 5 의 K3D_HP). 킹핀이 수직 · 링크가 한 평면이면 예전 윗면 2D 결과와 같아짐 (검증표)
    - 대시보드로 steer_ratio · ackermann · delta_max · rmin · knuckle_l 을 보냄. [도구 2P 로 조향각 표 보내기] = 핸들 각 → 안 · 바깥 바퀴 각 곡선을 도구 2P 로 복사 (도구 2P 가 링크 기하로 계산)
    ============================================================ */
@@ -32032,7 +32062,7 @@ WB_TOOLS['6'] = {
     ...k3dIn('f', t6Pt),
   ],
   outputs:[
-    {k:'tie_l', n:'타이로드 길이', u:'mm', d:1, g:'링크 · 조향비'}, {k:'arm_l', n:'너클암 (킹핀축 ~ 타이로드 바깥 볼)', u:'mm', d:1, g:'링크 · 조향비'}, {k:'knuckle_l', dk:'knuckle_l', d:1, g:'링크 · 조향비'},
+    {k:'tie_l', n:'타이로드 길이', u:'mm', d:1, g:'링크 · 조향비'}, {k:'arm_l', n:'스티어링 암 (킹핀축 ~ 타이로드 바깥 볼)', u:'mm', d:1, g:'링크 · 조향비'}, {k:'knuckle_l', dk:'knuckle_l', d:1, g:'링크 · 조향비'},
     {k:'steer_ratio', dk:'steer_ratio', d:2, g:'링크 · 조향비'}, {k:'hw_max', n:'핸들 최대 각 (한쪽)', u:'°', d:0, g:'링크 · 조향비'},
     {k:'d_in_ref', n:'안쪽 바퀴', u:'°', d:2, g:'기준 조향각에서'}, {k:'d_out_ref', n:'바깥 바퀴', u:'°', d:2, g:'기준 조향각에서'}, {k:'d_ideal_ref', n:'완전 애커먼 안쪽 각', u:'°', d:2, g:'기준 조향각에서'},
     {k:'ackermann', dk:'ackermann', d:1, g:'기준 조향각에서'},
@@ -32051,18 +32081,18 @@ WB_TOOLS['6'] = {
   verifyBase:{camber_f:0, toe_f:0, tf:1200, r_load:236, L:1550, fr:47.5, rack_c:90, rack_travel:30, d_ref:15,
     f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:560, f_lo_z:100, f_uf_x:175, f_uf_y:200, f_uf_z:300, f_ur_x:-175, f_ur_y:200, f_ur_z:300, f_uo_x:0, f_uo_y:560, f_uo_z:300, f_ti_x:-70, f_ti_y:200, f_ti_z:200, f_to_x:-70, f_to_y:545, f_to_z:200},   // 검증 기본 = 킹핀 수직 · 링크 한 평면 (예전 윗면 2D 와 같은 꼴)
   verify: [
-    {n:'조향비 (가운데) = 2π × 너클암 길이 ÷ 랙 이송비', I:{}, expect:{knuckle_l:70, steer_ratio:4.886922},
-     src:'타이로드가 옆으로 곧고 너클암 수직 거리 70 mm → 작은 각에서 δ = s ÷ 70 [rad], 핸들 = s ÷ 90 × 360° → 조향비 = 360 × 70 ÷ (90 × 180/π) = 4.8869'},
-    {n:'링크 길이 (너클암 끝 −70, −15 · 랙 볼 −70, 200 · 킹핀 560)', I:{}, expect:{tie_l:345, arm_l:71.589105},
-     src:'타이로드 = |(−70, 545) − (−70, 200)| = 345 mm, 너클암 = √(70² + 15²) = 71.589 mm'},
+    {n:'조향비 (가운데) = 2π × 스티어링 암 길이 ÷ 랙 이송비', I:{}, expect:{knuckle_l:70, steer_ratio:4.886922},
+     src:'타이로드가 옆으로 곧고 스티어링 암 수직 거리 70 mm → 작은 각에서 δ = s ÷ 70 [rad], 핸들 = s ÷ 90 × 360° → 조향비 = 360 × 70 ÷ (90 × 180/π) = 4.8869'},
+    {n:'링크 길이 (스티어링 암 끝 −70, −15 · 랙 볼 −70, 200 · 킹핀 560)', I:{}, expect:{tie_l:345, arm_l:71.589105},
+     src:'타이로드 = |(−70, 545) − (−70, 200)| = 345 mm, 스티어링 암 = √(70² + 15²) = 71.589 mm'},
     {n:'완전 애커먼 안쪽 각 · 최소 회전 반경 식 (링크로 구한 안쪽 27.1688° · 바깥 24.1895°)', I:{}, expect:{d_ideal_ref:17.700383, r_axle:3.235308, rmin:3.318023, r_outer:4.136676},
      src:'완전: cot δ안 = cot 14.5389° − 1120 ÷ 1550 → 17.7004°. 최대: cot δe = (cot 27.1688° + cot 24.1895°) ÷ 2 → 뒤축 반경 1.55 cot δe = 3.2353 m, CG = √(3.2353² + (1.55 × 0.475)²) = 3.3180 m, 바깥 앞바퀴 = √((3.2353 + 0.6)² + 1.55²) = 4.1367 m'},
     {n:'핸들 최대 각 = 랙 최대 이송 ÷ 이송비 × 360°', I:{rack_travel:30, rack_c:90}, expect:{hw_max:120},
      src:'30 ÷ 90 × 360 = 120°'},
     {n:'3D → 2D: 킹핀 수직 (볼조인트 y 560) · 링크가 z 200 한 평면이면 예전 윗면 2D 결과 그대로', I:{}, expect:{y_g:560, kpi_o:0, caster_o:0, cam_in_max:0, jack_in:0, d_in_ref:15.46114, d_out_ref:14.53886},
-     src:'예전 2D 도구 (킹핀 y 560 · 너클암 끝 (−70, −15) · 랙 볼 (−70, 200)) 의 기준 조향각 안 · 바깥 값과 같음, 캐스터 · KPI 0 → 캠버 · 잭킹 0'},
+     src:'예전 2D 도구 (킹핀 y 560 · 스티어링 암 끝 (−70, −15) · 랙 볼 (−70, 200)) 의 기준 조향각 안 · 바깥 값과 같음, 캐스터 · KPI 0 → 캠버 · 잭킹 0'},
     {n:'캐스터 8.53° (위 볼조인트 30 mm 뒤) · 랙 30 mm → 안 · 바깥 조향각 · 캠버 · 잭킹 (독립 구현 비교)', I:{f_uo_x:-30, f_uf_x:145, f_ur_x:-205}, expect:{caster_o:8.530766, trail_o:15, delta_max:38.363619, d_out_max:30.555175, cam_in_max:5.318763, cam_out_max:-4.360661, jack_in:-1.016123, jack_out:-0.683175},
-     src:'캐스터 = atan(30 ÷ 200), 트레일 = 30 × 100 ÷ 200 = 15 mm. 조향 값은 업라이트 6 자유도 (회전 벡터 + 이동) 를 거리 구속 6 개 (팔 다리 4 · 타이로드 · 바퀴 중심 높이) 로 따로 푼 Python (scipy fsolve) 결과. 캐스터 + 이면 안쪽 바퀴 캠버 +, 바깥 −'}
+     src:'캐스터 = atan(30 ÷ 200), 트레일 = 30 × 100 ÷ 200 = 15 mm. 조향 값은 너클 6 자유도 (회전 벡터 + 이동) 를 거리 구속 6 개 (팔 다리 4 · 타이로드 · 바퀴 중심 높이) 로 따로 푼 Python (scipy fsolve) 결과. 캐스터 + 이면 안쪽 바퀴 캠버 +, 바깥 −'}
   ],
   code: `// ================================================================
 // 3D 서스 기구학 엔진 (도구 5 · 6 · 7 · 8 공통) — 더블 위시본, 왼쪽 바퀴 (오른쪽 = 거울)
@@ -32071,10 +32101,10 @@ WB_TOOLS['6'] = {
 // 점 (축 s = f · r): 아래 팔 안쪽 앞 LF · 뒤 LR, 바깥 (볼조인트) LO, 위 팔 UF · UR · UO, 타이로드 (뒤는 토 링크) 안쪽 TI · 바깥 TO
 //   입력 이름 = s_점_x · s_점_y · s_점_z (예: f_lf_x). 바퀴: 윤거 t (정지 접지점 y = t/2, z = 0), 하중 반경 r (접지점 → 바퀴 중심),
 //   정적 캠버 (위가 안쪽이면 −) · 정적 토 (토인 +) [deg]
-// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 업라이트 킹핀 둘레 각 ψ 를 미지수로
-//   ① |UO − LO| = 처음 길이 (업라이트 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
-//   를 뉴턴법 (수치 야코비안) 으로 풂. 업라이트 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
-// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 업라이트 각속도 ω = ½ Σ eᵢ × ėᵢ → 업라이트에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
+// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 너클 킹핀 둘레 각 ψ 를 미지수로
+//   ① |UO − LO| = 처음 길이 (너클 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
+//   를 뉴턴법 (수치 야코비안) 으로 풂. 너클 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
+// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 너클 각속도 ω = ½ Σ eᵢ × ėᵢ → 너클에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
 //   정면 순간중심 = CP − (0, v_z/ω_x, −v_y/ω_x),  롤센터 (대칭) = 접지점 → 순간중심 선이 y = 0 과 만나는 높이 = CP_z + CP_y v_y ÷ v_z
 //   측면: 앞 안티다이브 tanθ = v_x ÷ v_z (접지점 경로, 바깥 브레이크), 뒤 안티리프트 tanθ = −v_x ÷ v_z, 뒤 안티스쿼트 tanθ = −v_x,WC ÷ v_z,WC (안쪽 구동)
 const K3D = (() => {
@@ -32129,7 +32159,7 @@ const K3D = (() => {
       for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
     return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
   }
-  // 업라이트 직교 3 축 (각속도 계산용)
+  // 너클 직교 3 축 (각속도 계산용)
   const triad = X => { const e1 = unit(sub(X.UO, X.LO)), e2 = unit(cross(e1, sub(X.TO, X.LO))); return [e1, e2, cross(e1, e2)]; };
   // 정지 자세 둘레 순간 운동 · 기하 값
   function metrics(A, sz0, rk) {
@@ -32138,7 +32168,7 @@ const K3D = (() => {
     const tp = triad(Xp), tm = triad(Xm), t0 = triad(X0);
     let w = [0, 0, 0]; for (let i = 0; i < 3; i++) w = add(w, cross(t0[i], mul(sub(tp[i], tm[i]), 1 / (2 * h))));
     w = mul(w, 0.5);                                                                     // [rad/mm]
-    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 업라이트에 붙은 접지점 (바퀴가 업라이트와 함께 도는 점) 속도
+    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 너클에 붙은 접지점 (바퀴가 너클과 함께 도는 점) 속도
     const CP = X0.CP, k = X0.kp;
     const fin = (x, lim) => Math.abs(x) > lim ? NaN : x;
     const icy = Math.abs(w[0]) > 1e-12 ? CP[1] - v[2] / w[0] : NaN, icz = Math.abs(w[0]) > 1e-12 ? CP[2] + v[1] / w[0] : NaN;
@@ -32162,12 +32192,12 @@ const K3D = (() => {
 // ================================================================
 // 입력 I : 앞축 하드포인트 8 점 (f_…), 윤거 tf · 하중 반경 r_load · 정적 캠버 camber_f · 토 toe_f, 휠베이스 L, 앞 하중 비율 fr,
 //          랙 이송비 rack_c [mm/rev], 랙 최대 이송 rack_travel [mm, 가운데에서 한쪽], 기준 조향각 d_ref [deg, 두 바퀴 평균]
-// 조향: 타이로드 안쪽 점을 y 로 s 만큼 옮기고 (휠 트래블 0 = 바퀴 중심 높이 고정) 업라이트 자세를 풂. 바퀴 조향각 = 지면에서 본 진행 방향 변화.
+// 조향: 타이로드 안쪽 점을 y 로 s 만큼 옮기고 (휠 트래블 0 = 바퀴 중심 높이 고정) 너클 자세를 풂. 바퀴 조향각 = 지면에서 본 진행 방향 변화.
 //   오른쪽 바퀴 (거울) 의 조향각 (랙 s) = −(왼쪽 바퀴, 랙 −s). 조향각 + = 위에서 반시계 (왼쪽 선회)
 // 결과: 조향비 = 핸들 각 ÷ 두 바퀴 평균 조향각 (s → 0),  핸들 각 = s ÷ rack_c × 360
 //   애커먼 % = (δ안 − δ바깥) ÷ (δ안,완전 − δ바깥) × 100,  완전: cot δ바깥 − cot δ안 = 2 y_G ÷ L  (y_G = 킹핀축이 지면과 만나는 y)
 //   최소 회전 반경 (CG 경로, 아주 느리게): 자전거 등가 cot δe = (cot δ안 + cot δ바깥) ÷ 2 → 뒤축 가운데 R = L cot δe, CG = √(R² + (L × 앞 무게 몫)²), 바깥 앞바퀴 = √((R + t/2)² + L²)
-//   유효 너클암 = 킹핀축 둘레 타이로드 힘의 팔 = |((TO − LO) × u_타이로드) · k|,  너클암 (직선) = 킹핀축에서 TO 까지 거리 |k × (TO − LO)|
+//   유효 스티어링 암 = 킹핀축 둘레 타이로드 힘의 팔 = |((TO − LO) × u_타이로드) · k|,  스티어링 암 (직선) = 킹핀축에서 TO 까지 거리 |k × (TO − LO)|
 //   최대 조향에서 캠버 (차체 기준) · 잭킹 (접지점이 차체에 대해 내려가는 양 = 그 바퀴에서 차체가 들리는 양, 바퀴 중심 높이 고정일 때)
 function calc(I) {
   if (!(I.rack_c > 0) || !(I.rack_travel > 0) || !(I.L > 0)) throw new Error('랙 이송비 · 최대 이송 · 휠베이스는 0 보다 커야 합니다.');
@@ -32192,7 +32222,7 @@ function calc(I) {
   let lo = 0, hi = I.rack_travel * 3; const mean = s => { const q = io(s); return (q.i + q.o) / 2; };
   for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (mean(m) < I.d_ref) lo = m; else hi = m; }   // 못 가는 이송 (NaN) 은 '넘음' 쪽
   const qr = io((lo + hi) / 2), qm = io(I.rack_travel);
-  if (!isFinite(qm.i) || !isFinite(qm.o)) throw new Error('랙 최대 이송까지 기구가 움직이지 못합니다 (타이로드 · 너클암이 일직선을 넘음). 랙 최대 이송을 줄이세요.');
+  if (!isFinite(qm.i) || !isFinite(qm.o)) throw new Error('랙 최대 이송까지 기구가 움직이지 못합니다 (타이로드 · 스티어링 암이 일직선을 넘음). 랙 최대 이송을 줄이세요.');
   const Rr = q => I.L / 1000 / Math.tan(acotd((cot(q.i) + cot(q.o)) / 2) * D), lr = I.L / 1000 * I.fr / 100, R0 = Rr(qm);
   const m5 = K3D.metrics(A);
   const xs = [], sg = { di: [], dout: [], dideal: [], ack: [], ci: [], co: [], ji: [], jo: [] };
@@ -32295,7 +32325,7 @@ WB_TOOLS['7'] = {
      src:'바퀴 1 mm 오름 → 아래 팔 끝 (반경 360) 1 mm → 푸시로드 점 (반경 200) 200/360 mm 위로 → 로커 (팔 100) 회전 200/360 ÷ 100 rad → 댐퍼 점 (팔 100) 200/360 mm 수평 → MR = 0.5556, 휠 레이트 = 45 × 0.5556² = 13.889 N/mm'},
     {n:'댐퍼 규격 손계산 (같은 기하 · 규격 210 · 스트로크 50 → 정지 눌림 10, 바닥 = 댐퍼 160 · 끝 = 210 mm 에서 로커 각 → 푸시로드 원 교점 → 바퀴 360 sin φ)', I:{sh_l_f:210, sh_s_f:50, mr_m:1, pa_arm_f:0, camber_f:0, tf:1200, r_load:236, ks_f:45, f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:560, f_lo_z:100, f_uf_x:175, f_uf_y:200, f_uf_z:300, f_ur_x:-175, f_ur_y:200, f_ur_z:300, f_uo_x:0, f_uo_y:560, f_uo_z:300, f_ti_x:-70, f_ti_y:200, f_ti_z:100, f_to_x:-70, f_to_y:560, f_to_z:100, f_pa_x:0, f_pa_y:400, f_pa_z:100, f_pr_x:0, f_pr_y:400, f_pr_z:300, f_rp_x:0, f_rp_y:300, f_rp_z:300, f_rq_x:100, f_rq_y:300, f_rq_z:300, f_dr_x:0, f_dr_y:300, f_dr_z:400, f_db_x:0, f_db_y:100, f_db_z:400}, expect:{sh_sag_f:10, sh_bump_f:72.486715, sh_reb_f:17.998640}, src:'ld(β) = |(200 − 100 sin β, 100 cos β − 100)|, |pa(φ) − pr(β)| = 200 (닫힌 식 원 교점, Python 확인)'},
     {n:'기본 점 (2024 STEP) 기하 모션비 · 독립 구현 비교', I:{mr_m:1, pa_arm_f:1, pa_arm_r:0, camber_f:-3, camber_r:-2, tf:1200, tr:1180, r_load:236}, expect:{mr_f_g:0.901663, mr_r_g:0.869474},
-     src:'업라이트 6 자유도를 거리 구속 6 개로 따로 푼 Python (scipy root lm) → 볼조인트 위치에서 팔 각 → 로커 각 (brentq) → 댐퍼 길이 중앙 차분 (±0.5 mm)'}
+     src:'너클 6 자유도를 거리 구속 6 개로 따로 푼 Python (scipy root lm) → 볼조인트 위치에서 팔 각 → 로커 각 (brentq) → 댐퍼 길이 중앙 차분 (±0.5 mm)'}
   ],
   code: `// ================================================================
 // 3D 서스 기구학 엔진 (도구 5 · 6 · 7 · 8 공통) — 더블 위시본, 왼쪽 바퀴 (오른쪽 = 거울)
@@ -32304,10 +32334,10 @@ WB_TOOLS['7'] = {
 // 점 (축 s = f · r): 아래 팔 안쪽 앞 LF · 뒤 LR, 바깥 (볼조인트) LO, 위 팔 UF · UR · UO, 타이로드 (뒤는 토 링크) 안쪽 TI · 바깥 TO
 //   입력 이름 = s_점_x · s_점_y · s_점_z (예: f_lf_x). 바퀴: 윤거 t (정지 접지점 y = t/2, z = 0), 하중 반경 r (접지점 → 바퀴 중심),
 //   정적 캠버 (위가 안쪽이면 −) · 정적 토 (토인 +) [deg]
-// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 업라이트 킹핀 둘레 각 ψ 를 미지수로
-//   ① |UO − LO| = 처음 길이 (업라이트 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
-//   를 뉴턴법 (수치 야코비안) 으로 풂. 업라이트 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
-// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 업라이트 각속도 ω = ½ Σ eᵢ × ėᵢ → 업라이트에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
+// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 너클 킹핀 둘레 각 ψ 를 미지수로
+//   ① |UO − LO| = 처음 길이 (너클 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
+//   를 뉴턴법 (수치 야코비안) 으로 풂. 너클 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
+// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 너클 각속도 ω = ½ Σ eᵢ × ėᵢ → 너클에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
 //   정면 순간중심 = CP − (0, v_z/ω_x, −v_y/ω_x),  롤센터 (대칭) = 접지점 → 순간중심 선이 y = 0 과 만나는 높이 = CP_z + CP_y v_y ÷ v_z
 //   측면: 앞 안티다이브 tanθ = v_x ÷ v_z (접지점 경로, 바깥 브레이크), 뒤 안티리프트 tanθ = −v_x ÷ v_z, 뒤 안티스쿼트 tanθ = −v_x,WC ÷ v_z,WC (안쪽 구동)
 const K3D = (() => {
@@ -32362,7 +32392,7 @@ const K3D = (() => {
       for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
     return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
   }
-  // 업라이트 직교 3 축 (각속도 계산용)
+  // 너클 직교 3 축 (각속도 계산용)
   const triad = X => { const e1 = unit(sub(X.UO, X.LO)), e2 = unit(cross(e1, sub(X.TO, X.LO))); return [e1, e2, cross(e1, e2)]; };
   // 정지 자세 둘레 순간 운동 · 기하 값
   function metrics(A, sz0, rk) {
@@ -32371,7 +32401,7 @@ const K3D = (() => {
     const tp = triad(Xp), tm = triad(Xm), t0 = triad(X0);
     let w = [0, 0, 0]; for (let i = 0; i < 3; i++) w = add(w, cross(t0[i], mul(sub(tp[i], tm[i]), 1 / (2 * h))));
     w = mul(w, 0.5);                                                                     // [rad/mm]
-    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 업라이트에 붙은 접지점 (바퀴가 업라이트와 함께 도는 점) 속도
+    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 너클에 붙은 접지점 (바퀴가 너클과 함께 도는 점) 속도
     const CP = X0.CP, k = X0.kp;
     const fin = (x, lim) => Math.abs(x) > lim ? NaN : x;
     const icy = Math.abs(w[0]) > 1e-12 ? CP[1] - v[2] / w[0] : NaN, icz = Math.abs(w[0]) > 1e-12 ? CP[2] + v[1] / w[0] : NaN;
@@ -32718,7 +32748,7 @@ WB_TOOLS['8'] = {
        f_ti_x:-70, f_ti_y:200, f_ti_z:200, f_to_x:-70, f_to_y:480, f_to_z:200, f_pa_x:0, f_pa_y:350, f_pa_z:300, f_pr_x:0, f_pr_y:350, f_pr_z:500},
      expect:{s_fz_f:1000, s_f_lf:289.425916, s_f_lr:289.425916, s_f_pu:-2000, s_f_uo:1118.033989, s_f_uf:559.016994, s_f_ur:559.016994, s_f_ti:0},
      src:'정면: 위 볼조인트 둘레 모멘트 → 아래 팔 합 500 N 인장 → 다리마다 250 × 347.31 ÷ 300 = 289.43 N. 위 팔 안쪽 둘레 → 푸시로드 −2000 N, 위 볼조인트 |(500, −1000)| = 1118 N, 안쪽 반력 |(500, 1000)| 을 앞뒤 반씩 559 N. F_z 와 킹핀축이 한 평면 → 타이로드 0'},
-    {n:'제동 → 타이로드 축력 (킹핀 수직 y 500, 스크럽 50, 너클암 70 mm 뒤, F_x = −1000 N)', I:{m:407.7472, fr:50, h:0, tf:1100, mu:1, pa_arm_f:1,
+    {n:'제동 → 타이로드 축력 (킹핀 수직 y 500, 스크럽 50, 스티어링 암 70 mm 뒤, F_x = −1000 N)', I:{m:407.7472, fr:50, h:0, tf:1100, mu:1, pa_arm_f:1,
        f_lf_x:175, f_lf_y:200, f_lf_z:100, f_lr_x:-175, f_lr_y:200, f_lr_z:100, f_lo_x:0, f_lo_y:500, f_lo_z:100, f_uf_x:175, f_uf_y:250, f_uf_z:300, f_ur_x:-175, f_ur_y:250, f_ur_z:300, f_uo_x:0, f_uo_y:500, f_uo_z:300,
        f_ti_x:-70, f_ti_y:200, f_ti_z:200, f_to_x:-70, f_to_y:500, f_to_z:200, f_pa_x:0, f_pa_y:350, f_pa_z:300, f_pr_x:0, f_pr_y:350, f_pr_z:500},
      expect:{b_fz_f:1000, b_fx_f:-1000, b_f_ti:-714.285714},
@@ -32738,10 +32768,10 @@ WB_TOOLS['8'] = {
 // 점 (축 s = f · r): 아래 팔 안쪽 앞 LF · 뒤 LR, 바깥 (볼조인트) LO, 위 팔 UF · UR · UO, 타이로드 (뒤는 토 링크) 안쪽 TI · 바깥 TO
 //   입력 이름 = s_점_x · s_점_y · s_점_z (예: f_lf_x). 바퀴: 윤거 t (정지 접지점 y = t/2, z = 0), 하중 반경 r (접지점 → 바퀴 중심),
 //   정적 캠버 (위가 안쪽이면 −) · 정적 토 (토인 +) [deg]
-// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 업라이트 킹핀 둘레 각 ψ 를 미지수로
-//   ① |UO − LO| = 처음 길이 (업라이트 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
-//   를 뉴턴법 (수치 야코비안) 으로 풂. 업라이트 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
-// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 업라이트 각속도 ω = ½ Σ eᵢ × ėᵢ → 업라이트에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
+// 풀이: 아래 팔 각 θL (LF–LR 축 둘레), 위 팔 각 θU (UF–UR 축 둘레), 너클 킹핀 둘레 각 ψ 를 미지수로
+//   ① |UO − LO| = 처음 길이 (너클 강체)  ② |TO − (TI + 랙 이동)| = 타이로드 길이  ③ 바퀴 중심 z = 처음 + 휠 트래블
+//   를 뉴턴법 (수치 야코비안) 으로 풂. 너클 위 점 P → LO + R (P₀ − LO₀),  R = (킹핀축 둘레 ψ) ∘ (킹핀축 방향을 맞추는 최소 회전)
+// 순간 운동: 트래블 ±0.01 mm 중앙 차분으로 바퀴 중심 속도 · 너클 각속도 ω = ½ Σ eᵢ × ėᵢ → 너클에 붙은 접지점 속도 v = v_WC + ω × (CP − WC),
 //   정면 순간중심 = CP − (0, v_z/ω_x, −v_y/ω_x),  롤센터 (대칭) = 접지점 → 순간중심 선이 y = 0 과 만나는 높이 = CP_z + CP_y v_y ÷ v_z
 //   측면: 앞 안티다이브 tanθ = v_x ÷ v_z (접지점 경로, 바깥 브레이크), 뒤 안티리프트 tanθ = −v_x ÷ v_z, 뒤 안티스쿼트 tanθ = −v_x,WC ÷ v_z,WC (안쪽 구동)
 const K3D = (() => {
@@ -32796,7 +32826,7 @@ const K3D = (() => {
       for (let r = 0; r < 3; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 4; k++) M[r][k] -= f * M[c][k]; } }
     return [M[0][3] / M[0][0], M[1][3] / M[1][1], M[2][3] / M[2][2]];
   }
-  // 업라이트 직교 3 축 (각속도 계산용)
+  // 너클 직교 3 축 (각속도 계산용)
   const triad = X => { const e1 = unit(sub(X.UO, X.LO)), e2 = unit(cross(e1, sub(X.TO, X.LO))); return [e1, e2, cross(e1, e2)]; };
   // 정지 자세 둘레 순간 운동 · 기하 값
   function metrics(A, sz0, rk) {
@@ -32805,7 +32835,7 @@ const K3D = (() => {
     const tp = triad(Xp), tm = triad(Xm), t0 = triad(X0);
     let w = [0, 0, 0]; for (let i = 0; i < 3; i++) w = add(w, cross(t0[i], mul(sub(tp[i], tm[i]), 1 / (2 * h))));
     w = mul(w, 0.5);                                                                     // [rad/mm]
-    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 업라이트에 붙은 접지점 (바퀴가 업라이트와 함께 도는 점) 속도
+    const v = add(vw, cross(w, sub(X0.CP, X0.WC)));                                    // 너클에 붙은 접지점 (바퀴가 너클과 함께 도는 점) 속도
     const CP = X0.CP, k = X0.kp;
     const fin = (x, lim) => Math.abs(x) > lim ? NaN : x;
     const icy = Math.abs(w[0]) > 1e-12 ? CP[1] - v[2] / w[0] : NaN, icz = Math.abs(w[0]) > 1e-12 ? CP[2] + v[1] / w[0] : NaN;
@@ -32834,7 +32864,7 @@ const K3D = (() => {
 //   축 하중 F_zf = n_z W_f + D_f + m a_x h ÷ L (감속 +), 바깥 바퀴 F_z = 축 ÷ 2 + m a_y h × (앞 LLTD ÷ t_f, 뒤 (1 − LLTD) ÷ t_r)
 //   횡력 축 = m a_y × 무게 비, 바퀴 = 축 × F_z 비.  제동력 = m a_x × F_z ÷ ΣF_z (바깥 브레이크 → 접지점).  가속 a_x = μ (n_z W_r + D_r) ÷ (m (1 − μ h ÷ L)) (≤ μ g), 뒤 바퀴마다 m a_x ÷ 2 (안쪽 구동 → 바퀴 중심에 걸림)
 // 부재력 (정지 자세 3D 정적 평형, 힘 + = 인장):
-//   업라이트 6 식 (힘 · 모멘트) ← 미지수 6: 푸시로드가 안 붙은 팔의 두 다리 축력 2 (두 힘 부재), 푸시로드가 붙은 팔의 볼조인트 힘 3, 타이로드 (토 링크) 축력 1
+//   너클 6 식 (힘 · 모멘트) ← 미지수 6: 푸시로드가 안 붙은 팔의 두 다리 축력 2 (두 힘 부재), 푸시로드가 붙은 팔의 볼조인트 힘 3, 타이로드 (토 링크) 축력 1
 //   푸시로드가 붙은 팔: 회전축 (안쪽 두 점) 둘레 모멘트 = 0 → 푸시로드 축력, 안쪽 두 점 힘 = 나머지 힘 · 모멘트 평형 (축 방향 몫은 반씩 나눔 — 부정정이라 가정)
 function solveN(A, b) {
   const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
