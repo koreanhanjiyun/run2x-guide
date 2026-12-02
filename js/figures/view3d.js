@@ -38,7 +38,7 @@ const V3D = (() => {
     const VIEWS = {front:[new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)], side:[new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)], top:[new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]};
     function cam(){ const c = ren.domElement, asp = (c.width/c.height) || 1.6, t = tgt.clone().add(pan);
       if(st.mode==='iso'){ pc.aspect = asp; if(o.fovH){ pc.fov = 2*Math.atan(Math.tan(16*Math.PI/180)*(c.clientHeight || o.fovH)/o.fovH)*180/Math.PI; }   /* fovH: 이 높이에서 시야 32°. 칸이 더 높으면 같은 크기로 위아래를 더 보여 줌 */
-        pc.updateProjectionMatrix();
+        pc.near = Math.min(0.05, st.r*0.02); pc.far = 200; pc.updateProjectionMatrix();   /* 가까이 당기면 앞 자르는 거리도 같이 줄임 (부품이 잘리지 않게) */
         pc.position.set(t.x + st.r*Math.sin(st.ph)*Math.cos(st.th), t.y + st.r*Math.cos(st.ph), t.z + st.r*Math.sin(st.ph)*Math.sin(st.th)); pc.up.set(0, 1, 0); pc.lookAt(t); return pc; }
       const [d, up] = VIEWS[st.mode], hh = st.half*st.zoom; oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.updateProjectionMatrix();
       oc.up.copy(up); oc.position.copy(t.clone().add(d.clone().multiplyScalar(50))); oc.lookAt(t); return oc; }
@@ -50,7 +50,7 @@ const V3D = (() => {
       pan(dx, dy){ const c = cam(); c.updateMatrixWorld(); const rv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0), uv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
         const h = ren.domElement.clientHeight || 400, s = st.mode==='iso' ? 2*st.r*Math.tan(pc.fov*Math.PI/360)/h : 2*st.half*st.zoom/h;
         pan.add(rv.multiplyScalar(-dx*s)).add(uv.multiplyScalar(dy*s)); },
-      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(o.rMin != null ? o.rMin : 0.6, st.r*f));   /* rMin: 가까이 보는 그림은 더 당길 수 있게 (2026-12-01) */ else st.zoom = Math.min(8, Math.max(0.1, st.zoom*f)); } }; }
+      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(o.rMin != null ? o.rMin : 0.6, st.r*f));   /* rMin: 가까이 보는 그림은 더 당길 수 있게 (2026-12-01) */ else st.zoom = Math.min(8, Math.max(0.02, st.zoom*f)); } }; }
   /* 시점 단추 묶음 HTML (data-v3v) */
   const viewBtns = cur => `<div class="v3d-views" role="group" aria-label="시점">${[['iso','3D'],['front','앞'],['side','옆'],['top','위']].map(([k, t]) => `<button type="button" data-v3v="${k}" aria-pressed="${cur===k}">${t}</button>`).join('')}</div>`;
   /* 원 + 십자, 2·4사분면 칠한 기호 (2D 그림의 CG · CoP 기호와 같은 모양) → 항상 화면을 보는 스프라이트 */
