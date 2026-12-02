@@ -136,12 +136,12 @@ function CELL_BUILD(kit){
   const overlay = `<div class="ink-cbar"><b>부재 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
-      { name:'사각형 칸: 각도만 바뀌며 찌그러짐', at:v => v.copy(sq.B.position), side:'B' },
+      { name:'사각형 칸: 평행사변형으로 변형', at:v => v.copy(sq.B.position), side:'B' },
       { name:'대각 부재를 넣은 칸: 모양 유지', at:v => v.copy(tr.B.position), side:'B' },
-      { name:'대각 부재: 당겨짐 (인장)', at:v => v.copy(tr.D.position).lerp(tr.T.position, 0.15), side:'T' },
-      { name:'위 · 오른쪽 부재: 눌림 (압축)', at:v => v.copy(tr.T.position).lerp(tr.R.position, 0.5), side:'T' },
+      { name:'대각 부재: 인장', at:v => v.copy(tr.D.position).lerp(tr.T.position, 0.15), side:'T' },
+      { name:'상단 · 우측 부재: 압축', at:v => v.copy(tr.T.position).lerp(tr.R.position, 0.5), side:'T' },
     ],
-    legends:[ { obj:ar1, text:'옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
+    legends:[ { obj:ar1, text:'횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
 }
 
 /* ============================================================
@@ -256,8 +256,8 @@ function FLOW_BUILD(kit){
   pose(0);
   return { root, pose,
     legends:[
-      { obj:top, text:'카울 없음: 공기가 관에 부딪혀 흩어짐', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
-      { obj:bot, text:'카울 있음: 노즈에서 위 · 아래로 갈라져 매끄럽게', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
+      { obj:top, text:'카울 없음: 관 주위에서 유동 박리', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
+      { obj:bot, text:'카울 있음: 노즈에서 상 · 하로 분기, 부착 유동', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
     ] };
 }
 
@@ -426,7 +426,7 @@ function SAND_BUILD(kit){
       { name:'허니콤 코어', at:v => v.copy(S(u2 + LEN*0.8, yc)), side:'T' },
     ],
     legends:[ { obj:ar1, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 }, { obj:ar2, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 },
-      { obj:lam[1], text:'위 면: 줄어듦', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'아래 면: 늘어남', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
+      { obj:lam[1], text:'상면: 압축', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'하면: 인장', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
 }
 
 /* 그림 2 (A안): 스페이스 프레임 그림 2와 같은 옆 하중. 왼쪽 = 대각 부재 칸 (힘이 관을 따라 선으로), 오른쪽 = 모노코크 벌집 판 정면 (힘이 판 전체에 면으로).
@@ -497,12 +497,12 @@ function PANEL_BUILD(kit){
   const overlay = `<div class="ink-cbar"><b>받는 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
-      { name:'스페이스 프레임: 관을 따라 선으로', at:v => v.copy(tr.B.position), side:'B' },
-      { name:'모노코크: 판 전체가 면으로', at:v => v.copy(S(u2 + 0.35, 0.02, PT/2)), side:'B' },
-      { name:'외피를 벗긴 벌집 코어', at:v => v.copy(S(u2 + A - 0.12, 0.10, 0.005)), side:'T' },
+      { name:'스페이스 프레임: 관(선 부재)으로 하중 전달', at:v => v.copy(tr.B.position), side:'B' },
+      { name:'모노코크: 판(셸) 전체로 하중 전달', at:v => v.copy(S(u2 + 0.35, 0.02, PT/2)), side:'B' },
+      { name:'허니콤 코어 (외피 제거)', at:v => v.copy(S(u2 + A - 0.12, 0.10, 0.005)), side:'T' },
       { name:'단면: 외피 · 코어 · 내피', at:v => v.copy(coreSlab.position).setY(A*0.8), side:'T' },
     ],
-    legends:[ { obj:ar1, text:'옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
+    legends:[ { obj:ar1, text:'횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
 }
 
 /* ============================================================
@@ -789,11 +789,11 @@ function TIP_BUILD(kit){
   return { root, pose,
     callouts:[
       { name:'헬멧', at:at(car, HELM.x, HELM.y + HELM.r*0.7, HELM.r*0.7), side:'T' },
-      { name:'핸들을 90° 돌려 가장 높이 올라간 손', at:at(car, hp[0], hp[1] + 0.03, hp[2] + 0.02), side:'T' },
+      { name:'조향 90°에서 가장 높은 손', at:at(car, hp[0], hp[1] + 0.03, hp[2] + 0.02), side:'T' },
       { name:'메인 롤후프', at:at(car, 0.67, 0.95, 0.12), side:'T' },
       { name:'프론트 롤후프', at:at(car, 1.42, 0.50, 0.15), side:'T' },
     ],
-    legends:[ { obj:ln, text:'두 꼭대기를 잇는 선: 안쪽이 안전 지대', color:'#c4500a', anchor:[(Mt.x + Ft.x)/2, (Mt.y + Ft.y)/2, 0], dx:-20, dy:52 } ]   /* 선 가운데에서 땅 아래쪽 빈 곳으로 */ };
+    legends:[ { obj:ln, text:'롤후프 정점 연결선 안쪽 = 보호 영역', color:'#c4500a', anchor:[(Mt.x + Ft.x)/2, (Mt.y + Ft.y)/2, 0], dx:-150, dy:52 } ]   /* 선 가운데에서 땅 아래쪽 빈 곳으로 */ };
 }
 
 /* ============================================================
@@ -853,11 +853,11 @@ function SIS_BUILD(kit){
   const L = k => new T.Vector3(...N[k]);
   return { root, pose, overlay,
     callouts:[
-      { name:'위 부재 (드라이버 몸통 높이)', at:v => v.copy(A).lerp(B, 0.18), side:'T' },
+      { name:'상단 부재 (드라이버 몸통 높이)', at:v => v.copy(A).lerp(B, 0.18), side:'T' },
       { name:'대각 부재', at:v => v.copy(L('Mb')).lerp(L('Fs'), 0.82), side:'T' },
-      { name:'아래 부재', at:v => v.copy(L('Mb')).lerp(L('Fb'), 0.3), side:'B' },
+      { name:'하단 부재', at:v => v.copy(L('Mb')).lerp(L('Fb'), 0.3), side:'B' },
     ],
-    legends:[ { obj:imp, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
+    legends:[ { obj:imp, text:'측면 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
 }
 
 /* ============================================================
@@ -909,12 +909,11 @@ function IA_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'충격 흡수 장치 (찌그러지며 에너지 흡수)', obj:tagIA, at:v => v.copy(slices[NS - 1].position).add(new T.Vector3(0, HY/2, 0.06)), side:'T' },
+      { name:'충격 흡수 장치 (압궤로 에너지 흡수)', obj:tagIA, at:v => v.copy(slices[NS - 1].position).add(new T.Vector3(0, HY/2, 0.06)), side:'T' },
       { name:'안티 인트루전 플레이트', at:v => v.set(XB + TPL, N.Bt[1] + 0.012, 0.15), side:'T' },
       { name:'앞 벌크헤드', at:v => v.set(N.Bb[0], (N.Bb[1] + N.Bt[1])/2 - 0.08, N.Bb[2]), side:'B' },
     ],
-    legends:[ { obj:tagNo, text:'① 장치 없음: 바로 닿아 짧게 멈추고 튕김', color:'#c0392b', anchor:[2.75, 0.02, 0.3], dx:-20, dy:0 },
-      { obj:tagYes, text:'② 장치 있음: 찌그러지며 길게 멈춤', color:'#2f6fd0', anchor:[2.75, 0.02, 0.3], dx:-20, dy:0 } ] };
+    stages:['① 장치 없음: 정지 거리 짧음 · 반발', '② 장치 있음: 압궤로 정지 거리 증가'], stage:u => u*IA_T.P < IA_T.B ? 0 : 1 };   /* 단계 글: 좌측 상단 고정 */
 }
 
 /* 그림 2: 힘 – 찌그러진 거리 그래프 (정성, 축에 수치 없음). 두 곡선의 넓이(= 흡수한 에너지)가 같도록 계산.
@@ -965,12 +964,12 @@ function IA_GRAPH_BUILD(kit){
   return { root, pose,
     legends:[
       { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
-      { obj:plA, text:'장치 있음: δ 김 → F 작음 (오르내려도 40 g 아래)', color:'#2f6fd0', anchor:[0, 0, 0], dx:-60, dy:-16 },
+      { obj:plA, text:'장치 있음: δ 김 → F 작음 (변동해도 40 g 이하)', color:'#2f6fd0', anchor:[0, 0, 0], dx:-60, dy:-16 },
       { obj:t20, text:'평균 20 g', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:t40, text:'최대 40 g', color:'#c0392b', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:axX, text:'충돌 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
       { obj:axY, text:'힘 F = ma', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
-      { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+      { obj:arA, text:'면적 ∫F dδ = 흡수 에너지 E (두 경우 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }
 
@@ -1053,13 +1052,13 @@ function FW_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'배터리 쪽: 알루미늄 (차체 접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'B' },
-      { name:'드라이버 쪽: 불연 절연층', at:v => v.set(0.62, 0.70, 0.30), side:'B' },
+      { name:'배터리 측: 알루미늄 (접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'B' },
+      { name:'드라이버 측: 절연층', at:v => v.set(0.62, 0.70, 0.30), side:'B' },
       { name:'관통부: 그로밋으로 밀봉', at:v => v.copy(G).addScaledVector(nP, 0.006).add(new T.Vector3(0, 0.016, 0)), side:'T' },
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
-      { name:'피복이 벗겨진 고전압 선 (판에 닿아 단락)', at:v => v.copy(C), side:'T' },
+      { name:'피복 손상 고전압 선 (판과 접촉 · 지락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
+    legends:[ { obj:flame, text:'화재 · 열 (배터리 측)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
 }
 
 /* ============================================================
@@ -1208,7 +1207,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     handle.rotation.z = -h*Math.PI/2; setE(Math.max(0, e)); relTag.visible = e > 0.5; }
   pose(0);
   const call = opt.zoom ? [
-      { name:'손잡이 (돌리면 해제)', at:v => v.copy(L(0, 0.03, 0.02)), side:'T' },
+      { name:'해제 레버 (회전식)', at:v => v.copy(L(0, 0.03, 0.02)), side:'T' },
       { name:'텅 (벨트 끝 금속판)', at:v => { const a = BK.slots[1].a*Math.PI/180, rr = BK.R + 0.01 + 0.04*Math.max(0, lastE); return v.copy(L(Math.sin(a)*rr, Math.cos(a)*rr, 0.004)); }, side:'T' },
       { name:'버클 몸체', at:v => v.copy(L(BK.R*0.75, -BK.R*0.6, 0.006)), side:'B' },
       { name:'안티서브 벨트 (몸체에 고정)', at:v => v.copy(asb[0][1]), side:'B' },
@@ -1220,12 +1219,12 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
       { name:'랩 벨트 (골반)', at:v => v.set(1.105, 0.235, -0.175), side:'B' },
       { name:'퀵 릴리즈 버클', at:v => v.copy(L(0, 0.02, 0.02)), side:'T' },
-      { name:'안티서브 벨트 (시트 구멍 → 아래 옆 관)', at:v => v.copy(asb[1][2]), side:'B' },
+      { name:'안티서브 벨트 (→ 하부 측면 관)', at:v => v.copy(asb[1][2]), side:'B' },
       { name:'벨트 고정점 (프레임 관)', at:v => v.copy(lapA[1]), side:'B' },
     ];
   if(!Z) root.add(part(bakeGeo(T, 'seat_frame', () => ({ add:SW })), M.steel, {edges:30}));
   return { root, pose, callouts:call,
-    legends:[ { obj:relTag, text:'손잡이를 돌리면 텅 4개가 빠짐', color:'#c0392b', anchor:[0, 0, 0], dx:16, dy:26 } ] };
+    legends:[ { obj:relTag, text:'레버를 돌리면 텅 4개 동시 해제', color:'#c0392b', anchor:[0, 0, 0], dx:16, dy:26 } ] };
 }
 
 /* ============================================================
