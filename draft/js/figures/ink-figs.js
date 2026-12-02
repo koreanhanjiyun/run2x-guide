@@ -1462,10 +1462,11 @@ function UPRIGHT_BUILD(kit){
   pose(0.2);
   return { root, pose,
     callouts:[
-      { name:'위 볼조인트 (위 A암)', obj:kn, at:v => v.set(...H.UBJ), side:'L' },
-      { name:'아래 볼조인트 (아래 A암)', obj:kn, at:v => v.set(...H.LBJ), side:'L' },
-      { name:'스티어링 암 (타이로드)', obj:kn, at:v => v.set(H.TRO[0] - 0.012, H.TRO[1] + 0.004, H.TRO[2] - 0.004) },
-      { name:'캘리퍼 자리', obj:kn, at:v => v.set(1.512, 0.330, 0.548) },
+      { name:'어퍼 볼조인트 (어퍼 암)', obj:kn, at:v => v.set(...H.UBJ), side:'L' },
+      { name:'로워 볼조인트 (로워 암)', obj:kn, at:v => v.set(...H.LBJ), side:'L' },
+      { name:'스티어링 암', obj:kn, at:v => v.set(1.6475, 0.2125, 0.5446) },   /* 너클에서 타이로드 쪽으로 뻗은 팔, 타이로드 볼에서 16 mm 안쪽 표면 (REF4 너클 메시에서 고른 점) */
+      { name:'타이로드', obj:tie, at:v => v.set(1.6386, 0.1942, 0.3853) },   /* 타이로드 관 가운데 윗면 (처음 자세) */
+      { name:'캘리퍼 고정부', obj:kn, at:v => v.set(1.5171, 0.2948, 0.5522) },   /* 너클의 캘리퍼 장착 보스(위쪽) 윗면 */
     ],
     legends:[
       { obj:kpTag, text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-4 },
