@@ -531,13 +531,14 @@ function bakedDecode(T, key){ if(BAKED_GEO[key]) return BAKED_GEO[key];
   let o = 8 + nv*6; o += (4 - o % 4) % 4; const big = nv > 65535; for(let i = 0; i < nf*3; i++) I[i] = big ? dv.getUint32(o + 4*i, true) : dv.getUint16(o + 2*i, true);
   const g = creasedGeo(T, P, I, 30); g.userData.inkPI = I; return BAKED_GEO[key] = g; }
 /* 면 법선을 모서리 각(deg) 기준으로 나눠 평균 (평면 · 곡면은 매끈, 꺾인 모서리는 날카롭게) → 꼭짓점을 공유하지 않는 기하 */
-function creasedGeo(T, P, I, deg){ const nf = I.length/3, FN = new Float32Array(nf*3), adj = new Map(), c = Math.cos(deg*Math.PI/180);
+function creasedGeo(T, P, I, deg){ const nf = I.length/3, FN = new Float32Array(nf*3), FA = new Float32Array(nf), adj = new Map(), c = Math.cos(deg*Math.PI/180);
   for(let f = 0; f < nf; f++){ const a = I[3*f]*3, b = I[3*f + 1]*3, d = I[3*f + 2]*3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
-    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const l = Math.hypot(nx, ny, nz) || 1; FN[3*f] = nx/l; FN[3*f + 1] = ny/l; FN[3*f + 2] = nz/l;
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const l = Math.hypot(nx, ny, nz) || 1; FN[3*f] = nx/l; FN[3*f + 1] = ny/l; FN[3*f + 2] = nz/l; FA[f] = l;
     for(let j = 0; j < 3; j++){ const v = I[3*f + j]; if(!adj.has(v)) adj.set(v, []); adj.get(v).push(f); } }
   const pos = new Float32Array(nf*9), nor = new Float32Array(nf*9);
   for(let f = 0; f < nf; f++) for(let j = 0; j < 3; j++){ const v = I[3*f + j]; let sx = 0, sy = 0, sz = 0;
-    adj.get(v).forEach(g => { if(FN[3*f]*FN[3*g] + FN[3*f + 1]*FN[3*g + 1] + FN[3*f + 2]*FN[3*g + 2] >= c){ sx += FN[3*g]; sy += FN[3*g + 1]; sz += FN[3*g + 2]; } });
+    adj.get(v).forEach(g => { if(FN[3*f]*FN[3*g] + FN[3*f + 1]*FN[3*g + 1] + FN[3*f + 2]*FN[3*g + 2] >= c){ sx += FN[3*g]*FA[g]; sy += FN[3*g + 1]*FA[g]; sz += FN[3*g + 2]*FA[g]; } });   /* 넓이 가중: 가는 삼각형의 엉뚱한 법선이 음영을 흐리지 않게 */
+    if(!(sx || sy || sz)){ sx = FN[3*f]; sy = FN[3*f + 1]; sz = FN[3*f + 2]; }
     const l = Math.hypot(sx, sy, sz) || 1, k = 9*f + 3*j; pos[k] = P[3*v]; pos[k + 1] = P[3*v + 1]; pos[k + 2] = P[3*v + 2]; nor[k] = sx/l; nor[k + 1] = sy/l; nor[k + 2] = sz/l; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); return g; }
 function bakeGeo(T, key, build){

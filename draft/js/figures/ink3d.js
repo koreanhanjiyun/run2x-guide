@@ -35,7 +35,7 @@ const INK3D = (() => {
       fragmentShader:`uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }`,
       side:T.BackSide });
     /* 구운 메시(꼭짓점 공유 + 면 번호)의 모서리 선: 이웃한 두 면의 각이 deg 보다 크면 선. EdgesGeometry 는 점을 0.1 mm 로 묶어
-       합집합 교선 근처의 아주 작은 · 가는 삼각형에서 선이 끊기거나 엉뚱한 선이 생기므로, 면 이웃(위상)으로 직접 셈. 넓이가 거의 0 인 면은 건너뜀 */
+       합집합 교선 근처의 아주 작은 · 가는 삼각형에서 선이 끊기거나 엉뚱한 선이 생기므로, 면 이웃(위상)으로 직접 셈. 높이가 0.2 mm 미만인 가는 면은 건너뜀 */
     const FE = new WeakMap();
     function featEdges(geo, deg){ const C = FE.get(geo) || {}; FE.set(geo, C); if(C[deg]) return C[deg];
       const I = geo.userData.inkPI, pos = geo.attributes.position.array, nf = I.length/3;   /* 꼭짓점 위치 = 지금 기하(옮긴 뒤)에서 그 꼭짓점을 쓰는 모서리 */
@@ -43,7 +43,8 @@ const INK3D = (() => {
       return C[deg] = featEdgesPI(PP, I, nf, deg); }
     function featEdgesPI(P, I, nf, deg){ const N = new Float32Array(nf*3), ok = new Uint8Array(nf), E = new Map(), c = Math.cos(deg*Math.PI/180), out = [];
       for(let f = 0; f < nf; f++){ const a = 3*I[3*f], b = 3*I[3*f + 1], d = 3*I[3*f + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
-        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, l = Math.hypot(nx, ny, nz); if(l > 2e-11){ ok[f] = 1; N[3*f] = nx/l; N[3*f + 1] = ny/l; N[3*f + 2] = nz/l; }
+        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, l = Math.hypot(nx, ny, nz), wx = P[d] - P[b], wy = P[d + 1] - P[b + 1], wz = P[d + 2] - P[b + 2];
+        const Lm = Math.sqrt(Math.max(ux*ux + uy*uy + uz*uz, vx*vx + vy*vy + vz*vz, wx*wx + wy*wy + wz*wz)); if(l > 2e-4*Lm){   /* 높이(넓이×2 ÷ 가장 긴 변) 0.2 mm 미만의 가는 삼각형은 법선을 믿을 수 없어(좌표 저장 단위 µm) 건너뜀 */ ok[f] = 1; N[3*f] = nx/l; N[3*f + 1] = ny/l; N[3*f + 2] = nz/l; }
         for(let j = 0; j < 3; j++){ const p = I[3*f + j], q = I[3*f + (j + 1)%3], k = p < q ? p*4294967296 + q : q*4294967296 + p; const e = E.get(k); e ? e.push(f) : E.set(k, [p, q, f]); } }
       E.forEach(e => { const fs = e.slice(2).filter(f => ok[f]); if(fs.length !== 2){ if(fs.length !== 1 || e.length !== 3) return; }
         else if(N[3*fs[0]]*N[3*fs[1]] + N[3*fs[0] + 1]*N[3*fs[1] + 1] + N[3*fs[0] + 2]*N[3*fs[1] + 2] >= c) return;
@@ -111,7 +112,7 @@ const INK3D = (() => {
            view:{target, th, ph, r, half, mode}, anim:{period}, real, px } */
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
-    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:Math.min(0.6, ((o.view && o.view.r) || 6)*0.35)}, o.view));   /* 처음 거리의 35 % 까지 확대 */ if(o.view && o.view.mode) orb.set(o.view.mode);
+    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
     (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;

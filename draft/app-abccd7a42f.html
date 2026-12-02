@@ -15769,7 +15769,7 @@ const V3D = (() => {
     const VIEWS = {front:[new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)], side:[new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)], top:[new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]};
     function cam(){ const c = ren.domElement, asp = (c.width/c.height) || 1.6, t = tgt.clone().add(pan);
       if(st.mode==='iso'){ pc.aspect = asp; if(o.fovH){ pc.fov = 2*Math.atan(Math.tan(16*Math.PI/180)*(c.clientHeight || o.fovH)/o.fovH)*180/Math.PI; }   /* fovH: 이 높이에서 시야 32°. 칸이 더 높으면 같은 크기로 위아래를 더 보여 줌 */
-        pc.updateProjectionMatrix();
+        pc.near = Math.min(0.05, st.r*0.02); pc.far = 200; pc.updateProjectionMatrix();   /* 가까이 당기면 앞 자르는 거리도 같이 줄임 (부품이 잘리지 않게) */
         pc.position.set(t.x + st.r*Math.sin(st.ph)*Math.cos(st.th), t.y + st.r*Math.cos(st.ph), t.z + st.r*Math.sin(st.ph)*Math.sin(st.th)); pc.up.set(0, 1, 0); pc.lookAt(t); return pc; }
       const [d, up] = VIEWS[st.mode], hh = st.half*st.zoom; oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.updateProjectionMatrix();
       oc.up.copy(up); oc.position.copy(t.clone().add(d.clone().multiplyScalar(50))); oc.lookAt(t); return oc; }
@@ -15781,7 +15781,7 @@ const V3D = (() => {
       pan(dx, dy){ const c = cam(); c.updateMatrixWorld(); const rv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0), uv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
         const h = ren.domElement.clientHeight || 400, s = st.mode==='iso' ? 2*st.r*Math.tan(pc.fov*Math.PI/360)/h : 2*st.half*st.zoom/h;
         pan.add(rv.multiplyScalar(-dx*s)).add(uv.multiplyScalar(dy*s)); },
-      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(o.rMin != null ? o.rMin : 0.6, st.r*f));   /* rMin: 가까이 보는 그림은 더 당길 수 있게 (2026-12-01) */ else st.zoom = Math.min(8, Math.max(0.1, st.zoom*f)); } }; }
+      zoom(f){ if(st.mode==='iso') st.r = Math.min(40, Math.max(o.rMin != null ? o.rMin : 0.6, st.r*f));   /* rMin: 가까이 보는 그림은 더 당길 수 있게 (2026-12-01) */ else st.zoom = Math.min(8, Math.max(0.02, st.zoom*f)); } }; }
   /* 시점 단추 묶음 HTML (data-v3v) */
   const viewBtns = cur => `<div class="v3d-views" role="group" aria-label="시점">${[['iso','3D'],['front','앞'],['side','옆'],['top','위']].map(([k, t]) => `<button type="button" data-v3v="${k}" aria-pressed="${cur===k}">${t}</button>`).join('')}</div>`;
   /* 원 + 십자, 2·4사분면 칠한 기호 (2D 그림의 CG · CoP 기호와 같은 모양) → 항상 화면을 보는 스프라이트 */
@@ -16084,7 +16084,7 @@ const INK3D = (() => {
       fragmentShader:`uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }`,
       side:T.BackSide });
     /* 구운 메시(꼭짓점 공유 + 면 번호)의 모서리 선: 이웃한 두 면의 각이 deg 보다 크면 선. EdgesGeometry 는 점을 0.1 mm 로 묶어
-       합집합 교선 근처의 아주 작은 · 가는 삼각형에서 선이 끊기거나 엉뚱한 선이 생기므로, 면 이웃(위상)으로 직접 셈. 넓이가 거의 0 인 면은 건너뜀 */
+       합집합 교선 근처의 아주 작은 · 가는 삼각형에서 선이 끊기거나 엉뚱한 선이 생기므로, 면 이웃(위상)으로 직접 셈. 높이가 0.2 mm 미만인 가는 면은 건너뜀 */
     const FE = new WeakMap();
     function featEdges(geo, deg){ const C = FE.get(geo) || {}; FE.set(geo, C); if(C[deg]) return C[deg];
       const I = geo.userData.inkPI, pos = geo.attributes.position.array, nf = I.length/3;   /* 꼭짓점 위치 = 지금 기하(옮긴 뒤)에서 그 꼭짓점을 쓰는 모서리 */
@@ -16092,7 +16092,8 @@ const INK3D = (() => {
       return C[deg] = featEdgesPI(PP, I, nf, deg); }
     function featEdgesPI(P, I, nf, deg){ const N = new Float32Array(nf*3), ok = new Uint8Array(nf), E = new Map(), c = Math.cos(deg*Math.PI/180), out = [];
       for(let f = 0; f < nf; f++){ const a = 3*I[3*f], b = 3*I[3*f + 1], d = 3*I[3*f + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
-        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, l = Math.hypot(nx, ny, nz); if(l > 2e-11){ ok[f] = 1; N[3*f] = nx/l; N[3*f + 1] = ny/l; N[3*f + 2] = nz/l; }
+        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, l = Math.hypot(nx, ny, nz), wx = P[d] - P[b], wy = P[d + 1] - P[b + 1], wz = P[d + 2] - P[b + 2];
+        const Lm = Math.sqrt(Math.max(ux*ux + uy*uy + uz*uz, vx*vx + vy*vy + vz*vz, wx*wx + wy*wy + wz*wz)); if(l > 2e-4*Lm){   /* 높이(넓이×2 ÷ 가장 긴 변) 0.2 mm 미만의 가는 삼각형은 법선을 믿을 수 없어(좌표 저장 단위 µm) 건너뜀 */ ok[f] = 1; N[3*f] = nx/l; N[3*f + 1] = ny/l; N[3*f + 2] = nz/l; }
         for(let j = 0; j < 3; j++){ const p = I[3*f + j], q = I[3*f + (j + 1)%3], k = p < q ? p*4294967296 + q : q*4294967296 + p; const e = E.get(k); e ? e.push(f) : E.set(k, [p, q, f]); } }
       E.forEach(e => { const fs = e.slice(2).filter(f => ok[f]); if(fs.length !== 2){ if(fs.length !== 1 || e.length !== 3) return; }
         else if(N[3*fs[0]]*N[3*fs[1]] + N[3*fs[0] + 1]*N[3*fs[1] + 1] + N[3*fs[0] + 2]*N[3*fs[1] + 2] >= c) return;
@@ -16160,7 +16161,7 @@ const INK3D = (() => {
            view:{target, th, ph, r, half, mode}, anim:{period}, real, px } */
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
-    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:Math.min(0.6, ((o.view && o.view.r) || 6)*0.35)}, o.view));   /* 처음 거리의 35 % 까지 확대 */ if(o.view && o.view.mode) orb.set(o.view.mode);
+    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
     (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}));
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
@@ -16787,13 +16788,14 @@ function bakedDecode(T, key){ if(BAKED_GEO[key]) return BAKED_GEO[key];
   let o = 8 + nv*6; o += (4 - o % 4) % 4; const big = nv > 65535; for(let i = 0; i < nf*3; i++) I[i] = big ? dv.getUint32(o + 4*i, true) : dv.getUint16(o + 2*i, true);
   const g = creasedGeo(T, P, I, 30); g.userData.inkPI = I; return BAKED_GEO[key] = g; }
 /* 면 법선을 모서리 각(deg) 기준으로 나눠 평균 (평면 · 곡면은 매끈, 꺾인 모서리는 날카롭게) → 꼭짓점을 공유하지 않는 기하 */
-function creasedGeo(T, P, I, deg){ const nf = I.length/3, FN = new Float32Array(nf*3), adj = new Map(), c = Math.cos(deg*Math.PI/180);
+function creasedGeo(T, P, I, deg){ const nf = I.length/3, FN = new Float32Array(nf*3), FA = new Float32Array(nf), adj = new Map(), c = Math.cos(deg*Math.PI/180);
   for(let f = 0; f < nf; f++){ const a = I[3*f]*3, b = I[3*f + 1]*3, d = I[3*f + 2]*3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
-    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const l = Math.hypot(nx, ny, nz) || 1; FN[3*f] = nx/l; FN[3*f + 1] = ny/l; FN[3*f + 2] = nz/l;
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const l = Math.hypot(nx, ny, nz) || 1; FN[3*f] = nx/l; FN[3*f + 1] = ny/l; FN[3*f + 2] = nz/l; FA[f] = l;
     for(let j = 0; j < 3; j++){ const v = I[3*f + j]; if(!adj.has(v)) adj.set(v, []); adj.get(v).push(f); } }
   const pos = new Float32Array(nf*9), nor = new Float32Array(nf*9);
   for(let f = 0; f < nf; f++) for(let j = 0; j < 3; j++){ const v = I[3*f + j]; let sx = 0, sy = 0, sz = 0;
-    adj.get(v).forEach(g => { if(FN[3*f]*FN[3*g] + FN[3*f + 1]*FN[3*g + 1] + FN[3*f + 2]*FN[3*g + 2] >= c){ sx += FN[3*g]; sy += FN[3*g + 1]; sz += FN[3*g + 2]; } });
+    adj.get(v).forEach(g => { if(FN[3*f]*FN[3*g] + FN[3*f + 1]*FN[3*g + 1] + FN[3*f + 2]*FN[3*g + 2] >= c){ sx += FN[3*g]*FA[g]; sy += FN[3*g + 1]*FA[g]; sz += FN[3*g + 2]*FA[g]; } });   /* 넓이 가중: 가는 삼각형의 엉뚱한 법선이 음영을 흐리지 않게 */
+    if(!(sx || sy || sz)){ sx = FN[3*f]; sy = FN[3*f + 1]; sz = FN[3*f + 2]; }
     const l = Math.hypot(sx, sy, sz) || 1, k = 9*f + 3*j; pos[k] = P[3*v]; pos[k + 1] = P[3*v + 1]; pos[k + 2] = P[3*v + 2]; nor[k] = sx/l; nor[k + 1] = sy/l; nor[k + 2] = sz/l; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); return g; }
 function bakeGeo(T, key, build){
