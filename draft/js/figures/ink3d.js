@@ -34,9 +34,24 @@ const INK3D = (() => {
           mv.xyz += n * uPx * mix(max(-mv.z, 0.1), 1.0, uOrtho); gl_Position = projectionMatrix * mv; }`,
       fragmentShader:`uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }`,
       side:T.BackSide });
+    /* 구운 메시(꼭짓점 공유 + 면 번호)의 모서리 선: 이웃한 두 면의 각이 deg 보다 크면 선. EdgesGeometry 는 점을 0.1 mm 로 묶어
+       합집합 교선 근처의 아주 작은 · 가는 삼각형에서 선이 끊기거나 엉뚱한 선이 생기므로, 면 이웃(위상)으로 직접 셈. 넓이가 거의 0 인 면은 건너뜀 */
+    const FE = new WeakMap();
+    function featEdges(geo, deg){ const C = FE.get(geo) || {}; FE.set(geo, C); if(C[deg]) return C[deg];
+      const I = geo.userData.inkPI, pos = geo.attributes.position.array, nf = I.length/3;   /* 꼭짓점 위치 = 지금 기하(옮긴 뒤)에서 그 꼭짓점을 쓰는 모서리 */
+      let nv = 0; for(let i = 0; i < I.length; i++) if(I[i] >= nv) nv = I[i] + 1; const PP = new Float32Array(nv*3); for(let i = I.length - 1; i >= 0; i--){ PP[3*I[i]] = pos[3*i]; PP[3*I[i] + 1] = pos[3*i + 1]; PP[3*I[i] + 2] = pos[3*i + 2]; }
+      return C[deg] = featEdgesPI(PP, I, nf, deg); }
+    function featEdgesPI(P, I, nf, deg){ const N = new Float32Array(nf*3), ok = new Uint8Array(nf), E = new Map(), c = Math.cos(deg*Math.PI/180), out = [];
+      for(let f = 0; f < nf; f++){ const a = 3*I[3*f], b = 3*I[3*f + 1], d = 3*I[3*f + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2];
+        const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx, l = Math.hypot(nx, ny, nz); if(l > 2e-11){ ok[f] = 1; N[3*f] = nx/l; N[3*f + 1] = ny/l; N[3*f + 2] = nz/l; }
+        for(let j = 0; j < 3; j++){ const p = I[3*f + j], q = I[3*f + (j + 1)%3], k = p < q ? p*4294967296 + q : q*4294967296 + p; const e = E.get(k); e ? e.push(f) : E.set(k, [p, q, f]); } }
+      E.forEach(e => { const fs = e.slice(2).filter(f => ok[f]); if(fs.length !== 2){ if(fs.length !== 1 || e.length !== 3) return; }
+        else if(N[3*fs[0]]*N[3*fs[1]] + N[3*fs[0] + 1]*N[3*fs[1] + 1] + N[3*fs[0] + 2]*N[3*fs[1] + 2] >= c) return;
+        out.push(P[3*e[0]], P[3*e[0] + 1], P[3*e[0] + 2], P[3*e[1]], P[3*e[1] + 1], P[3*e[1] + 2]); });
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(out, 3)); return g; }
     /* 부품: 툰 면 + 잉크 모서리 + 외곽선 */
     function part(geo, mat, o){ o = o || {}; const g = new T.Group(); g.add(new T.Mesh(geo, mat));
-      if(o.edges !== 0) g.add(new T.LineSegments(new T.EdgesGeometry(geo, o.edges || 30), lineMat));
+      if(o.edges !== 0) g.add(new T.LineSegments(geo.userData.inkPI ? featEdges(geo, o.edges || 30) : new T.EdgesGeometry(geo, o.edges || 30), lineMat));
       if(o.outline !== false) g.add(new T.Mesh(geo, outlineMat)); return g; }
     /* 숨은선 고스트: 거의 안 보이는 면 + 점선 모서리 (위치만 알려 주는 주변 부품) */
     function ghost(geo, th){ const g = new T.Group(); g.add(new T.Mesh(geo, ghostFill));
