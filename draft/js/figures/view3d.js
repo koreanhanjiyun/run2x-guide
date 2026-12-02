@@ -37,6 +37,9 @@ const V3D = (() => {
     const tgt = (o.target || new T.Vector3()).clone(), pan = new T.Vector3();
     const VIEWS = {front:[new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)], side:[new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)], top:[new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]};
     function cam(){ const c = ren.domElement, asp = (c.width/c.height) || 1.6, t = tgt.clone().add(pan);
+      if(st.mode==='iso' && o.ortho){ /* 원근 없는 비스듬한 보기: 같은 방향 · 같은 크기(거리 r 의 시야 32° 높이)를 평행 투영으로 */
+        const hh = st.r*Math.tan(16*Math.PI/180)*(o.fovH ? (c.clientHeight || o.fovH)/o.fovH : 1); oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.near = 0.001; oc.far = 100; oc.updateProjectionMatrix();
+        const d = new T.Vector3(Math.sin(st.ph)*Math.cos(st.th), Math.cos(st.ph), Math.sin(st.ph)*Math.sin(st.th)); oc.up.set(0, 1, 0); oc.position.copy(t).addScaledVector(d, 10); oc.lookAt(t); return oc; }
       if(st.mode==='iso'){ pc.aspect = asp; if(o.fovH){ pc.fov = 2*Math.atan(Math.tan(16*Math.PI/180)*(c.clientHeight || o.fovH)/o.fovH)*180/Math.PI; }   /* fovH: 이 높이에서 시야 32°. 칸이 더 높으면 같은 크기로 위아래를 더 보여 줌 */
         pc.near = Math.min(0.05, st.r*0.02); pc.far = 200; pc.updateProjectionMatrix();   /* 가까이 당기면 앞 자르는 거리도 같이 줄임 (부품이 잘리지 않게) */
         pc.position.set(t.x + st.r*Math.sin(st.ph)*Math.cos(st.th), t.y + st.r*Math.cos(st.ph), t.z + st.r*Math.sin(st.ph)*Math.sin(st.th)); pc.up.set(0, 1, 0); pc.lookAt(t); return pc; }

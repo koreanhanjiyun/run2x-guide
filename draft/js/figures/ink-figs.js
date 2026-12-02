@@ -1622,7 +1622,7 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
      림 = OZ 13인치 마그네슘 휠(타이어 몸체는 빼고 tireGeo 고스트를 따로 씀). 허브 = 축끝 나사 · 베어링 자리 · 디스크 캐리어(보빈 8) · 휠 장착 플랜지가 한 덩어리,
      로크 와셔 안쪽 귀가 걸리는 키 홈을 파냄. 휠 볼트 = M12 4개(휠 바깥에서 허브 플랜지 암나사로). 디스크 = 플로팅 디스크(휜 홈 24개 한 줄, 큰 창 4개, 보빈 자리 8) */
   const rimG = r4Geo(T, 'rim'); g.add(o.ghostRim ? kit.ghost(rimG, 40) : part(rimG, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:40}));
-  g.add(part(r4Geo(T, 'hub'), M.steel, {edges:35}));
+  g.add(part(r4Geo(T, 'hub'), M.steel, {edges:55}));   /* 줄인 메시의 완만한 꺾임은 선으로 그리지 않음 (허브 실제 모서리는 90°) */
   SUSP_REF4.wpos.forEach(q => g.add(part(r4Geo(T, 'wbolt').translate(...q), M.dark, {edges:40})));   /* 휠 볼트 4 (같은 모양 하나를 네 자리로) */
   /* 휠 너트 (REF4 조립품에는 없음): 휠 장착판 바깥면(+35.4 mm)에 원뿔 자리로 앉는 M12 너트 — 원뿔 + 육각 + 윗면 모따기 = 한 부품(합집합으로 구움), 볼트 끝이 너트 밖으로 약 10 mm */
   { const z0 = 0.0354, nutG = bakeGeo(T, 'wheelnut', () => ({ add:[new T.CylinderGeometry(0.0105, 0.0066, 0.006, 24).rotateX(Math.PI/2).translate(0, 0, z0 + 0.003),
@@ -1650,8 +1650,9 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   cal.add(part(whlGeo(T, 'calIn'), cM, {edges:30}), part(whlGeo(T, 'calOut'), cM, {edges:30}));
   cal.add(part(whlGeo(T, 'calBolt'), M.steel, {edges:30}), part(whlGeo(T, 'calGuide'), M.steel, {edges:30}), part(whlGeo(T, 'calPad'), M.steel, {edges:30}),
     part(whlGeo(T, 'calPiston'), M.alloy, {edges:30}), part(whlGeo(T, 'calBleed'), M.steel, {edges:30}));
-  /* 장착 볼트 2개 (M8): 머리 = 너클 보스 뒷면, 나사 끝 = 캘리퍼 귀 안 (REF4 구멍 위치) */
-  [[-0.0826, -0.0308], [-0.0829, 0.0297]].forEach(([x, y]) => cal.add(part(boltGeo(T, 0.004, 0.012, 0.0419, true, 0.0072, 0.0055, 0.00125, 1, 0).rotateX(-Math.PI/2).translate(x, y, 0), M.steel, {edges:0})));
+  /* 장착 볼트 2개 (M8 × 16): 캘리퍼 귀 구멍은 막힌 암나사(깊이 5.8 mm, REF4) · 귀 반대쪽은 바로 디스크라 너트 자리가 없음
+     → 너클 보스 뒷면(−41.9 mm)에서 꽂아 보스(10 mm)를 지나 캘리퍼 귀 암나사에 5.4 mm 물림. 나사산은 몸통 전체 */
+  [[-0.0826, -0.0308], [-0.0829, 0.0297]].forEach(([x, y]) => cal.add(part(boltGeo(T, 0.004, 0.0265, 0.0419, true, 0.0075, 0.0055, 0.00125, 0.0268, 0.0415).rotateX(-Math.PI/2).translate(x, y, 0), M.steel, {edges:0})));
   return g; }
 /* REF4 앞바퀴: 휠 중심 · 타이어 치수 (20.0 × 7.0-13, 지름 526 mm, 옆 폭 225 mm) */
 const SUSP_W = { F:[1.600, 0.2632, 0.5905], R:[0.000, 0.2632, 0.5665], R0:0.2632, rb:0.1651, hw:0.1125 };
@@ -1848,7 +1849,7 @@ function TIRE_SLIP_BUILD(kit){
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   upright: () => [
-    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
+    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
     { build:UPRIGHT_KP_BUILD, view:{ target:new THREE.Vector3(-0.70, 0.27, 0), half:0.40, mode:'side' }, margin:10, controls:false, fixed:true, aria:'앞과 옆에서 본 킹핀축: 두 볼조인트를 잇는 선의 기울기(킹핀 경사 · 캐스터)와 땅에서의 위치(스크럽 반경)' },
   ],
 };
