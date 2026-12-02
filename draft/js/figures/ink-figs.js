@@ -503,7 +503,7 @@ function hull2(P){ P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); con
   const lo = [], up = []; for(const p of P){ while(lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
   for(const p of P.slice().reverse()){ while(up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
 /* 여러 형상을 한 메시로 합침 (볼트 머리 + 몸통 + 나사산 = 한 솔리드, 외곽선도 하나) */
-function mergeGeo(T, geos){ const pos = []; geos.forEach(g => { const n = g.index ? g.toNonIndexed() : g; pos.push(...n.attributes.position.array); });
+function mergeGeo(T, geos){ const pos = []; geos.forEach(g => { const n = g.index ? g.toNonIndexed() : g, a = n.attributes.position.array; for(let i = 0; i < a.length; i++) pos.push(a[i]); });   /* 펼쳐 넣기(...)는 큰 메시에서 호출 스택이 넘침 */
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; }
 /* 육각 너트: 마주 보는 면 사이 2·r·cos30°, 가운데 볼트 구멍, 축 = y, 가운데 y = yc */
 function hexNut(T, r, h, rHole, yc){ const s = new T.Shape(); for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; k ? s.lineTo(r*Math.cos(a), r*Math.sin(a)) : s.moveTo(r, 0); } s.closePath();
@@ -1526,18 +1526,30 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   {   /* 한 덩어리 휠: 업라이트(o.stud) · 타이어 카드 공통. 장착판 z = o.stud ? +0.030 : +0.010 */
     /* 한 덩어리 휠 (림 + 가운데 장착판 + 살 10개): 장착판과 살을 한 평면 외곽선(겹침 없음)으로 그려 돌출 → 장착판 밖은 접시 모양으로 바깥(+z)으로 휨 → 살 끝이 림 안쪽 면에 닿음 → 림과 합침.
        장착판 = z +0.030 → +0.046 (안쪽 면이 허브 휠 플랜지 바깥면에 닿음), 살 기울기 0.55 rad */
-    const Rp = 0.068, Re = 0.1485, sl = Math.tan(0.55), N = 10, hwf = s => 0.010 + Math.max(0, s - 0.060)/0.090*0.007;
+    const Rp = 0.068, Re = 0.1475, sl = Math.tan(0.55), N = 10, hwf = s => 0.010 + Math.max(0, s - 0.060)/0.090*0.007;
     let s0 = Rp; for(let i = 0; i < 30; i++) s0 = Math.sqrt(Rp*Rp - hwf(s0)**2);   /* 살 옆선이 장착판 원과 만나는 축 방향 거리 */
     const da = Math.atan2(hwf(s0), s0), out = [];
     for(let k = 0; k < N; k++){ const th = k*2*Math.PI/N + Math.PI/10, c = Math.cos(th), sn = Math.sin(th), P = (s, w) => [s*c - w*sn, s*sn + w*c];
       for(let i = 0; i <= 12; i++){ const s = s0 + (Re - s0)*i/12; out.push(P(s, -hwf(s))); }
       for(let i = 12; i >= 0; i--){ const s = s0 + (Re - s0)*i/12; out.push(P(s, hwf(s))); }
       for(let i = 1; i < 10; i++){ const a = th + da + (2*Math.PI/N - 2*da)*i/10; out.push([Rp*Math.cos(a), Rp*Math.sin(a)]); } }
-    const fs = new T.Shape(); fs.moveTo(...out[0]); out.slice(1).forEach(q => fs.lineTo(...q)); fs.closePath();
-    const fh = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); fs.holes.push(h); };
-    fh(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; fh(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
-    const face = new T.ExtrudeGeometry(fs, {depth:0.016, bevelEnabled:false, curveSegments:28}), fp = face.attributes.position;
-    for(let i = 0; i < fp.count; i++){ const r = Math.hypot(fp.getX(i), fp.getY(i)); fp.setZ(i, fp.getZ(i) + (o.stud ? 0.030 : 0.010) + Math.max(0, r - Rp)*sl); }
+    /* 판 + 살 면: 외곽선 · 구멍을 직접 삼각형으로 나눔 → 삼각형을 4 등분 3 번 (이웃과 같은 중점을 써서 틈 없음) → 접시 모양으로 휨.
+       (큰 삼각형을 꼭짓점만 휘면 길쭉한 삼각형이 엉뚱하게 꺾여 선이 생김.) 살 끝은 그 높이의 림 안쪽 면 반지름으로 옮겨 림에 딱 붙임 */
+    const z0f = o.stud ? 0.030 : 0.010, TH = 0.016;
+    const circ = (x, y, r, n) => { const q = []; for(let i = 0; i < n; i++){ const a = -i/n*Math.PI*2; q.push([x + r*Math.cos(a), y + r*Math.sin(a)]); } return q; };
+    const loops = [circ(0, 0, 0.032, 48)]; for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; loops.push(circ(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075, 20)); }
+    const V2 = v => new T.Vector2(v[0], v[1]), allP = out.concat(...loops);
+    let tri = T.ShapeUtils.triangulateShape(out.map(V2), loops.map(h => h.map(V2))).map(t => t.map(i => allP[i]));
+    const mid = (u, v) => [(u[0] + v[0])/2, (u[1] + v[1])/2];
+    for(let it = 0; it < 3; it++){ const nt = []; tri.forEach(([A, B, C]) => { const ab = mid(A, B), bc = mid(B, C), ca = mid(C, A); nt.push([A, ab, ca], [ab, B, bc], [ca, bc, C], [ab, bc, ca]); }); tri = nt; }
+    const rInZ = z => { const pr = [[-0.060, 0.152], [0.000, 0.150], [0.060, 0.146], [0.096, 0.150]]; if(z <= pr[0][0]) return pr[0][1]; for(let i = 1; i < pr.length; i++) if(z <= pr[i][0]){ const t = (z - pr[i - 1][0])/(pr[i][0] - pr[i - 1][0]); return pr[i - 1][1] + t*(pr[i][1] - pr[i - 1][1]); } return pr[pr.length - 1][1]; };
+    const RS0 = 0.138, rEnd = Math.hypot(Re, hwf(Re));
+    const bend = ([x, y], zl) => { const r = Math.hypot(x, y), z = z0f + zl + Math.max(0, r - Rp)*sl;
+      if(r <= RS0) return [x, y, z]; const r2 = RS0 + (r - RS0)*(rInZ(z) + 0.0004 - RS0)/(rEnd - RS0); return [x*r2/r, y*r2/r, z]; };
+    const fpos = [], push = (...pts) => pts.forEach(q => fpos.push(...q));
+    tri.forEach(([A, B, C]) => { push(bend(A, 0), bend(B, 0), bend(C, 0), bend(A, TH), bend(B, TH), bend(C, TH)); });
+    [out, ...loops].forEach(L => L.forEach((u, i) => { const v = L[(i + 1) % L.length]; push(bend(u, 0), bend(v, 0), bend(v, TH), bend(u, 0), bend(v, TH), bend(u, TH)); }));
+    const face = new T.BufferGeometry(); face.setAttribute('position', new T.Float32BufferAttribute(fpos, 3)); face.computeVertexNormals();
     g.add(rimP(mergeGeo(T, [rim, face]), 40)); }
   if(o.stud){
     /* 허브 (REF4 24_Front_Hub 단면대로, 축 = z, 바깥 +z):
