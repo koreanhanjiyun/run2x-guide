@@ -6,8 +6,8 @@ const CHIP = {
  l_driver:"콕핏 폭·페달·핸들 위치 (x, z)", l_struct:"규정 부재 위치", l_bat:"배터리 박스 위치 (x, y, z)", l_pt:"모터·디퍼렌셜 위치 (x, z)",
  l_cool:"라디에이터·펌프 위치", l_hv:"배선 경로", b_pedal:"페달박스 위치 (x, z)",
  b_package:"캘리퍼·디스크 위치 → 볼조인트 남는 공간", s_bjzone:"볼조인트 가능 영역 (y, z)",
- s_scrub:"아래 볼조인트 y·z (잠정)", s_kpi:"위 볼조인트 y·z (잠정)", s_caster:"킹핀축 측면 기울기 ν (잠정)",
- s_trail:"위·아래 볼조인트 x (잠정) → 볼조인트 (x, y, z) 결정",
+ s_scrub:"로워 볼조인트 y·z (잠정)", s_kpi:"어퍼 볼조인트 y·z (잠정)", s_caster:"킹핀축 측면 기울기 ν (잠정)",
+ s_trail:"어퍼·로워 볼조인트 x (잠정) → 볼조인트 (x, y, z) 결정",
  s_rollgrad:"목표 롤 구배·총 롤강성", s_static:"정적 캠버·토", s_fvsa:"정면 IC 가로 위치 (y)", s_rc:"정면 IC 높이 (z)",
  f_zone:"인보드 후보 영역 (y, z)", s_inboard_f:"인보드 등가 피벗점 (y, z)",
  s_anti:"안티다이브·스쿼트 %", s_pivot:"인보드 앞·뒤 4점 (x, y, z)", st_caster_fix:"캐스터·트레일 최종값",
@@ -38,7 +38,7 @@ const CHIP = {
 const chipTxt = t => t.replace(/a_y/g,'a<sub>y</sub>').replace(/C_LA/g,'C<sub>L</sub>A').replace(/F([xyz])/g,'F<sub>$1</sub>').replace(/\(잠정\)/g,'<i class="fxp">잠정</i>');
 const PTREE = [
  {sys:"서스", parts:[
-  {n:"너클·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["아래 볼조인트 (x, y, z)","s_scrub","s_trail"],["위 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
+  {n:"너클·허브", d:"u_upright", why:"바퀴·브레이크·조향을 위시본에 잇는다", p:[["로워 볼조인트 (x, y, z)","s_scrub","s_trail"],["어퍼 볼조인트 (x, y, z)","s_kpi","s_trail"],["타이로드 아웃보드 점 (x, y, z)","st_arm"],["캘리퍼·디스크 위치 (x, y, z)","b_package"],["림·허브 치수","p_tire"],["볼조인트·캘리퍼 하중 (F<sub>x</sub>, F<sub>y</sub>, F<sub>z</sub>)","ld_hp"]]},
   {n:"위시본 (상·하)", d:"u_arm", why:"바퀴 궤적(기구학)을 만든다", p:[["인보드 앞·뒤 4점 (x, y, z)","s_inboard_f","s_pivot"],["아웃보드 볼조인트 2점 (x, y, z)","s_scrub","s_kpi","s_trail"],["푸시로드 하단점 (x, y, z)","a_path"],["링크 축력","ld_hp"]]},
   {n:"푸시로드·로커", d:"u_rocker", why:"바퀴 움직임을 스프링·댐퍼로 전달한다", p:[["푸시로드 하단점 (x, y, z)","a_path"],["로커 피벗 (x, y, z)","fz2_mount"],["모션비·로커 형상","a_mr"],["푸시로드 축력","ld_hp"]]},
   {n:"스프링·댐퍼·ARB", d:"a_spring", why:"차체 자세와 접지 하중을 조절한다", p:[["휠 레이트·롤강성 배분","a_wheelrate"],["히브·피치 요구 강성·서드 스프링","a_heave"],["스프링·ARB 강성","a_spring"],["댐퍼 세팅","a_damp"],["댐퍼 모델","p_damper"],["마운트 위치","fz2_mount"]]},

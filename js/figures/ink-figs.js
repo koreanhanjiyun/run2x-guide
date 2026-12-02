@@ -507,7 +507,7 @@ function PANEL_BUILD(kit){
 
 /* ============================================================
    프레임 시스템 · 브래킷 카드 그림 2장 (2026-12-01 확정)
-   - 그림 1: 왼쪽 아래 A암 안쪽 고정점 둘(노드 Fb · Ab). 너트 → 볼트 → A암 순서로 분해했다가 거꾸로 조립 (반복 애니메이션). 수평 브래킷 두 장을 세로 관 모양대로 깎아(노칭) 감싸 용접(아래 판은 가로 관 위),
+   - 그림 1: 왼쪽 로워 암 안쪽 고정점 둘(노드 Fb · Ab). 너트 → 볼트 → A암 순서로 분해했다가 거꾸로 조립 (반복 애니메이션). 수평 브래킷 두 장을 세로 관 모양대로 깎아(노칭) 감싸 용접(아래 판은 가로 관 위),
              A암 로드엔드를 스페이서와 함께 그 사이에 끼우고 세로 볼트가 두 장을 모두 지남(이중 전단). 같은 쪽 다른 A암 다리 · 주변 관은 고스트
    - 그림 2: 그림 1 체결부를 앞에서 본 모습. 같은 하중에서 한 장(단일 전단) vs 두 장(이중 전단). 볼트 처짐 · 굽힘 색 = 보 이론
    ============================================================ */
@@ -581,8 +581,8 @@ function BRACKET_BUILD(kit){
   const root = new T.Group(); scene.add(root);
   const F = FRAME_GEO(T), N = FRAME_NODES, RT = F.r2;
   const ZC = 0.036, TP = 0.004, GAP = 0.0105, RTIP = 0.0125, WB = 0.0072;
-  const fL = new T.Vector3(1.62, 0.15, 0.55);   /* 아래 A암 바깥 끝 (볼조인트) */
-  /* 고정점 두 곳: 아래 A암 뒷다리 = 노드 Fb (위로 프론트 롤후프 다리), 앞다리 = 노드 Ab (위로 세로 관 Ab → As) */
+  const fL = new T.Vector3(1.62, 0.15, 0.55);   /* 로워 암 바깥 끝 (볼조인트) */
+  /* 고정점 두 곳: 로워 암 뒷다리 = 노드 Fb (위로 프론트 롤후프 다리), 앞다리 = 노드 Ab (위로 세로 관 Ab → As) */
   const PIV = [N.Fb, N.Ab];
   const nodes = PIV.map(n => new T.Vector3(...n));
   /* 프레임: 두 노드에 모이는 관은 실선, 0.2 m 안의 나머지는 고스트 */
@@ -610,7 +610,7 @@ function BRACKET_BUILD(kit){
     const P = new T.Vector3(n[0], PY, PZ), rod = ROD_END(kit, 1); arm.add(rod); placeRod(T, rod, P, new T.Vector3(0, 1, 0), fL.clone().sub(P));
     const dh = fL.clone().sub(P).setY(0).normalize(); gT(P.clone().addScaledVector(dh, 0.06), fL, 0.0095, 0.5, arm);
     return { P, dh, yHi, bolt, nut, pHi, n }; });
-  /* 위 A암 (고스트, 위치만) */
+  /* 어퍼 암 (고스트, 위치만) */
   ARM_PTS().slice(2, 4).forEach(([a, b]) => gT(new T.Vector3(...a), new T.Vector3(...b), 0.0095, 0.3));
   /* 분해 → 조립 (한 주기 u 0 → 1): 머묾 → 너트 아래 · 볼트 위로 동시에 → A암 바깥으로 → 머묾 → 거꾸로 */
   const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
@@ -1314,7 +1314,7 @@ function HEAD_BUILD(kit){
 /* 카드 id → 그림 목록. THREE 를 불러온 뒤 부르는 함수 (시점 값에 THREE.Vector3 를 씀) */
 /* ============================================================
    REF4 앞 왼쪽 코너 기구학 (2026-12-02): 하드포인트 = ref4car.glb 의 로드엔드 볼 중심 (m, 사이트 좌표)
-   입력 둘: 아래 A암 각 θL(바퀴 위아래) · 랙 이동 s(조향, +z). 아래 A암 → 위 A암(두 볼조인트 거리 고정) → 킹핀축 둘레 각 ψ(타이로드 길이 고정) → 너클 강체 변환
+   입력 둘: 로워 암 각 θL(바퀴 위아래) · 랙 이동 s(조향, +z). 로워 암 → 어퍼 암(두 볼조인트 거리 고정) → 킹핀축 둘레 각 ψ(타이로드 길이 고정) → 너클 강체 변환
    ============================================================ */
 const SUSP_HP = { F:{ UIf:[1.7747, 0.2895, 0.2467], UIr:[1.4247, 0.2895, 0.2466], LIf:[1.7747, 0.1329, 0.2126], LIr:[1.4247, 0.1329, 0.2126],
   UBJ:[1.5928, 0.3476, 0.5166], LBJ:[1.6065, 0.1527, 0.5615], TRO:[1.6607, 0.2014, 0.5500], TRI:[1.6166, 0.1710, 0.2206] } };
@@ -1326,7 +1326,7 @@ function suspKin(T, H){ const V = a => new T.Vector3(...a), P = {}; for(const k 
     return new T.Matrix4().makeBasis(e1, e2, e3).setPosition(L); };
   const F0i = frame(P.LBJ, P.UBJ, P.TRO).invert();
   let thU = 0, psi = 0;
-  /* θL: 아래 A암 각(+ = 바퀴 위로), s: 랙 이동(m). 결과 = 너클 변환 M(처음 자세 → 지금) + 점들 */
+  /* θL: 로워 암 각(+ = 바퀴 위로), s: 랙 이동(m). 결과 = 너클 변환 M(처음 자세 → 지금) + 점들 */
   function solve(thL, s){ const LBJ = rot(P.LBJ, P.LIr, uL, -thL);   /* 축 방향 앞(+x) 기준 −θ 가 바퀴 위로 (바깥 +z 쪽 끝이 올라감) */
     const f = th => rot(P.UBJ, P.UIr, uU, th).distanceTo(LBJ) - dUL;
     for(let i = 0; i < 30; i++){ const h = 1e-5, g = (f(thU + h) - f(thU - h))/(2*h), d = f(thU)/g; thU -= d; if(Math.abs(d) < 1e-10) break; }
@@ -1341,7 +1341,7 @@ function suspKin(T, H){ const V = a => new T.Vector3(...a), P = {}; for(const k 
   return { P, solve }; }
 /* ============================================================
    서스펜션 · 너클 카드 그림 2장 (2026-12-02 시안)
-   - 그림 1: REF4 앞 왼쪽 너클(주인공)에 허브 · 휠 · 캘리퍼, 위 · 아래 A암 끝, 타이로드. 한 바퀴 12 s 동안
+   - 그림 1: REF4 앞 왼쪽 너클(주인공)에 허브 · 휠 · 캘리퍼, 어퍼 · 로워 암 끝, 타이로드. 한 바퀴 12 s 동안
              ① 바퀴가 돎(베어링) → ② 바퀴가 오르내림(두 볼조인트가 A암 끝을 따라) → ③ 조향(두 볼조인트를 잇는 킹핀축 둘레). 움직임은 suspKin 으로 풂
    - 그림 2: 앞 · 옆에서 본 킹핀축: 킹핀 경사 · 스크럽 반경(앞), 캐스터(옆). REF4 하드포인트 그대로 (킹핀 경사 약 13°, 캐스터 약 4°, 스크럽 약 6 mm)
    ============================================================ */
@@ -1352,7 +1352,7 @@ function UPRIGHT_BUILD(kit){
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
   const H = SUSP_HP.F, K = suspKin(T, H), [cx, cy, cz] = SUSP_W.F;
-  /* 너클 (주인공) + 위 볼조인트 브래킷: 너클 변환 M 을 그대로 행렬로 */
+  /* 너클 (주인공) + 어퍼 볼조인트 브래킷: 너클 변환 M 을 그대로 행렬로 */
   const kn = new T.Group(); kn.matrixAutoUpdate = false; root.add(kn);
   kn.add(part(suspGeo(T, 'F_knu'), M.hero, {edges:35}), part(suspGeo(T, 'F_knb'), M.hero, {edges:35}));
   /* 바퀴 쪽: 허브 · 휠 · 디스크는 너클에 달려 돎, 캘리퍼는 너클에 고정, 타이어는 고스트 */
@@ -1417,9 +1417,9 @@ function UPRIGHT_BUILD(kit){
   /* REF4 부품: 안쪽 로드엔드 볼 4(프레임 볼트에 물려 서 있음) · 랙 끝 브래킷 + 6 mm 볼(랙과 함께 z 로 움직임) */
   root.add(part(r4Geo(T, 'ballIn'), M.steel, {edges:30}));
   const clv = new T.Group(); root.add(clv); clv.add(part(r4Geo(T, 'rp'), M.steel, {edges:30}), part(r4Geo(T, 'ballTRI'), M.steel, {edges:30}));
-  /* 너클 쪽 볼트 · 너트 · 스페이서 (브래킷 쪽과 같은 M8 볼트 · 너트, 너트 밖으로 나사산이 몇 피치 나옴): 너클과 함께 움직임. 볼 3개(위 · 아래 볼조인트 · 타이로드 바깥) = REF4
-     [볼 중심, 볼트 축, 귀 바깥면 위 · 아래(축 방향 m, REF4 너클에서 잼), 귀 안쪽면, 머리 위?, 볼 반폭, 구면 베어링?]. 아래 볼조인트는 위에서 꽂을 수 없어 아래에서 위로 꽂음.
-     위 · 아래 볼조인트 = 구면 베어링(REF4: 볼 지름 16 mm · 폭 12 mm, A암 통에 압입): 볼은 볼트에 물려 너클과 함께 움직이고, 통(A암)이 볼 위에서 기울어짐 */
+  /* 너클 쪽 볼트 · 너트 · 스페이서 (브래킷 쪽과 같은 M8 볼트 · 너트, 너트 밖으로 나사산이 몇 피치 나옴): 너클과 함께 움직임. 볼 3개(어퍼 · 로워 볼조인트 · 타이로드 바깥) = REF4
+     [볼 중심, 볼트 축, 귀 바깥면 위 · 아래(축 방향 m, REF4 너클에서 잼), 귀 안쪽면, 머리 위?, 볼 반폭, 구면 베어링?]. 로워 볼조인트는 위에서 꽂을 수 없어 아래에서 위로 꽂음.
+     어퍼 · 로워 볼조인트 = 구면 베어링(REF4: 볼 지름 16 mm · 폭 12 mm, A암 통에 압입): 볼은 볼트에 물려 너클과 함께 움직이고, 통(A암)이 볼 위에서 기울어짐 */
   kn.add(part(r4Geo(T, 'ballOut'), M.steel, {edges:30}));
   [[H.UBJ, axU, 0.019, -0.019, 0.014, true], [H.LBJ, axL, 0.022, -0.019, 0.014, false], [H.TRO, axL, 0.022, -0.022, 0.012, true]].forEach(([p, a0, tHi, tLo, tIn, up]) => {
     const a = up ? a0.clone().normalize() : a0.clone().normalize().negate(), hi = up ? tHi : -tLo, lo = up ? tLo : -tHi;
@@ -1427,7 +1427,7 @@ function UPRIGHT_BUILD(kit){
     kn.add(part(boltGeo(T, 0.004, yEnd, hi, true, 0.0075, 0.0055, 0.00125, yEnd + 0.0006, yEnd + 0.02).applyQuaternion(q).translate(...p), M.dark, {edges:0}));
     kn.add(part(hexNut(T, 0.0075, 0.0065, 0.0041, yNb + 0.00325).applyQuaternion(q).translate(...p), M.dark, {edges:30}));
     [[-tIn, -0.006], [0.006, tIn]].forEach(([s0, s1]) => kn.add(part(new T.CylinderGeometry(0.0065, 0.0065, s1 - s0, 20).translate(0, (s0 + s1)/2, 0).applyQuaternion(q).translate(...p), M.steel, {edges:0}))); });
-  /* 너클 ↔ 너클 브래킷(위 볼조인트 귀) 볼트 2개: REF4 구멍(M8, 브래킷 두께 10 mm + 너클 9.6 mm, 축 ≈ 바퀴 축). 안쪽(브래킷)에서 바깥쪽(너클)으로 꽂고 너클 바깥면에 너트 */
+  /* 너클 ↔ 너클 브래킷(어퍼 볼조인트 귀) 볼트 2개: REF4 구멍(M8, 브래킷 두께 10 mm + 너클 9.6 mm, 축 ≈ 바퀴 축). 안쪽(브래킷)에서 바깥쪽(너클)으로 꽂고 너클 바깥면에 너트 */
   { const n = new T.Vector3(0.004, 0.053, 0.999).normalize(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), n), yN = 0.0096, yE = yN + 0.0065 + 0.00375;
     [[1.605, 0.3511, 0.5464], [1.581, 0.3511, 0.5465]].forEach(c => { kn.add(part(boltGeo(T, 0.004, -0.010, yE, false, 0.0075, 0.0053, 0.00125, yE - 0.016, yE - 0.0005).applyQuaternion(q).translate(...c), M.dark, {edges:0}));
       kn.add(part(hexNut(T, 0.0075, 0.0065, 0.0041, yN + 0.00325).applyQuaternion(q).translate(...c), M.dark, {edges:30})); }); }
@@ -1491,7 +1491,7 @@ function UPRIGHT_KP_BUILD(kit){
     g.computeVertexNormals(); root.add(part(g, kit.toon(0xa57be6, {side:T.DoubleSide}), {edges:35})); };
   /* 뒤에서 본 그림만 너클(과 두 볼조인트 · 킹핀축)을 안쪽으로 DK 옮겨 그림: 스크럽 반경을 알아보기 쉽게 (REF4 그대로면 약 8 mm) */
   const DK = 0.035, fAk = p => fA([p[0], p[1], p[2] - DK]);
-  ['F_knu', 'F_knb'].forEach(k => { kmesh(fAk, (x) => -(x - cx)*0.2, k); kmesh(fB, (x, z) => -(z - cz)*0.2, k); });   /* 너클 + 위 볼조인트 브래킷 */
+  ['F_knu', 'F_knb'].forEach(k => { kmesh(fAk, (x) => -(x - cx)*0.2, k); kmesh(fB, (x, z) => -(z - cz)*0.2, k); });   /* 너클 + 어퍼 볼조인트 브래킷 */
   /* 땅 */
   L([[OA - 0.24, 0], [OB + 0.36, 0]], 0x8a94a6);
   /* 뒤: 타이어 단면 윤곽 · 바퀴 가운데 선 (바퀴 면 안에서, 캠버만큼 기울임). (w = 축 방향, h = 바퀴 중심에서 위) → 3D → 화면 */

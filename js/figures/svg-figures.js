@@ -32,7 +32,7 @@ const legend = arr => `<span class="legend-fig">${arr.map(([n,t])=>`<span><b>${n
 
 /* ---------- 코너 어셈블리 (우측 앞바퀴, 정면 단면, 차량 중심은 왼쪽) ----------
    좌표: 1 px ≈ 2 mm, 지면 y=350, 휠 중심면 x=400, 휠 중심 높이 y=220
-   위 볼조인트 U(352,170), 아래 볼조인트 L(370,272) → KPI 10°, 스크럽 +16 px(≈32 mm), d_l 30 px, z_l 78 px */
+   어퍼 볼조인트 U(352,170), 로워 볼조인트 L(370,272) → KPI 10°, 스크럽 +16 px(≈32 mm), d_l 30 px, z_l 78 px */
 const CORNER_LEG = [['①','타이어(단면)'],['②','림 배럴·플랜지'],['③','휠 센터(장착면)'],['④','허브·허브 플랜지'],['⑤','브레이크 디스크'],['⑥','캘리퍼'],['⑦','업라이트'],['⑧','아웃보드 하드포인트(볼조인트)'],['⑨','상부 위시본'],['⑩','하부 위시본'],['⑪','로드엔드 = 인보드 하드포인트'],['⑫','브래킷(탭)'],['⑬','프레임 튜브(스페이스 프레임)'],['⑭','푸시로드'],['⑮','로커'],['⑯','댐퍼·스프링']];
 FIG.corner = (o) => { o = Object.assign({frame:true, zone:false, dims:'rs', axis2:false, ghost:false, vb:'0 0 600 420', callouts:true}, o||{}); const m = markers();
   const U=[352,170], L=[370,272], kpiT=0.1763;
@@ -83,7 +83,7 @@ FIG.corner = (o) => { o = Object.assign({frame:true, zone:false, dims:'rs', axis
   if(o.axis2){ const g2 = L[0]+78*0.3249, t2 = L[0]-176*0.3249, u2 = L[0]-102*0.3249;
     h += `<line class="axis2" x1="${g2}" y1="350" x2="${t2}" y2="96"/><circle cx="${u2}" cy="170" r="5.5" class="bj2"/><circle cx="${g2}" cy="350" r="4.5" class="pm"/>`;
     h += M(String.raw`\sigma\ \text{큼} \rightarrow r_s\ \text{작음}`, t2-6, 92, 'end', 'tm', 13);
-    h += lead(u2,170,292,128,'σ가 크면 위 볼조인트가 영역 밖','end'); }
+    h += lead(u2,170,292,128,'σ가 크면 어퍼 볼조인트가 영역 밖','end'); }
   h += `<line class="axis" x1="${gx}" y1="350" x2="${topx}" y2="96"/>`;
   h += `<text x="${topx+6}" y="92" class="ta">킹핀축</text>`;
   h += ground(o.frame?20:260, 580, 350);
@@ -93,7 +93,7 @@ FIG.corner = (o) => { o = Object.assign({frame:true, zone:false, dims:'rs', axis
     h += `<line class="ext" x1="${L[0]}" y1="${L[1]}" x2="${L[0]}" y2="312"/>` + dimH(m.id, L[0], 400, 306, '$d_l', 300);
     h += `<line class="ext" x1="${L[0]}" y1="${L[1]}" x2="318" y2="${L[1]}"/>` + dimV(m.id, 324, L[1], 350, '$z_l', 316, 'end');
   }
-  if(o.zone) h += lead(355,265,300,300,'아래 볼조인트 가능 영역','end') + lead(340,172,300,214,'위 볼조인트 가능 영역','end');
+  if(o.zone) h += lead(355,265,300,300,'로워 볼조인트 가능 영역','end') + lead(340,172,300,214,'어퍼 볼조인트 가능 영역','end');
   if(o.sig!==false) h += `<line class="refk" x1="352" y1="164" x2="352" y2="100"/><path class="arcKbg" d="M352 110 A60 60 0 0 0 341.6 110.9"/><path class="arcK" d="M352 110 A60 60 0 0 0 341.6 110.9"/>` + M(String.raw`\sigma`, 334, 114, 'end', 'ta', 17);
   if(o.callouts){
     h += co('①',474,100,[[440,106]]) + co('②',474,132,[[444,152]]) + co('③',474,166,[[416,178]]) + co('④',474,214,[[410,214]]) + co('⑤',474,262,[[404,258]]) + co('⑥',388,128,[[400,166]]);
