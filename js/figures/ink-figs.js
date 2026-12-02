@@ -1388,7 +1388,6 @@ function UPRIGHT_BUILD(kit){
       { name:'위 볼조인트 (위 A암)', obj:kn, at:v => v.set(...H.UBJ), side:'L' },
       { name:'아래 볼조인트 (아래 A암)', obj:kn, at:v => v.set(...H.LBJ), side:'L' },
       { name:'스티어링 암 (타이로드)', obj:kn, at:v => v.set(H.TRO[0] - 0.012, H.TRO[1] + 0.004, H.TRO[2] - 0.004) },
-      { name:'베어링 자리 (허브가 돎)', obj:kn, at:v => v.set(cx - 0.036, cy + 0.002, cz - 0.056) },
       { name:'캘리퍼 자리', obj:kn, at:v => v.set(1.512, 0.330, 0.548) },
     ],
     legends:[
@@ -1520,7 +1519,7 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   /* 림: 통(안쪽 면 포함 닫힌 단면) + 양쪽 테두리 */
   const rim = lathe([[0.166, -0.104], [0.184, -0.106], [0.186, -0.100], [0.170, -0.094], [0.166, -0.086], [0.160, -0.060], [0.156, 0.000], [0.160, 0.060], [0.166, 0.090], [0.172, 0.096], [0.186, 0.100], [0.184, 0.106], [0.166, 0.104], [0.150, 0.096], [0.146, 0.060], [0.150, 0.000], [0.152, -0.060], [0.156, -0.090], [0.166, -0.104]], 96);
   const rimP = (geo, e) => o.ghostRim ? kit.ghost(geo, e) : part(geo, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:e});
-  if(o.stud){
+  {   /* 한 덩어리 휠: 업라이트(o.stud) · 타이어 카드 공통. 장착판 z = o.stud ? +0.030 : +0.010 */
     /* 한 덩어리 휠 (림 + 가운데 장착판 + 살 10개): 장착판과 살을 한 평면 외곽선(겹침 없음)으로 그려 돌출 → 장착판 밖은 접시 모양으로 바깥(+z)으로 휨 → 살 끝이 림 안쪽 면에 닿음 → 림과 합침.
        장착판 = z +0.030 → +0.046 (안쪽 면이 허브 휠 플랜지 바깥면에 닿음), 살 기울기 0.55 rad */
     const Rp = 0.068, Re = 0.1485, sl = Math.tan(0.55), N = 10, hwf = s => 0.010 + Math.max(0, s - 0.060)/0.090*0.007;
@@ -1534,19 +1533,8 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     const fh = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); fs.holes.push(h); };
     fh(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; fh(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
     const face = new T.ExtrudeGeometry(fs, {depth:0.016, bevelEnabled:false, curveSegments:28}), fp = face.attributes.position;
-    for(let i = 0; i < fp.count; i++){ const r = Math.hypot(fp.getX(i), fp.getY(i)); fp.setZ(i, fp.getZ(i) + 0.030 + Math.max(0, r - Rp)*sl); }
+    for(let i = 0; i < fp.count; i++){ const r = Math.hypot(fp.getX(i), fp.getY(i)); fp.setZ(i, fp.getZ(i) + (o.stud ? 0.030 : 0.010) + Math.max(0, r - Rp)*sl); }
     g.add(rimP(mergeGeo(T, [rim, face]), 40)); }
-  else {
-  g.add(rimP(rim, 50));
-  /* 가운데 장착판: 볼트 4개 · 가운데 구멍 */
-  const hub = new T.Shape(); hub.absarc(0, 0, 0.068, 0, Math.PI*2, false);
-  const hole = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); hub.holes.push(h); };
-  hole(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; hole(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
-  g.add(rimP(new T.ExtrudeGeometry(hub, {depth:0.016, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:28}).translate(0, 0, 0.010), 40));
-  /* 살 10개: 장착판에서 림 바깥 테두리 쪽으로, 바깥으로 갈수록 넓고 얇게, 조금 바깥(+z)으로 접시 모양 */
-  for(let k = 0; k < 10; k++){ const s = new T.Shape(); s.moveTo(0.060, -0.010); s.lineTo(0.150, -0.017); s.quadraticCurveTo(0.158, 0, 0.150, 0.017); s.lineTo(0.060, 0.010); s.lineTo(0.060, -0.010);
-    const sg = new T.ExtrudeGeometry(s, {depth:0.012, bevelEnabled:true, bevelThickness:0.002, bevelSize:0.002, bevelSegments:2, curveSegments:8});
-    sg.translate(0, 0, -0.006).rotateY(-0.55).translate(0, 0, -0.012).rotateZ(k*Math.PI/5 + Math.PI/10); g.add(rimP(sg, 40)); } }
   if(o.stud){
     /* 허브 (REF4 24_Front_Hub 단면대로, 축 = z, 바깥 +z):
        축끝 나사(안쪽으로 삐져나옴) → 베어링 6008 두 개 자리(반지름 20 mm, −0.058 → −0.023) → 턱 → 디스크 장착 플랜지(−0.0105 → −0.0045, 볼트 6개)
@@ -1558,14 +1546,30 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     g.add(part(new T.CylinderGeometry(0.026, 0.026, 0.002, 32).rotateX(Math.PI/2).translate(0, 0, -0.0592), M.steel, {edges:40}));
     g.add(part(hexNut(T, 0.025, 0.006, 0.0195, 0).rotateX(Math.PI/2).translate(0, 0, -0.0632), M.dark, {edges:30}));   /* 가운데 나사 구멍이 뚫린 로크너트 */
     /* 귀 달린 판: 가운데 원 + 볼트 자리 원들의 볼록 껍질, 구멍 뚫음 */
-    const lobed = (rc, rb, rl, n, a0, rh, z0, d) => { const pts = []; for(let i = 0; i < 64; i++){ const t = i/64*Math.PI*2; pts.push([rc*Math.cos(t), rc*Math.sin(t)]); }
-      for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; pts.push([rb*Math.cos(a) + rl*Math.cos(t), rb*Math.sin(a) + rl*Math.sin(t)]); } }
-      const hl = hull2(pts), s = new T.Shape(); s.moveTo(...hl[0]); hl.slice(1).forEach(q => s.lineTo(...q)); s.closePath();
+    /* 플랜지 판 외곽선 = 가운데에서 본 방향마다의 반지름 rOf(φ) (720 방향). 볼트 구멍 n 개(반지름 rb, 구멍 rh) + 가운데 구멍 */
+    const flange = (rOf, rb, n, a0, rh, z0, d) => { const s = new T.Shape(), NS = 720;
+      for(let i = 0; i < NS; i++){ const f = i/NS*Math.PI*2, r = rOf(f); i ? s.lineTo(r*Math.cos(f), r*Math.sin(f)) : s.moveTo(r*Math.cos(f), r*Math.sin(f)); } s.closePath();
       for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, h = new T.Path(); h.absarc(rb*Math.cos(a), rb*Math.sin(a), rh, 0, Math.PI*2, true); s.holes.push(h); }
       const c = new T.Path(); c.absarc(0, 0, 0.0355, 0, Math.PI*2, true); s.holes.push(c);
       return new T.ExtrudeGeometry(s, {depth:d, bevelEnabled:true, bevelThickness:0.0006, bevelSize:0.0006, bevelSegments:1, curveSegments:24}).translate(0, 0, z0); };
-    g.add(part(lobed(0.040, 0.046, 0.0075, 6, Math.PI/6, 0.0035, -0.0105, 0.006), M.steel, {edges:35}));   /* 디스크 장착 플랜지 */
-    g.add(part(lobed(0.040, 0.051, 0.0105, 4, Math.PI/4, 0.006, 0.0185, 0.0115), M.steel, {edges:35}));   /* 휠 장착 플랜지 (마름모) */
+    /* 휠 장착 플랜지 (REF4 처럼 물방울 귀 4개): 가운데 원 + 귀마다 (가운데 원 · 볼트 자리 원)의 볼록 껍질, 그 합집합의 방향별 바깥 끝 */
+    /* 가운데 원(rc)과 귀 원(중심 rb, 반지름 rl) 사이를 오목한 필렛(반지름 Rf)으로 이음 → 귀 사이가 안으로 파인 물방울 모양 */
+    const tears = (rc, rb, rl, n, a0, Rf) => { const L = [];
+      const ray = (f, cx, cy, R, far) => { const dx = Math.cos(f), dy = Math.sin(f), b = dx*cx + dy*cy, c = cx*cx + cy*cy - R*R, D = b*b - c; if(D < 0) return null; const s = Math.sqrt(D); return far ? b + s : b - s; };
+      for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, d0 = rc + Rf, d1 = rl + Rf, ca = (d0*d0 + rb*rb - d1*d1)/(2*d0*rb), be = Math.acos(Math.min(1, ca));
+        [-1, 1].forEach(sg => { const fa = a + sg*be, Fx = d0*Math.cos(fa), Fy = d0*Math.sin(fa), Bx = rb*Math.cos(a), By = rb*Math.sin(a);
+          const t0 = Math.atan2(Fy, Fx), t1x = Bx + (Fx - Bx)*rl/d1, t1y = By + (Fy - By)*rl/d1, t1 = Math.atan2(t1y, t1x);
+          L.push({ lo:Math.min(t0, t1), hi:Math.max(t0, t1), Fx, Fy }); }); }
+      const wrap = (f, c) => { let d = f - c; while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI; return d; };
+      return f => { let r = rc;
+        for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, t = ray(f, rb*Math.cos(a), rb*Math.sin(a), rl, true); if(t !== null && t > r) r = t; }
+        L.forEach(q => { const m = (q.lo + q.hi)/2, h = (q.hi - q.lo)/2; if(Math.abs(wrap(f, m)) <= h){ const t = ray(f, q.Fx, q.Fy, Rf, false); if(t !== null && t > r) r = t; } });
+        return r; }; };
+    /* 디스크 장착 플랜지 (REF4 처럼 가장자리를 반원으로 오목하게 판 판): 바깥 원 Ro 에서 볼트 사이마다 반원(중심 rs, 반지름 rsc)을 파냄 */
+    const scallop = (Ro, rs, rsc, n, a0) => f => { let r = Ro; for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, dl = f - a, b = rs*Math.sin(dl);
+        if(Math.abs(b) < rsc && Math.cos(dl) > 0){ const rn = rs*Math.cos(dl) - Math.sqrt(rsc*rsc - b*b); if(rn < r) r = rn; } } return r; };
+    g.add(part(flange(scallop(0.0545, 0.059, 0.0098, 6, 0), 0.046, 6, Math.PI/6, 0.0035, -0.0105, 0.006), M.steel, {edges:35}));   /* 디스크 장착 플랜지 */
+    g.add(part(flange(tears(0.037, 0.051, 0.0105, 4, Math.PI/4, 0.012),0.051, 4, Math.PI/4, 0.006, 0.0185, 0.0115), M.steel, {edges:35}));   /* 휠 장착 플랜지 */
     /* 휠 스터드: 휠 플랜지 뒤에서 박혀(머리 = 안쪽) 바깥으로 나옴 → 휠 구멍이 끼워지고 → 휠 너트(휠 쪽이 원뿔 = 챔퍼, 휠 가운데 맞춤) */
     const cone = new T.CylinderGeometry(0.0105, 0.0066, 0.006, 24).rotateX(Math.PI/2).translate(0, 0, 0.0505);
     const hex = new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI/2).translate(0, 0, 0.0595), top = new T.CylinderGeometry(0.0088, 0.011, 0.0016, 6).rotateX(Math.PI/2).translate(0, 0, 0.0663);
@@ -1597,7 +1601,17 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     dh.closePath(); ds.holes.push(dh);
     for(let k = 0; k < 6; k++){ const a = Math.PI/6 + k*Math.PI/3, h = new T.Path(); h.absarc(0.046*Math.cos(a), 0.046*Math.sin(a), 0.0035, 0, Math.PI*2, true); ds.holes.push(h); } }
   else { const dh = new T.Path(); dh.absarc(0, 0, 0.070, 0, Math.PI*2, true); ds.holes.push(dh); }
-  for(let k = 0; k < 12; k++){ const a = k*Math.PI/6, p = new T.Path(); p.absarc(0.090*Math.cos(a), 0.090*Math.sin(a), 0.004, 0, Math.PI*2, true); ds.holes.push(p); }   /* 뚫은 구멍 */
+  /* 비스듬히 휜 홈 (REF4 처럼): 나선 20 줄, 줄마다 안 · 바깥 두 토막(엇갈림). 홈 = 중심선 양쪽으로 폭 w/2 + 양 끝 반원 */
+  const slotPath = (cl, w) => { const L = [], R = [], h = w/2, P = new T.Path();
+    cl.forEach((p, i) => { const q0 = cl[Math.max(0, i - 1)], q1 = cl[Math.min(cl.length - 1, i + 1)], tx = q1[0] - q0[0], ty = q1[1] - q0[1], tl = Math.hypot(tx, ty), nx = -ty/tl, ny = tx/tl;
+      L.push([p[0] + nx*h, p[1] + ny*h]); R.push([p[0] - nx*h, p[1] - ny*h]); });
+    const cap = (c, from, sgn) => { const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]); for(let j = 1; j < 8; j++){ const a = a0 + sgn*Math.PI*j/8; P.lineTo(c[0] + h*Math.cos(a), c[1] + h*Math.sin(a)); } };
+    const e = cl.length - 1, tE = [cl[e][0] - cl[e - 1][0], cl[e][1] - cl[e - 1][1]], sE = Math.sign(tE[0]*(L[e][1] - cl[e][1]) - tE[1]*(L[e][0] - cl[e][0])) || 1;
+    P.moveTo(...L[0]); L.slice(1).forEach(q => P.lineTo(...q)); cap(cl[e], L[e], -sE); R.slice().reverse().forEach(q => P.lineTo(...q)); cap(cl[0], R[0], -sE); P.closePath(); return P; };
+  const NSL = 20, sw = (r) => 0.55*Math.pow((r - 0.074)/0.030, 1.4);
+  for(let k = 0; k < NSL; k++){ const th0 = k*2*Math.PI/NSL;
+    [[0.0755, 0.0875, 0], [0.0915, 0.1035, Math.PI/NSL]].forEach(([r0, r1, off]) => { const cl = []; for(let i = 0; i <= 14; i++){ const r = r0 + (r1 - r0)*i/14, a = th0 + off + sw(r); cl.push([r*Math.cos(a), r*Math.sin(a)]); }
+      ds.holes.push(slotPath(cl, 0.0028)); }); }
   g.add(part(new T.ExtrudeGeometry(ds, {depth:0.005, bevelEnabled:false, curveSegments:48}).translate(0, 0, -0.0045), M.steel, {edges:40}));
   if(o.stud){}
   else for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.012, 10).rotateX(Math.PI/2).translate(0.075*Math.cos(a), 0.075*Math.sin(a), -0.002), M.dark, {edges:40})); }
