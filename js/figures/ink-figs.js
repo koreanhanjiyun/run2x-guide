@@ -1361,6 +1361,8 @@ function UPRIGHT_BUILD(kit){
   const wh = suspWheel(kit, {ghostRim:true, stud:true}); cg.add(wh);
   const calG = new T.Group(); calG.add(wh.userData.cal); cg.add(calG);
   cg.add(ghost(tireGeo(T, 48), 40));
+  /* 볼 · 케이지 공전: 안륜이 ω 로 돌고 바깥륜이 서 있으면 케이지는 ω/2 · (1 − 볼 지름/피치 지름) = ω/2 · (1 − 11.9/54) ≈ 0.39 ω 로 돎 */
+  const brgSpin = [], CAGE = 0.5*(1 - 11.9/54);
   /* 베어링 6008 두 개 (안지름 40 · 바깥지름 68 · 폭 15 mm, REF4 STEP 에서 잰 모양): 너클 구멍 안, 허브 축을 받침. 실 없는 열린 깊은 홈 볼 베어링
      안륜(바깥면에 볼 홈) · 바깥륜(안쪽면에 볼 홈, 홈 중심 반지름 27 · 홈 반지름 6.1 mm) · 볼 9개(지름 11.9 mm) · 케이지(볼 사이 띠). 각각 따로인 부품 */
   { const mm = 0.001, arc = (cr, cz, R, a0, a1, n) => Array.from({length:n + 1}, (_, i) => { const t = (a0 + (a1 - a0)*i/n)*Math.PI/180; return [cr + R*Math.cos(t), cz + R*Math.sin(t)]; });
@@ -1370,8 +1372,10 @@ function UPRIGHT_BUILD(kit){
     const cage = bakeGeo(T, 'brg_cage', () => ({ add:[lat([[25.9, -1.0], [27.9, -1.0], [27.9, 1.0], [25.9, 1.0], [25.9, -1.0]], 72)],
       sub:Array.from({length:9}, (_, k) => new T.SphereGeometry(6.1*mm, 24, 16).translate(27*mm*Math.cos(k*2*Math.PI/9), 27*mm*Math.sin(k*2*Math.PI/9), 0)) }));
     [-0.0507, -0.0307].forEach(z0 => { const bg = new T.Group(); bg.position.z = z0; cg.add(bg);
-      bg.add(part(inner.clone(), M.steel, {edges:40}), part(outer.clone(), M.steel, {edges:40}), part(cage.clone(), M.alloy, {edges:30}));
-      for(let k = 0; k < 9; k++) bg.add(part(new T.SphereGeometry(5.95*mm, 20, 14).translate(27*mm*Math.cos(k*2*Math.PI/9), 27*mm*Math.sin(k*2*Math.PI/9), 0), M.steel, {edges:0})); }); }
+      const ir = part(inner.clone(), M.steel, {edges:40}), sp = new T.Group(); bg.add(ir, part(outer.clone(), M.steel, {edges:40}), sp);   /* 안륜 = 허브와 같이 돎, 바깥륜 = 너클에 고정 */
+      sp.add(part(cage.clone(), M.alloy, {edges:30}));
+      for(let k = 0; k < 9; k++) sp.add(part(new T.SphereGeometry(5.95*mm, 20, 14).translate(27*mm*Math.cos(k*2*Math.PI/9), 27*mm*Math.sin(k*2*Math.PI/9), 0), M.steel, {edges:0}));
+      brgSpin.push({ ir, sp }); }); }
   /* 프레임 (프레임 카드 브래킷 그림과 같은 방식, 색 없음): A암 안쪽 로드엔드마다 세로 관에 브래킷 두 장(관 모양대로 깎음) + 볼트 · 너트 · 스페이서.
      세로 관 = 위 · 아래 안쪽 로드엔드를 잇는 방향(REF4 위 볼 축과 같은 12° 기울기), 볼 중심에서 안쪽으로 ZC 떨어짐. 위 · 아래 세로 관 끝을 잇는 앞뒤 관 + 안쪽으로 가로 관 */
   const V = a => new T.Vector3(...a);
@@ -1384,8 +1388,10 @@ function UPRIGHT_BUILD(kit){
      → 뒤에서 봐도 판이 A암 다리와 나란해, 바퀴가 오르내릴 때 로드엔드가 판에 닿기 전까지의 각이 위아래 같음 */
   const q0 = { U:V(H.UBJ), L:V(H.LBJ) };
   const tAx = {}, eB = {}, bAx = {}, ft = {};
-  [['LIf', 'UIf'], ['LIr', 'UIr']].forEach(([l, u]) => { [l, u].forEach(k => { eB[k] = q0[k[0]].clone().sub(V(H[k])).normalize(); ft[k] = V(H[k]).addScaledVector(eB[k], -ZC); });
-    const a = ft[u].clone().sub(ft[l]).normalize(); tAx[l] = tAx[u] = a; [l, u].forEach(k => { bAx[k] = a.clone().addScaledVector(eB[k], -a.dot(eB[k])).normalize(); }); });
+  /* 볼트 축 = REF4 A암 안쪽 로드엔드 하우징 눈 축(위 = axU, 아래 = axL; 다리와 수직, 내적 0.0004) → 판이 REF4 하우징 · 다리와 나란함 */
+  [['LIf', 'UIf'], ['LIr', 'UIr']].forEach(([l, u]) => { [l, u].forEach(k => { const ax = (k[0] === 'U' ? axU : axL).clone().normalize(), d = q0[k[0]].clone().sub(V(H[k])); bAx[k] = ax;
+      eB[k] = d.addScaledVector(ax, -d.dot(ax)).normalize(); ft[k] = V(H[k]).addScaledVector(eB[k], -ZC); });
+    tAx[l] = tAx[u] = ft[u].clone().sub(ft[l]).normalize(); });
   const foot = k => ft[k].clone();   /* 볼 중심 → 관 중심 */
   const FG = [], tube = (a, b, r) => FG.push(kit.cylBetween(a, b, r || RT, 20));   /* 프레임 관 + 브래킷 판 = 용접된 한 덩어리 → 모아서 합집합으로 구움 (upframe) */
   const gTube = (a, b) => { const g = ghost(kit.cylBetween(a, b, RT, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); };
@@ -1398,44 +1404,29 @@ function UPRIGHT_BUILD(kit){
   const bShape = () => { const f0 = 100*Math.PI/180, pts = [[RT*Math.sin(f0), RT*Math.cos(f0)], [-RT*Math.sin(f0), RT*Math.cos(f0)]];
     for(let q = 0; q <= 32; q++){ const t = Math.PI*q/32; pts.push([RTIP*Math.cos(t), ZC + RTIP*Math.sin(t)]); }
     const hl = hull2(pts), sh = new T.Shape(); sh.moveTo(...hl[0]); hl.slice(1).forEach(q => sh.lineTo(...q)); sh.closePath();
-    const h = new T.Path(); h.absarc(0, ZC, 0.0052, 0, Math.PI*2, true); sh.holes.push(h); return sh; };
+    const h = new T.Path(); h.absarc(0, ZC, 0.0042, 0, Math.PI*2, true); sh.holes.push(h); return sh; };   /* M8 볼트 구멍 */
   ['UIf', 'UIr', 'LIf', 'LIr'].forEach(k => { const G = new T.Group(); G.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(bAx[k].clone().cross(eB[k]), bAx[k], eB[k])); G.position.copy(foot(k)); root.add(G);   /* 지역 y = 볼트 축, 원점 = 볼 높이의 관 중심 */
     const yLo = -GAP - TP/2, yHi = GAP + TP/2;
     [yLo, yHi].forEach(y => { const g = new T.ExtrudeGeometry(bShape(), {depth:TP, bevelEnabled:false, curveSegments:32}); g.translate(0, 0, -TP/2); g.rotateX(Math.PI/2); g.translate(0, y, 0); FG.push(g.applyMatrix4(new T.Matrix4().compose(G.position, G.quaternion, new T.Vector3(1, 1, 1)))); });
-    const yNb = yLo - TP/2 - 0.008, yEnd = yNb - 0.0065;
-    G.add(part(boltGeo(T, 0.005, yEnd, yHi + TP/2, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yEnd + 0.026).translate(0, 0, ZC), M.dark, {edges:0}));
-    G.add(part(hexNut(T, 0.0095, 0.008, 0.0051, yNb + 0.004).translate(0, 0, ZC), M.dark, {edges:30}));
-    [[yLo + TP/2, -WB], [WB, yHi - TP/2]].forEach(([a, b]) => G.add(part(new T.CylinderGeometry(0.0078, 0.0078, b - a, 20).translate(0, (a + b)/2, ZC), M.steel, {edges:0}))); });
+    /* M8 볼트 · 너트 (REF4 로드엔드 볼 구멍 8 mm): 너트 밖으로 3 피치, 스페이서 = 볼 옆면(±6 mm) → 판 */
+    const yNb = yLo - TP/2 - 0.0065, yEnd = yNb - 0.004;
+    G.add(part(boltGeo(T, 0.004, yEnd, yHi + TP/2, true, 0.0075, 0.0055, 0.00125, yEnd + 0.0006, yEnd + 0.02).translate(0, 0, ZC), M.dark, {edges:0}));
+    G.add(part(hexNut(T, 0.0075, 0.0065, 0.0041, yNb + 0.00325).translate(0, 0, ZC), M.dark, {edges:30}));
+    [[yLo + TP/2, -0.006], [0.006, yHi - TP/2]].forEach(([a, b]) => G.add(part(new T.CylinderGeometry(0.0065, 0.0065, b - a, 20).translate(0, (a + b)/2, ZC), M.steel, {edges:0}))); });
   root.add(part(bakeGeo(T, 'upframe', () => ({ add:FG })), M.steel, {edges:30}));
-  /* 로드엔드: A암 안쪽 4개(볼트 축 = 다리에 수직) · 타이로드 두 끝. A암 바깥 끝은 로드엔드가 아니라 A암에 용접한 통에 압입한 구면 베어링(REF4) */
-  const rodIn = { UIf:ROD_END(kit, 1), UIr:ROD_END(kit, 1), LIf:ROD_END(kit, 1), LIr:ROD_END(kit, 1) }; Object.values(rodIn).forEach(r => root.add(r));
-  const rT = ROD_END(kit, 1), rI = ROD_END(kit, 1); root.add(rT, rI);
-  /* 랙 끝 클래비스 (랙과 함께 z 로 움직임): 랙 막대 끝 덩어리 + 위 · 아래 두 갈래 판이 타이로드 안쪽 로드엔드 눈을 사이에 두고 세로 볼트로 잡음 */
-  const clv = new T.Group(); root.add(clv); const TI = V(H.TRI), Yv = new T.Vector3(0, 1, 0);
-  { /* 클래비스 = 두 갈래 판 + 뿌리 + 목 → 한 부품 (합집합으로 구움). 갈래 판 = 사각형 + 끝 반원의 볼록 껍질 */
-    const fp = [[-0.012, -0.034], [0.012, -0.034]]; for(let q = 0; q <= 24; q++){ const t = Math.PI*q/24; fp.push([0.012*Math.cos(t), 0.012*Math.sin(t)]); }
-    const fh = hull2(fp), s = new T.Shape(); s.moveTo(...fh[0]); fh.slice(1).forEach(q => s.lineTo(...q)); s.closePath();
-    const hh = new T.Path(); hh.absarc(0, 0, 0.0045, 0, Math.PI*2, true); s.holes.push(hh);
-    clv.add(part(bakeGeo(T, 'clevis', () => ({ add:[...[-1, 1].map(sg => new T.ExtrudeGeometry(s, {depth:TP, bevelEnabled:false, curveSegments:24}).translate(0, 0, -TP/2).rotateX(Math.PI/2).translate(TI.x, TI.y + sg*GAP, TI.z)),
-      new T.BoxGeometry(0.026, 2*GAP + TP, 0.014).translate(TI.x, TI.y, TI.z - 0.036), new T.CylinderGeometry(0.010, 0.010, 0.008, 24).rotateX(Math.PI/2).translate(TI.x, TI.y, TI.z - 0.046)] })), M.steel, {edges:30}));
-    [[-WB, -GAP + TP/2], [WB, GAP - TP/2]].forEach(([a, b]) => clv.add(part(new T.CylinderGeometry(0.0068, 0.0068, Math.abs(b - a), 16).translate(TI.x, TI.y + (a + b)/2, TI.z), M.steel, {edges:0})));   /* 스페이서 */
-    const yB = -GAP - TP/2 - 0.007; clv.add(part(boltGeo(T, 0.004, yB - 0.004, GAP + TP/2, true, 0.0072, 0.0055, 0.00125, yB - 0.004, yB + 0.006).translate(TI.x, TI.y, TI.z), M.dark, {edges:0}));
-    clv.add(part(hexNut(T, 0.0072, 0.0065, 0.0041, yB + 0.0033).translate(TI.x, TI.y, TI.z), M.dark, {edges:30})); }
-  /* 로드엔드 = A암(타이로드)에 고정. 나사 몸통은 언제나 다리 방향 그대로, 하우징이 볼 위에서 기울고 볼은 볼트 축에 그대로 (구면 베어링이 받는 각) */
-  const Zl = new T.Vector3(0, 0, 1);
-  const placeSw = (g, p, bAx, dir) => { const Xd = dir.clone().normalize(); placeRod(T, g, p, bAx.clone().addScaledVector(Xd, -bAx.dot(Xd)), Xd);
-    g.children[1].quaternion.setFromUnitVectors(Zl, bAx.clone().normalize().applyQuaternion(g.quaternion.clone().invert())); };
-  /* 너클 쪽 볼트 · 너트 · 스페이서 (브래킷 쪽과 같은 M10 볼트 · 너트, 너트 밖으로 나사산이 몇 피치 나옴): 너클과 함께 움직임.
+  /* REF4 부품: 안쪽 로드엔드 볼 4(프레임 볼트에 물려 서 있음) · 랙 끝 브래킷 + 6 mm 볼(랙과 함께 z 로 움직임) */
+  root.add(part(r4Geo(T, 'ballIn'), M.steel, {edges:30}));
+  const clv = new T.Group(); root.add(clv); clv.add(part(r4Geo(T, 'rp'), M.steel, {edges:30}), part(r4Geo(T, 'ballTRI'), M.steel, {edges:30}));
+  /* 너클 쪽 볼트 · 너트 · 스페이서 (브래킷 쪽과 같은 M8 볼트 · 너트, 너트 밖으로 나사산이 몇 피치 나옴): 너클과 함께 움직임. 볼 3개(위 · 아래 볼조인트 · 타이로드 바깥) = REF4
      [볼 중심, 볼트 축, 귀 바깥면 위 · 아래(축 방향 m, REF4 너클에서 잼), 귀 안쪽면, 머리 위?, 볼 반폭, 구면 베어링?]. 아래 볼조인트는 위에서 꽂을 수 없어 아래에서 위로 꽂음.
      위 · 아래 볼조인트 = 구면 베어링(REF4: 볼 지름 16 mm · 폭 12 mm, A암 통에 압입): 볼은 볼트에 물려 너클과 함께 움직이고, 통(A암)이 볼 위에서 기울어짐 */
-  const ballGeo = (RB, WBh, rb) => { const pr = [], zr = Math.asin(WBh/RB); pr.push(new T.Vector2(rb, -WBh)); for(let i = 0; i <= 24; i++){ const t = -zr + 2*zr*i/24; pr.push(new T.Vector2(RB*Math.cos(t), RB*Math.sin(t))); } pr.push(new T.Vector2(rb, WBh), new T.Vector2(rb, -WBh)); return new T.LatheGeometry(pr, 40); };
-  [[H.UBJ, axU, 0.019, -0.019, 0.014, true, 0.006, true], [H.LBJ, axL, 0.022, -0.019, 0.014, false, 0.006, true], [H.TRO, axL, 0.022, -0.022, 0.012, true, WB, false]].forEach(([p, a0, tHi, tLo, tIn, up, wb, sph]) => {
+  kn.add(part(r4Geo(T, 'ballOut'), M.steel, {edges:30}));
+  [[H.UBJ, axU, 0.019, -0.019, 0.014, true], [H.LBJ, axL, 0.022, -0.019, 0.014, false], [H.TRO, axL, 0.022, -0.022, 0.012, true]].forEach(([p, a0, tHi, tLo, tIn, up]) => {
     const a = up ? a0.clone().normalize() : a0.clone().normalize().negate(), hi = up ? tHi : -tLo, lo = up ? tLo : -tHi;
-    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), yNb = lo - 0.008, yEnd = yNb - 0.0065;
-    kn.add(part(boltGeo(T, 0.005, yEnd, hi, true, 0.0095, 0.007, 0.0015, yEnd + 0.0008, yEnd + 0.026).applyQuaternion(q).translate(...p), M.dark, {edges:0}));
-    kn.add(part(hexNut(T, 0.0095, 0.008, 0.0051, yNb + 0.004).applyQuaternion(q).translate(...p), M.dark, {edges:30}));
-    [[-tIn, -wb], [wb, tIn]].forEach(([s0, s1]) => kn.add(part(new T.CylinderGeometry(0.0078, 0.0078, s1 - s0, 20).translate(0, (s0 + s1)/2, 0).applyQuaternion(q).translate(...p), M.steel, {edges:0})));
-    if(sph) kn.add(part(ballGeo(0.008, wb, 0.0052).applyQuaternion(q).translate(...p), M.steel, {edges:0})); });
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), a), yNb = lo - 0.0065, yEnd = yNb - 0.004;
+    kn.add(part(boltGeo(T, 0.004, yEnd, hi, true, 0.0075, 0.0055, 0.00125, yEnd + 0.0006, yEnd + 0.02).applyQuaternion(q).translate(...p), M.dark, {edges:0}));
+    kn.add(part(hexNut(T, 0.0075, 0.0065, 0.0041, yNb + 0.00325).applyQuaternion(q).translate(...p), M.dark, {edges:30}));
+    [[-tIn, -0.006], [0.006, tIn]].forEach(([s0, s1]) => kn.add(part(new T.CylinderGeometry(0.0065, 0.0065, s1 - s0, 20).translate(0, (s0 + s1)/2, 0).applyQuaternion(q).translate(...p), M.steel, {edges:0}))); });
   /* 너클 ↔ 너클 브래킷(위 볼조인트 귀) 볼트 2개: REF4 구멍(M8, 브래킷 두께 10 mm + 너클 9.6 mm, 축 ≈ 바퀴 축). 안쪽(브래킷)에서 바깥쪽(너클)으로 꽂고 너클 바깥면에 너트 */
   { const n = new T.Vector3(0.004, 0.053, 0.999).normalize(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), n), yN = 0.0096, yE = yN + 0.0065 + 0.00375;
     [[1.605, 0.3511, 0.5464], [1.581, 0.3511, 0.5465]].forEach(c => { kn.add(part(boltGeo(T, 0.004, -0.010, yE, false, 0.0075, 0.0053, 0.00125, yE - 0.016, yE - 0.0005).applyQuaternion(q).translate(...c), M.dark, {edges:0}));
@@ -1444,15 +1435,12 @@ function UPRIGHT_BUILD(kit){
   const Y = new T.Vector3(0, 1, 0), unit = new T.CylinderGeometry(1, 1, 1, 14);
   const rod = (r, mat) => { const g = part(unit, mat, {edges:0}); g.userData.r = r; root.add(g); return g; };
   const setRod = (g, a, b) => { const d = b.clone().sub(a), L = d.length(); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(Y, d.normalize()); g.scale.set(g.userData.r, L, g.userData.r); };
-  const tr = rod(0.0075, M.steel), rack = rod(0.010, M.dark);
-  /* A암 = 두 다리 + 바깥 끝 베어링 통(REF4: 바깥 반지름 11.5 mm · 폭 13 mm)을 용접한 한 덩어리, 통 안은 구면 베어링 자리(구) + 볼트 구멍을 파냄 (처음 자세에서 구움).
-     A암은 안쪽 두 볼을 잇는 축으로만 도는 강체 → 매 장면 그 축 둘레 회전 하나로 놓음 */
-  const r0 = K.solve(0, 0), armQ0 = { U:null, L:null }, armM = {};
-  [['U', r0.UBJ, axU], ['L', r0.LBJ, axL]].forEach(([k, b0, ax0]) => { const ax = ax0.clone().normalize(); armQ0[k] = b0.clone();
-    const g = part(bakeGeo(T, 'uarm_' + k, () => ({ add:['f', 'r'].map(s => { const P = V(H[k + 'I' + s]); return cylBetweenG(T, P.clone().add(b0.clone().sub(P).setLength(RS)), b0, 0.009, 20); })
-      .concat([cylBetweenG(T, b0.clone().addScaledVector(ax, -0.0065), b0.clone().addScaledVector(ax, 0.0065), 0.0115, 40)]),
-      sub:[new T.SphereGeometry(0.0081, 40, 24).translate(b0.x, b0.y, b0.z), cylBetweenG(T, b0.clone().addScaledVector(ax, -0.02), b0.clone().addScaledVector(ax, 0.02), 0.0068, 40)] })), M.steel, {edges:30});
-    g.matrixAutoUpdate = false; root.add(g); armM[k] = g; });
+  const rack = rod(0.010, M.dark);
+  /* 타이로드 = REF4 (관 + 양 끝 로드엔드 하우징 + 고정 너트): 두 볼(랙 쪽 · 너클 쪽) 사이 길이가 일정한 링크 → 매 장면 처음 방향을 지금 방향으로 돌려 놓음 */
+  const tie = part(r4Geo(T, 'tie'), M.steel, {edges:30}); tie.matrixAutoUpdate = false; root.add(tie);
+  /* A암 = REF4 (관 용접 본체 + 안쪽 로드엔드 하우징 2 · 고정 너트 2 + 바깥 구면 베어링 통 · 베어링 + 푸시로드 탭). 안쪽 두 볼을 잇는 축으로만 도는 강체 → 매 장면 그 축 둘레 회전 하나로 놓음 */
+  const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, armM = {};
+  ['U', 'L'].forEach(k => { const g = part(r4Geo(T, 'arm' + k), M.steel, {edges:30}); g.matrixAutoUpdate = false; root.add(g); armM[k] = g; });
   const hinge = (k, q) => { const A = V(H[k + 'If']), a = V(H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
     v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
     armM[k].matrix.makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); armM[k].matrixWorldNeedsUpdate = true; };
@@ -1462,15 +1450,12 @@ function UPRIGHT_BUILD(kit){
   const tags = [0, 1, 2].map(() => { const o = new T.Object3D(); root.add(o); return o; });
   function pose(u){ const { i, q } = UP_T.ph(u), w = Math.sin(q*Math.PI*2);
     const thL = i === 1 ? 0.085*w : 0, s = i === 2 ? 0.012*w : 0, phi = -u*Math.PI*6;   /* 바퀴는 세 단계 내내 돎 (4 s 에 한 바퀴) */
-    const r = K.solve(thL, s); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; wh.rotation.z = phi;
+    const r = K.solve(thL, s); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; wh.rotation.z = phi; brgSpin.forEach(b => { b.ir.rotation.z = phi; b.sp.rotation.z = phi*CAGE; });
     const rq = new T.Quaternion().setFromRotationMatrix(r.M), pu = r.UBJ, pl = r.LBJ;
-    const dT = r.TRI.clone().sub(r.TRO);
-    placeSw(rT, r.TRO, axL.clone().applyQuaternion(rq), dT);
-    const tip = (g, p) => p.clone().add(new T.Vector3(RS, 0, 0).applyQuaternion(g.quaternion));   /* 로드엔드 나사 몸통 끝 */
-    [['UIf', pu], ['UIr', pu], ['LIf', pl], ['LIr', pl]].forEach(([k, q]) => { const P = V(H[k]); placeSw(rodIn[k], P, bAx[k], q.clone().sub(P)); });
-    hinge('U', pu); hinge('L', pl);
-    clv.position.z = s; placeSw(rI, r.TRI, Yv, r.TRO.clone().sub(r.TRI));
-    setRod(tr, tip(rT, r.TRO), tip(rI, r.TRI)); setRod(rack, r.TRI.clone().setZ(r.TRI.z - 0.049), r.TRI.clone().setZ(0.05));
+    hinge('U', pu); hinge('L', pl); clv.position.z = s;
+    { const d0 = r0.TRO.clone().sub(r0.TRI).normalize(), d1 = r.TRO.clone().sub(r.TRI).normalize(), qt = new T.Quaternion().setFromUnitVectors(d0, d1);
+      tie.matrix.makeTranslation(r.TRI.x, r.TRI.y, r.TRI.z).multiply(new T.Matrix4().makeRotationFromQuaternion(qt)).multiply(new T.Matrix4().makeTranslation(-r0.TRI.x, -r0.TRI.y, -r0.TRI.z)); tie.matrixWorldNeedsUpdate = true; }
+    setRod(rack, r.TRI.clone().setZ(r.TRI.z - 0.032), r.TRI.clone().setZ(0.05));
     const k = r.UBJ.clone().sub(r.LBJ).normalize(); kp.geometry.dispose(); kp.geometry = new T.BufferGeometry().setFromPoints([r.UBJ.clone().addScaledVector(k, 0.10), r.LBJ.clone().addScaledVector(k, -0.12)]); kp.computeLineDistances();
     kpTag.position.copy(r.LBJ.clone().addScaledVector(k, -0.12));
     tags.forEach((o, j) => { o.visible = j === i; o.position.set(cx - 0.02, cy + 0.22, cz - 0.06); }); }
@@ -1623,33 +1608,32 @@ function whlGeo(T, key){ if(!WHL_GEO[key]){ const t = atob(SUSP_WHL_HI[key]), b 
     let o = 8 + nv*6; o += (4 - o % 4) % 4; for(let i = 0; i < nf*3; i++) I[i] = nv > 65535 ? dv.getUint32(o + 4*i, true) : dv.getUint16(o + 2*i, true);
     const g = creasedGeo(T, P, I, 30); g.userData.inkPI = I; WHL_GEO[key] = g; }
   const g = WHL_GEO[key].clone(); g.userData.inkPI = WHL_GEO[key].userData.inkPI; return g; }
+/* REF4 서스 부품 풀기 (SUSP_REF4: o 기준 Int16 칸 s + 면) → 모서리 각으로 나눈 법선 + 면 이웃 모서리 선 */
+const R4_GEO = {};
+function r4Geo(T, key){ if(!R4_GEO[key]){ const e = SUSP_REF4[key], t = atob(e.d), b = new Uint8Array(t.length); for(let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+    const dv = new DataView(b.buffer), nv = dv.getUint32(0, true), nf = dv.getUint32(4, true), P = new Float32Array(nv*3), I = new Uint32Array(nf*3);
+    for(let i = 0; i < nv*3; i++) P[i] = dv.getInt16(8 + 2*i, true)*e.s + e.o[i % 3];
+    let o = 8 + nv*6; o += (4 - o % 4) % 4; for(let i = 0; i < nf*3; i++) I[i] = nv > 65535 ? dv.getUint32(o + 4*i, true) : dv.getUint16(o + 2*i, true);
+    const g = creasedGeo(T, P, I, 30); g.userData.inkPI = I; R4_GEO[key] = g; }
+  const g = R4_GEO[key].clone(); g.userData.inkPI = R4_GEO[key].userData.inkPI; return g; }
 function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.Group();   /* o.ghostRim: 휠(림 · 살)을 고스트로 (안쪽 부품이 주인공일 때) */
   const lathe = (pts, seg) => new T.LatheGeometry(pts.map(([r, z]) => new T.Vector2(r, z)), seg || 64).rotateX(Math.PI/2);   /* (반지름, 축) → 축 Z */
-  /* 림: 통(안쪽 면 포함 닫힌 단면) + 양쪽 테두리 */
-  const rim = lathe([[0.166, -0.104], [0.184, -0.106], [0.186, -0.100], [0.170, -0.094], [0.166, -0.086], [0.160, -0.060], [0.156, 0.000], [0.160, 0.060], [0.166, 0.090], [0.172, 0.096], [0.186, 0.100], [0.184, 0.106], [0.166, 0.104], [0.150, 0.096], [0.146, 0.060], [0.150, 0.000], [0.152, -0.060], [0.156, -0.090], [0.166, -0.104]], 96);
-  const rimP = (geo, e) => o.ghostRim ? kit.ghost(geo, e) : part(geo, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:e});
-  {   /* 한 덩어리 휠 (림 + 가운데 장착판 + 살 10개 = 한 부품, 합집합으로 구움). 업라이트(o.stud) · 타이어 카드 공통.
-       장착판 = z0f → z0f + 0.016 (o.stud: 안쪽 면이 허브 휠 플랜지 바깥면 +0.030 에 닿음, 아니면 +0.010).
-       살 = 판 안(반지름 55 mm)에서 시작해 바깥(+z)으로 기울어(접시 모양) 림 살 속(반지름 155 mm)까지 들어가는 막대 → 합집합이 겹친 곳을 잘라 림 · 판과의 실제 교선만 남김 */
-    const z0f = o.stud ? 0.030 : 0.010;
-    const plate = new T.Shape(); plate.absarc(0, 0, 0.068, 0, Math.PI*2, false);
-    const ph = (x, y, r) => { const h = new T.Path(); h.absarc(x, y, r, 0, Math.PI*2, true); plate.holes.push(h); };
-    ph(0, 0, 0.032); for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2; ph(0.051*Math.cos(a), 0.051*Math.sin(a), 0.0075); }
-    const plateG = new T.ExtrudeGeometry(plate, {depth:0.016, bevelEnabled:false, curveSegments:48}).translate(0, 0, z0f);
-    const zr = z0f + 0.008, dz = 0.045, dr = 0.100, phi = Math.atan2(dz, dr), Ls = Math.hypot(dz, dr);
-    const spokes = []; for(let k = 0; k < 10; k++){ const s = new T.Shape(), w = x => 0.010 + 0.007*x/Ls;
-      s.moveTo(0, -w(0)); s.lineTo(Ls, -w(Ls)); s.lineTo(Ls, w(Ls)); s.lineTo(0, w(0)); s.closePath();   /* 꼭짓점 4개만 (한 줄 위 점은 납작한 삼각형이 생겨 닫힌 입체가 안 됨) */
-      spokes.push(new T.ExtrudeGeometry(s, {depth:0.012, bevelEnabled:false}).translate(0, 0, -0.006).rotateY(-phi).translate(0.055, 0, zr).rotateZ(k*Math.PI/5 + Math.PI/10)); }
-    g.add(rimP(bakeGeo(T, 'wheel_' + (o.stud ? 's' : 't'), () => ({ add:[rim, plateG, ...spokes] })), 40)); }
-  if(o.stud){
-    /* 허브 (REF4 24_Front_Hub 단면대로, 축 = z, 바깥 +z):
-       축끝 나사(안쪽으로 삐져나옴) → 베어링 6008 두 개 자리(반지름 20 mm, −0.058 → −0.023) → 턱 → 디스크 장착 플랜지(−0.0105 → −0.0045, 볼트 6개)
-       → 목(반지름 36 mm, 18 mm 길이) → 휠 장착 플랜지(+0.018 → +0.030, 네 귀 마름모, 스터드 4개) → 휠 가운데 맞춤 코(반지름 25 mm) */
+  /* 휠 · 허브 · 휠 볼트 · 디스크 · 보빈 = REF4 부품 그대로 (STEP 에서 곱게 뽑아 줄인 메시, SUSP_REF4 · SUSP_WHL_HI). 좌표 = 바퀴 묶음(축 z, 바깥 +z)
+     림 = OZ 13인치 마그네슘 휠(타이어 몸체는 빼고 tireGeo 고스트를 따로 씀). 허브 = 축끝 나사 · 베어링 자리 · 디스크 캐리어(보빈 8) · 휠 장착 플랜지가 한 덩어리,
+     로크 와셔 안쪽 귀가 걸리는 키 홈을 파냄. 휠 볼트 = M12 4개(휠 바깥에서 허브 플랜지 암나사로). 디스크 = 플로팅 디스크(휜 홈 24개 한 줄, 큰 창 4개, 보빈 자리 8) */
+  const rimG = r4Geo(T, 'rim'); g.add(o.ghostRim ? kit.ghost(rimG, 40) : part(rimG, kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:40}));
+  g.add(part(r4Geo(T, 'hub'), M.steel, {edges:35}));
+  SUSP_REF4.wpos.forEach(q => g.add(part(r4Geo(T, 'wbolt').translate(...q), M.dark, {edges:40})));   /* 휠 볼트 4 (같은 모양 하나를 네 자리로) */
+  /* 휠 너트 (REF4 조립품에는 없음): 휠 장착판 바깥면(+35.4 mm)에 원뿔 자리로 앉는 M12 너트 — 원뿔 + 육각 + 윗면 모따기 = 한 부품(합집합으로 구움), 볼트 끝이 너트 밖으로 약 10 mm */
+  { const z0 = 0.0354, nutG = bakeGeo(T, 'wheelnut', () => ({ add:[new T.CylinderGeometry(0.0105, 0.0066, 0.006, 24).rotateX(Math.PI/2).translate(0, 0, z0 + 0.003),
+      new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI/2).translate(0, 0, z0 + 0.012), new T.CylinderGeometry(0.0088, 0.011, 0.0016, 6).rotateX(Math.PI/2).translate(0, 0, z0 + 0.0188)],
+      sub:[new T.CylinderGeometry(0.0062, 0.0062, 0.04, 24).rotateX(Math.PI/2).translate(0, 0, z0 + 0.01)] }));
+    SUSP_REF4.wpos.forEach(q => g.add(part(nutG.clone().translate(q[0], q[1], 0), M.dark, {edges:30}))); }
     /* 로크 와셔 + 로크너트 (REF4: AW08 · AN08 M40×1.5 = MB8 · KM8 규격): 너클 안쪽에서 베어링 안륜을 눌러 잡음.
        너트 = 둥근 너트(바깥 반지름 29 · 두께 9 mm), 둘레 홈 4개(폭 6 · 깊이 2.5 mm, 훅 스패너 자리 겸 와셔 귀 자리), 와셔 쪽 면 바깥은 깎임(REF4).
        와셔 = 평판 고리(두께 1.25 mm) + 안쪽 귀(폭 6 mm → 축 키 홈 폭 6 mm 에 걸려 와셔가 축과 함께 돎) + 바깥 귀 13개(폭 6 mm = 너트 홈 폭).
        너트를 조인 뒤 홈과 마주한 바깥 귀 하나를 홈 속으로 접어 넣음 → 너트가 와셔(= 축)에 대해 돌 수 없어 풀리지 않음 */
-    if(o.stud){ const mm = 0.001, KA = Math.PI/2, KB = KA + Math.PI/2;   /* KA = 키 홈 · 안쪽 귀, KB = 접은 귀 · 그 앞의 너트 홈 */
+  { const mm = 0.001, KA = Math.PI/2, KB = KA + Math.PI/2;   /* KA = 키 홈 · 안쪽 귀, KB = 접은 귀 · 그 앞의 너트 홈 */
       const rad = (w, r0, r1, z0, z1, a) => new T.BoxGeometry(w*mm, (r1 - r0)*mm, (z1 - z0)*mm).translate(0, (r0 + r1)/2*mm, (z0 + z1)/2*mm).rotateZ(a - Math.PI/2);   /* 방향 a 로 뻗은 판 (반지름 r0 → r1) */
       const wsh = bakeGeo(T, 'lockwasher', () => { const add = [lathe([[20.0, -59.50], [26.2, -59.50], [26.2, -58.25], [20.0, -58.25], [20.0, -59.50]].map(([r, z]) => [r*mm, z*mm]), 96), rad(6, 18.75, 20.5, -59.5, -58.25, KA)];
         for(let k = 1; k < 13; k++) add.push(rad(6, 25.5, 31.0, -59.5, -58.25, KB + k*2*Math.PI/13));   /* 평평한 귀 12개 */
@@ -1659,80 +1643,7 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
       const nut = bakeGeo(T, 'locknut', () => ({ add:[lathe([[19.6, -68.5], [28.2, -68.5], [29.0, -67.7], [29.0, -62.1], [24.3, -59.5], [19.6, -59.5], [19.6, -68.5]].map(([r, z]) => [r*mm, z*mm]), 96)],
         sub:Array.from({length:4}, (_, k) => rad(6, 26.5, 31.0, -70, -58, KB + k*Math.PI/2)) }));
       g.add(part(nut, M.dark, {edges:30})); }
-    else { g.add(part(new T.CylinderGeometry(0.026, 0.026, 0.002, 32).rotateX(Math.PI/2).translate(0, 0, -0.0592), M.steel, {edges:40}));
-      g.add(part(hexNut(T, 0.025, 0.006, 0.0195, 0).rotateX(Math.PI/2).translate(0, 0, -0.0632), M.dark, {edges:30})); }
-    /* 귀 달린 판: 가운데 원 + 볼트 자리 원들의 볼록 껍질, 구멍 뚫음 */
-    /* 플랜지 판 외곽선 = 가운데에서 본 방향마다의 반지름 rOf(φ) (720 방향). 볼트 구멍 n 개(반지름 rb, 구멍 rh) + 가운데 구멍 */
-    const flange = (rOf, rb, n, a0, rh, z0, d) => { const s = new T.Shape(), NS = 720;
-      for(let i = 0; i < NS; i++){ const f = i/NS*Math.PI*2, r = rOf(f); i ? s.lineTo(r*Math.cos(f), r*Math.sin(f)) : s.moveTo(r*Math.cos(f), r*Math.sin(f)); } s.closePath();
-      for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, h = new T.Path(); h.absarc(rb*Math.cos(a), rb*Math.sin(a), rh, 0, Math.PI*2, true); s.holes.push(h); }
-      const c = new T.Path(); c.absarc(0, 0, 0.0355, 0, Math.PI*2, true); s.holes.push(c);
-      return new T.ExtrudeGeometry(s, {depth:d, bevelEnabled:true, bevelThickness:0.0006, bevelSize:0.0006, bevelSegments:1, curveSegments:24}).translate(0, 0, z0); };
-    /* 휠 장착 플랜지 (REF4 처럼 물방울 귀 4개): 가운데 원 + 귀마다 (가운데 원 · 볼트 자리 원)의 볼록 껍질, 그 합집합의 방향별 바깥 끝 */
-    /* 가운데 원(rc)과 귀 원(중심 rb, 반지름 rl) 사이를 오목한 필렛(반지름 Rf)으로 이음 → 귀 사이가 안으로 파인 물방울 모양 */
-    const tears = (rc, rb, rl, n, a0, Rf) => { const L = [];
-      const ray = (f, cx, cy, R, far) => { const dx = Math.cos(f), dy = Math.sin(f), b = dx*cx + dy*cy, c = cx*cx + cy*cy - R*R, D = b*b - c; if(D < 0) return null; const s = Math.sqrt(D); return far ? b + s : b - s; };
-      for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, d0 = rc + Rf, d1 = rl + Rf, ca = (d0*d0 + rb*rb - d1*d1)/(2*d0*rb), be = Math.acos(Math.min(1, ca));
-        [-1, 1].forEach(sg => { const fa = a + sg*be, Fx = d0*Math.cos(fa), Fy = d0*Math.sin(fa), Bx = rb*Math.cos(a), By = rb*Math.sin(a);
-          const t0 = Math.atan2(Fy, Fx), t1x = Bx + (Fx - Bx)*rl/d1, t1y = By + (Fy - By)*rl/d1, t1 = Math.atan2(t1y, t1x);
-          L.push({ lo:Math.min(t0, t1), hi:Math.max(t0, t1), Fx, Fy }); }); }
-      const wrap = (f, c) => { let d = f - c; while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI; return d; };
-      return f => { let r = rc;
-        for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, t = ray(f, rb*Math.cos(a), rb*Math.sin(a), rl, true); if(t !== null && t > r) r = t; }
-        L.forEach(q => { const m = (q.lo + q.hi)/2, h = (q.hi - q.lo)/2; if(Math.abs(wrap(f, m)) <= h){ const t = ray(f, q.Fx, q.Fy, Rf, false); if(t !== null && t > r) r = t; } });
-        return r; }; };
-    /* 디스크 장착 플랜지 (REF4 처럼 가장자리를 반원으로 오목하게 판 판): 바깥 원 Ro 에서 볼트 사이마다 반원(중심 rs, 반지름 rsc)을 파냄 */
-    /* 홈과 바깥 원이 만나는 모서리는 볼록한 필렛(반지름 rf)으로 둥글게: 필렛 원 = 바깥 원에 안쪽으로 · 홈 원에 바깥으로 닿는 원 */
-    const scallop = (Ro, rs, rsc, n, a0, rf) => { const FL = [], ray = (f, cx, cy, R) => { const dx = Math.cos(f), dy = Math.sin(f), b = dx*cx + dy*cy, c = cx*cx + cy*cy - R*R, D = b*b - c; return D < 0 ? null : b + Math.sqrt(D); };
-      const wrap = d => { while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI; return d; };
-      if(rf) for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, d0 = Ro - rf, d1 = rsc + rf, be = Math.acos((d0*d0 + rs*rs - d1*d1)/(2*d0*rs));
-        [-1, 1].forEach(sg => { const fa = a + sg*be, Fx = d0*Math.cos(fa), Fy = d0*Math.sin(fa), Bx = rs*Math.cos(a), By = rs*Math.sin(a), t1 = Math.atan2(By + (Fy - By)*rsc/d1, Bx + (Fx - Bx)*rsc/d1);
-          FL.push({ a0:Math.min(wrap(fa - a), wrap(t1 - a)), a1:Math.max(wrap(fa - a), wrap(t1 - a)), a, Fx, Fy }); }); }
-      return f => { let r = Ro; for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, dl = f - a, b = rs*Math.sin(dl);
-        if(Math.abs(b) < rsc && Math.cos(dl) > 0){ const rn = rs*Math.cos(dl) - Math.sqrt(rsc*rsc - b*b); if(rn < r) r = rn; } }
-        FL.forEach(q => { const d = wrap(f - q.a); if(d >= q.a0 && d <= q.a1){ const t = ray(f, q.Fx, q.Fy, rf); if(t !== null) r = t; } }); return r; }; };
-    /* 디스크 캐리어 (허브 디스크 장착판, 플로팅 디스크): 디스크와 같은 면에 놓인 둥근 판, 가장자리에 반원 홈 6개 → 디스크 귀의 반원 홈과 합쳐 보빈 구멍이 됨 */
-    /* 허브 = 축 회전체 + 디스크 캐리어 + 휠 장착 플랜지 + 축끝 나사산 → 한 부품 (합집합으로 구움) */
-    g.add(part(bakeGeo(T, 'hub', () => { const add = [lathe([[0.000, -0.0735], [0.0185, -0.0735], [0.0193, -0.0727], [0.0193, -0.0582], [0.020, -0.0582], [0.020, -0.021], [0.0245, -0.021], [0.0245, -0.0105],
-      [0.036, -0.0105], [0.036, 0.0185], [0.030, 0.0185], [0.030, 0.030], [0.025, 0.030], [0.025, 0.0365], [0.0238, 0.0377], [0.012, 0.0377], [0.012, 0.030], [0.000, 0.030]], 48),
-      flange(f => { const C = SUSP_WHL_HI.carrier, n = C.length, x = ((f/(2*Math.PI))%1 + 1)%1*n, i = Math.floor(x), t = x - i; return C[i % n]*(1 - t) + C[(i + 1) % n]*t; }, 0, 0, 0, 0, -0.0045, 0.005), flange(tears(0.042, 0.051, 0.0105, 4, Math.PI/4, 0.010), 0.051, 4, Math.PI/4, 0.006, 0.0185, 0.0115)];
-      for(let z = -0.0715; z <= -0.0620; z += 0.0015) add.push(new T.TorusGeometry(0.0193, 0.0006, 6, 32).translate(0, 0, z));
-      return { add, sub:[new T.BoxGeometry(0.006, 0.0025, 0.0168).translate(0, 0.01975, -0.0661)] }; }), M.steel, {edges:35}));   /* 축끝 키 홈(위쪽 = KA, 폭 6 mm, 바닥 반지름 18.5 mm): 로크 와셔 안쪽 귀(폭 6 mm)가 걸림 */
-    /* 휠 스터드: 휠 플랜지 뒤에서 박혀(머리 = 안쪽) 바깥으로 나옴 → 휠 구멍이 끼워지고 → 휠 너트(휠 쪽이 원뿔 = 챔퍼, 휠 가운데 맞춤) */
-    const cone = new T.CylinderGeometry(0.0105, 0.0066, 0.006, 24).rotateX(Math.PI/2).translate(0, 0, 0.0505);
-    const hex = new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI/2).translate(0, 0, 0.0595), top = new T.CylinderGeometry(0.0088, 0.011, 0.0016, 6).rotateX(Math.PI/2).translate(0, 0, 0.0663);
-    /* 스터드(머리 + 몸통 + 나사산) · 휠 너트(원뿔 + 육각 + 윗면 모따기) = 각각 한 부품 (합집합으로 구움, 휠 중심 기준 한 개를 구워 네 자리로 옮김) */
-    const studG = bakeGeo(T, 'stud', () => { const add = [new T.CylinderGeometry(0.0085, 0.0085, 0.004, 20).rotateX(Math.PI/2).translate(0, 0, 0.0165), new T.CylinderGeometry(0.006, 0.006, 0.0595, 14).rotateX(Math.PI/2).translate(0, 0, 0.04775)];
-      for(let z = 0.0315; z <= 0.0770; z += 0.0015) add.push(new T.TorusGeometry(0.006, 0.0006, 6, 20).translate(0, 0, z)); return { add }; });
-    const nutG = bakeGeo(T, 'wheelnut', () => ({ add:[cone, hex, top] }));
-    for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2, x = 0.051*Math.cos(a), y = 0.051*Math.sin(a);
-      g.add(part(studG.clone().translate(x, y, 0), M.dark, {edges:40}), part(nutG.clone().translate(x, y, 0), M.dark, {edges:30})); }
-    /* 보빈 8개 (플로팅 디스크, REF4 그대로): 캐리어와 디스크 사이 반원 홈이 마주 만든 구멍에 끼운 짧은 원통 + 양쪽 턱. 디스크가 열로 늘어나도 반지름 방향으로 미끄러질 수 있게 잡음 */
-    g.add(part(whlGeo(T, 'bobbin'), M.dark, {edges:35})); }
-  else {
-  /* 허브: 플랜지 + 코 · 안쪽 축 (림 안쪽) */
-  g.add(part(lathe([[0.000, -0.094], [0.036, -0.094], [0.036, -0.004], [0.061, -0.004], [0.061, 0.008], [0.030, 0.008], [0.026, 0.040], [0.000, 0.040]], 40), M.steel, {edges:40}));
-  for(let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2, x = 0.051*Math.cos(a), y = 0.051*Math.sin(a);   /* 휠 볼트 + 머리 */
-    g.add(part(bakeGeo(T, 'wheelbolt', () => ({ add:[new T.CylinderGeometry(0.006, 0.006, 0.05, 12).rotateX(Math.PI/2).translate(0, 0, 0.018), new T.CylinderGeometry(0.0095, 0.0095, 0.010, 6).rotateX(Math.PI/2).translate(0, 0, 0.040)] })).translate(x, y, 0), M.dark, {edges:40})); } }   /* 몸통 + 머리 = 한 부품 */
-  /* 디스크: 마찰 고리 (안 반지름 RI · 바깥 0.1075, 가운데 반지름 = 캘리퍼 패드 · 피스톤 중심 RP).
-     o.stud: 플로팅 디스크 = 고리 + 안쪽 귀 6개(끝에 반원 홈) → 캐리어와 보빈으로 잇는 한 덩어리. 아니면 고리만(허브로 잇는 볼트 6개) */
-  const RI = 0.072, RO = 0.1075, RP = (RI + RO)/2, RJ = 0.056;
-  const ds = new T.Shape(); ds.absarc(0, 0, RO, 0, Math.PI*2, false);
-  { const dh = new T.Path(); dh.absarc(0, 0, RI, 0, Math.PI*2, true); ds.holes.push(dh); }
-  /* 비스듬히 휜 홈 (REF4 처럼): 나선 20 줄, 줄마다 안 · 바깥 두 토막(엇갈림). 홈 = 중심선 양쪽으로 폭 w/2 + 양 끝 반원 */
-  const slotPath = (cl, w) => { const L = [], R = [], h = w/2, P = new T.Path();
-    cl.forEach((p, i) => { const q0 = cl[Math.max(0, i - 1)], q1 = cl[Math.min(cl.length - 1, i + 1)], tx = q1[0] - q0[0], ty = q1[1] - q0[1], tl = Math.hypot(tx, ty), nx = -ty/tl, ny = tx/tl;
-      L.push([p[0] + nx*h, p[1] + ny*h]); R.push([p[0] - nx*h, p[1] - ny*h]); });
-    const cap = (c, from, sgn) => { const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]); for(let j = 1; j < 8; j++){ const a = a0 + sgn*Math.PI*j/8; P.lineTo(c[0] + h*Math.cos(a), c[1] + h*Math.sin(a)); } };
-    const e = cl.length - 1, tE = [cl[e][0] - cl[e - 1][0], cl[e][1] - cl[e - 1][1]], sE = Math.sign(tE[0]*(L[e][1] - cl[e][1]) - tE[1]*(L[e][0] - cl[e][0])) || 1;
-    P.moveTo(...L[0]); L.slice(1).forEach(q => P.lineTo(...q)); cap(cl[e], L[e], -sE); R.slice().reverse().forEach(q => P.lineTo(...q)); cap(cl[0], R[0], -sE); P.closePath(); return P; };
-  const NSL = 24, sw = (r) => 0.55*Math.pow((r - 0.074)/0.030, 1.4);   /* REF4 처럼 휜 홈 24개 한 줄 */
-  for(let k = 0; k < NSL; k++){ const th0 = k*2*Math.PI/NSL, cl = []; for(let i = 0; i <= 24; i++){ const r = 0.0765 + (0.1030 - 0.0765)*i/24, a = th0 + sw(r); cl.push([r*Math.cos(a), r*Math.sin(a)]); }
-    ds.holes.push(slotPath(cl, 0.0028)); }
-  /* o.stud: 플로팅 디스크 = REF4 디스크 그대로 (보빈 8개 자리 · 큰 창 4개 · 휜 홈 24개 한 줄, 귀와 고리가 만나는 모서리 필렛 포함) */
-  if(o.stud) g.add(part(whlGeo(T, 'disc'), M.steel, {edges:40}));
-  else { g.add(part(new T.ExtrudeGeometry(ds, {depth:0.005, bevelEnabled:false, curveSegments:48}).translate(0, 0, -0.0045), M.steel, {edges:40}));
-    for(let k = 0; k < 6; k++){ const a = k*Math.PI/3; g.add(part(new T.CylinderGeometry(0.006, 0.006, 0.012, 10).rotateX(Math.PI/2).translate(0.075*Math.cos(a), 0.075*Math.sin(a), -0.002), M.dark, {edges:40})); } }
+  g.add(part(whlGeo(T, 'disc'), M.steel, {edges:40}), part(whlGeo(T, 'bobbin'), M.dark, {edges:35}));
   /* 캘리퍼 = REF4 캘리퍼 조립품 그대로 (STEP 에서 곱게 뽑은 메시, SUSP_WHL_HI): 안쪽 · 바깥 반쪽, 두 쪽을 잇는 볼트 2, 패드 가이드 핀 2, 패드 2, 피스톤 2, 블리드 스크루 4.
      장착: 안쪽 반쪽 귀 면 = 너클 보스 면(축 방향 −31.9 mm, 맞닿음), 귀 구멍은 M8 암나사 → 볼트를 너클 뒤(보스 뒷면 −41.9 mm)에서 꽂아 캘리퍼 귀에 체결 */
   const cal = new T.Group(); g.userData.cal = cal; const cM = M.dark;   /* 캘리퍼는 너클에 붙어 돌지 않음 → 묶음에 넣지 않고 따로 돌려줌 */
