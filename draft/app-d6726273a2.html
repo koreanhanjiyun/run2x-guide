@@ -17087,9 +17087,17 @@ function IA_GRAPH_BUILD(kit){
   const { T, scene } = kit;
   const root = new T.Group(); scene.add(root);
   const W = (x, y, z) => new T.Vector3(-x, y, z || 0);   /* 화면 오른쪽 = +x */
-  const d1 = 0.28, d2 = 0.96, F2 = 0.17, H1 = 2*F2*(d2 - 0.08)/d1;
+  /* F2 = 규정 평균 감속 20 g 에 해당하는 높이 (40 g = 2·F2). 장치 있음(파랑): 처음에 솟고 접힐 때마다 오르내리는 불규칙한 힘.
+     넓이 ÷ 거리(거리 평균)가 정확히 F2(20 g), 봉우리 약 36 g, 가장 낮은 곳 약 12 g. 장치 없음(빨강): 같은 넓이를 짧은 거리 d1 에 */
+  const d1 = 0.28, d2 = 0.96, F2 = 0.15, H1 = 2*F2*d2/d1;
   const rigid = x => x <= 0 || x >= d1 ? 0 : (x < d1/2 ? H1*x/(d1/2) : H1*(d1 - x)/(d1/2));
-  const att = x => x <= 0 || x >= d2 ? 0 : (x < 0.08 ? F2*x/0.08 : x > d2 - 0.08 ? F2*(d2 - x)/0.08 : F2);
+  const shape = x => { const u = x/d2, e = Math.min(1, Math.max(0, u/0.02))*Math.min(1, Math.max(0, (1 - u)/0.04));
+    return e*(1 + 0.26*Math.sin(2*Math.PI*7.3*u + 0.4) + 0.12*Math.sin(2*Math.PI*13.1*u + 1.3) + 0.08*Math.sin(2*Math.PI*3.1*u) + 0.62*Math.exp(-(((u - 0.04)/0.02)**2))); };
+  let sA = 0; { const n = 4000; for(let i = 0; i < n; i++) sA += (shape(d2*i/n) + shape(d2*(i + 1)/n))/2*d2/n; }
+  const kA = F2*d2/sA, att = x => x <= 0 || x >= d2 ? 0 : kA*shape(x);
+  /* 규정 선: 평균 20 g · 최대 40 g (점선) */
+  [[F2, 0x5b6270], [2*F2, 0xc0392b]].forEach(([y, c]) => { const l = new T.Line(new T.BufferGeometry().setFromPoints([W(0, y, 0.005), W(1.02, y, 0.005)]), new T.LineDashedMaterial({color:c, dashSize:0.018, gapSize:0.012})); l.computeLineDistances(); root.add(l); });
+  const t20 = new T.Object3D(), t40 = new T.Object3D(); t20.position.copy(W(1.02, F2)); t40.position.copy(W(1.02, 2*F2)); root.add(t20, t40);
   /* 축 */
   const axM = new T.LineBasicMaterial({color:0x3a4550});
   root.add(new T.Line(new T.BufferGeometry().setFromPoints([W(0, 1.08), W(0, 0), W(1.08, 0)]), axM));
@@ -17103,8 +17111,8 @@ function IA_GRAPH_BUILD(kit){
       fill.geometry.dispose(); fill.geometry = new T.BufferGeometry().setFromPoints(tri); }; }
   const cR = curve(rigid, 0xe5482f), cA = curve(att, 0x2f6fd0);
   const pkR = new T.Object3D(); pkR.position.copy(W(d1/2, H1)); root.add(pkR);
-  const plA = new T.Object3D(); plA.position.copy(W(0.62, F2)); root.add(plA);
-  const arA = new T.Object3D(); arA.position.copy(W(0.62, F2*0.5)); root.add(arA);
+  const plA = new T.Object3D(); plA.position.copy(W(0.62, 2*F2)); root.add(plA);
+  const arA = new T.Object3D(); arA.position.copy(W(0.31, F2*0.32)); root.add(arA);
   const axX = new T.Object3D(); axX.position.copy(W(1.08, 0)); root.add(axX);
   const axY = new T.Object3D(); axY.position.copy(W(0, 1.08)); root.add(axY);
   /* 그림 1과 같은 시계: u 0 → 0.5 장치 없음(벽이 닿는 v 0.35 → 0.45 에 짧게 그려짐), 0.5 → 1 장치 있음(v 0.35 → 0.7). 빨간 곡선은 남겨 두고 파란 곡선을 겹침 */
@@ -17115,7 +17123,9 @@ function IA_GRAPH_BUILD(kit){
   return { root, pose,
     legends:[
       { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
-      { obj:plA, text:'장치 있음: δ 김 → F 작고 거의 일정', color:'#2f6fd0', anchor:[0, 0, 0], dx:-30, dy:-14 },
+      { obj:plA, text:'장치 있음: δ 김 → F 작음 (오르내려도 40 g 아래)', color:'#2f6fd0', anchor:[0, 0, 0], dx:-60, dy:-16 },
+      { obj:t20, text:'평균 20 g', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:0 },
+      { obj:t40, text:'최대 40 g', color:'#c0392b', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:axX, text:'충돌 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
       { obj:axY, text:'힘 F = ma', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
       { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
