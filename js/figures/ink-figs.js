@@ -1572,8 +1572,8 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
     /* 디스크 장착 플랜지 (REF4 처럼 가장자리를 반원으로 오목하게 판 판): 바깥 원 Ro 에서 볼트 사이마다 반원(중심 rs, 반지름 rsc)을 파냄 */
     const scallop = (Ro, rs, rsc, n, a0) => f => { let r = Ro; for(let k = 0; k < n; k++){ const a = a0 + k*2*Math.PI/n, dl = f - a, b = rs*Math.sin(dl);
         if(Math.abs(b) < rsc && Math.cos(dl) > 0){ const rn = rs*Math.cos(dl) - Math.sqrt(rsc*rsc - b*b); if(rn < r) r = rn; } } return r; };
-    g.add(part(flange(scallop(0.0545, 0.059, 0.0098, 6, 0), 0.046, 6, Math.PI/6, 0.0035, -0.0105, 0.006), M.steel, {edges:35}));   /* 디스크 장착 플랜지 */
-    g.add(part(flange(tears(0.037, 0.051, 0.0105, 4, Math.PI/4, 0.012),0.051, 4, Math.PI/4, 0.006, 0.0185, 0.0115), M.steel, {edges:35}));   /* 휠 장착 플랜지 */
+    g.add(part(flange(scallop(0.0545, 0.056, 0.012, 6, 0), 0.046, 6, Math.PI/6, 0.0035, -0.0105, 0.006), M.steel, {edges:35}));   /* 디스크 장착 플랜지 */
+    g.add(part(flange(tears(0.042, 0.051, 0.0105, 4, Math.PI/4, 0.010),0.051, 4, Math.PI/4, 0.006, 0.0185, 0.0115), M.steel, {edges:35}));   /* 휠 장착 플랜지 */
     /* 휠 스터드: 휠 플랜지 뒤에서 박혀(머리 = 안쪽) 바깥으로 나옴 → 휠 구멍이 끼워지고 → 휠 너트(휠 쪽이 원뿔 = 챔퍼, 휠 가운데 맞춤) */
     const cone = new T.CylinderGeometry(0.0105, 0.0066, 0.006, 24).rotateX(Math.PI/2).translate(0, 0, 0.0505);
     const hex = new T.CylinderGeometry(0.011, 0.011, 0.012, 6).rotateX(Math.PI/2).translate(0, 0, 0.0595), top = new T.CylinderGeometry(0.0088, 0.011, 0.0016, 6).rotateX(Math.PI/2).translate(0, 0, 0.0663);
