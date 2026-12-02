@@ -96,13 +96,13 @@ const INK3D = (() => {
       /* 위 · 아래 줄(side 'T' · 'B'): 글자를 위 · 아래 가장자리에 두고 기준점까지 곧은 선. 겹치면 오른쪽으로 밀고, 넘치면 왼쪽으로 당김 */
       for(const sd of ['T', 'B']){ const row = shown.filter(it => it.side === sd).sort((a, b) => a.sx - b.sx); let x = this.margin;
         for(const it of row){ it.lx = Math.max(it.sx - it.w/2, x); x = it.lx + it.w + 14; }
-        const over = x - 14 - (W - this.margin); if(over > 0) row.forEach(it => it.lx -= over);
-        for(const it of row){ const y = sd === 'T' ? this.margin : H - this.margin - it.h; it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
+        const over = x - 14 - (W - this.margin - (sd === 'B' ? (this.brW || 0) : 0)); if(over > 0) row.forEach(it => it.lx -= over);   /* 아래 줄은 오른쪽 아래 3D 배지 자리를 비움 */
+        for(const it of row){ const y = sd === 'T' ? (this.topY || this.margin) : H - this.margin - it.h;   /* 위 줄은 단계 글(좌측 상단) 아래로 */ it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
           const ex = Math.min(Math.max(it.sx, it.lx + 8), it.lx + it.w - 8), ey = sd === 'T' ? y + it.h + 3 : y - 3, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } }
-      for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = this.margin;
+      for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = left ? (this.topY || this.margin) : this.margin;
         for(const it of col){ it.ly = Math.max(it.sy - it.h/2, y); y = it.ly + it.h + this.gap; }
-        const over = y - this.gap - (H - this.margin); if(over > 0) col.forEach(it => it.ly -= over);
+        const over = y - this.gap - (H - this.margin - (left ? 0 : (this.brH || 0))); if(over > 0) col.forEach(it => it.ly -= over);
         for(const it of col){ const x = left ? this.margin : W - this.margin - it.w; it.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(it.ly)}px)`; it.el.style.textAlign = left ? 'left' : 'right';
           const ex = left ? x + it.w + 6 : x - 6, ey = it.ly + it.h/2, bend = left ? ex + 16 : ex - 16, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${bend.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } } }
@@ -118,7 +118,7 @@ const INK3D = (() => {
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
     /* 단계 글 (m.stages = 글 목록, m.stage(u) = 지금 단계 번호): 그림 좌측 상단에 고정 (3D 물체를 따라다니지 않음) */
-    let stEl = null, stI = -1; if(m.stages){ stEl = document.createElement('div'); stEl.className = 'ink-lab lg ink-stage'; lb.appendChild(stEl); }
+    let stEl = null, stI = -1; if(m.stages){ stEl = document.createElement('div'); stEl.className = 'ink-lab lg ink-stage'; lb.appendChild(stEl); labs.topY = (o.margin || 12) + 26; }
     const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */
     ctl.innerHTML = (o.anim ? '<button type="button" data-k="play" aria-pressed="true">❚❚ 멈춤</button>' : '') + V3D.viewBtns(orb.st.mode).replace(/^<div[^>]*>|<\/div>$/g, '') + '<button type="button" data-k="cam">시점 값</button><code class="ink-cam"></code>';
     const sync = () => ctl.querySelectorAll('[data-v3v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v3v === orb.st.mode)));
@@ -128,7 +128,7 @@ const INK3D = (() => {
       else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
       else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
     /* 돌릴 수 있는 그림만 오른쪽 아래에 3D 배지 (2026-11-30, 시점 고정 그림과 구분) */
-    if(!o.fixed){ const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
+    if(!o.fixed){ labs.brW = 86; labs.brH = 40; const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
       bd.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.2 6.2A5.4 5.4 0 0 0 3 5.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6 2.4v3.1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 9.8A5.4 5.4 0 0 0 13 10.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.4 13.6v-3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3D</span>';
       fig.insertBefore(bd, lb); }   /* 라벨 층 아래: 돌리다 라벨이 겹쳐도 글자가 위 */
     let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });

@@ -16149,13 +16149,13 @@ const INK3D = (() => {
       /* 위 · 아래 줄(side 'T' · 'B'): 글자를 위 · 아래 가장자리에 두고 기준점까지 곧은 선. 겹치면 오른쪽으로 밀고, 넘치면 왼쪽으로 당김 */
       for(const sd of ['T', 'B']){ const row = shown.filter(it => it.side === sd).sort((a, b) => a.sx - b.sx); let x = this.margin;
         for(const it of row){ it.lx = Math.max(it.sx - it.w/2, x); x = it.lx + it.w + 14; }
-        const over = x - 14 - (W - this.margin); if(over > 0) row.forEach(it => it.lx -= over);
-        for(const it of row){ const y = sd === 'T' ? this.margin : H - this.margin - it.h; it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
+        const over = x - 14 - (W - this.margin - (sd === 'B' ? (this.brW || 0) : 0)); if(over > 0) row.forEach(it => it.lx -= over);   /* 아래 줄은 오른쪽 아래 3D 배지 자리를 비움 */
+        for(const it of row){ const y = sd === 'T' ? (this.topY || this.margin) : H - this.margin - it.h;   /* 위 줄은 단계 글(좌측 상단) 아래로 */ it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
           const ex = Math.min(Math.max(it.sx, it.lx + 8), it.lx + it.w - 8), ey = sd === 'T' ? y + it.h + 3 : y - 3, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } }
-      for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = this.margin;
+      for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = left ? (this.topY || this.margin) : this.margin;
         for(const it of col){ it.ly = Math.max(it.sy - it.h/2, y); y = it.ly + it.h + this.gap; }
-        const over = y - this.gap - (H - this.margin); if(over > 0) col.forEach(it => it.ly -= over);
+        const over = y - this.gap - (H - this.margin - (left ? 0 : (this.brH || 0))); if(over > 0) col.forEach(it => it.ly -= over);
         for(const it of col){ const x = left ? this.margin : W - this.margin - it.w; it.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(it.ly)}px)`; it.el.style.textAlign = left ? 'left' : 'right';
           const ex = left ? x + it.w + 6 : x - 6, ey = it.ly + it.h/2, bend = left ? ex + 16 : ex - 16, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${bend.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } } }
@@ -16171,7 +16171,7 @@ const INK3D = (() => {
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
     /* 단계 글 (m.stages = 글 목록, m.stage(u) = 지금 단계 번호): 그림 좌측 상단에 고정 (3D 물체를 따라다니지 않음) */
-    let stEl = null, stI = -1; if(m.stages){ stEl = document.createElement('div'); stEl.className = 'ink-lab lg ink-stage'; lb.appendChild(stEl); }
+    let stEl = null, stI = -1; if(m.stages){ stEl = document.createElement('div'); stEl.className = 'ink-lab lg ink-stage'; lb.appendChild(stEl); labs.topY = (o.margin || 12) + 26; }
     const ctl = document.createElement('div'); ctl.className = 'ink-ctl'; if(o.controls !== false) box.appendChild(ctl);   /* controls:false = 버튼 줄 없음 */
     ctl.innerHTML = (o.anim ? '<button type="button" data-k="play" aria-pressed="true">❚❚ 멈춤</button>' : '') + V3D.viewBtns(orb.st.mode).replace(/^<div[^>]*>|<\/div>$/g, '') + '<button type="button" data-k="cam">시점 값</button><code class="ink-cam"></code>';
     const sync = () => ctl.querySelectorAll('[data-v3v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v3v === orb.st.mode)));
@@ -16181,7 +16181,7 @@ const INK3D = (() => {
       else if(b.dataset.k === 'play'){ play = !play; b.setAttribute('aria-pressed', String(play)); b.textContent = play ? '❚❚ 멈춤' : '▶ 움직임'; }
       else if(b.dataset.k === 'cam'){ camTxt.hidden = !camTxt.hidden; dirty = true; } });
     /* 돌릴 수 있는 그림만 오른쪽 아래에 3D 배지 (2026-11-30, 시점 고정 그림과 구분) */
-    if(!o.fixed){ const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
+    if(!o.fixed){ labs.brW = 86; labs.brH = 40; const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
       bd.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.2 6.2A5.4 5.4 0 0 0 3 5.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6 2.4v3.1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 9.8A5.4 5.4 0 0 0 13 10.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.4 13.6v-3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3D</span>';
       fig.insertBefore(bd, lb); }   /* 라벨 층 아래: 돌리다 라벨이 겹쳐도 글자가 위 */
     let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
@@ -16399,12 +16399,12 @@ function CELL_BUILD(kit){
   const overlay = `<div class="ink-cbar"><b>부재 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
-      { name:'사각형 칸: 각도만 바뀌며 찌그러짐', at:v => v.copy(sq.B.position), side:'B' },
+      { name:'사각형 칸: 평행사변형으로 변형', at:v => v.copy(sq.B.position), side:'B' },
       { name:'대각 부재를 넣은 칸: 모양 유지', at:v => v.copy(tr.B.position), side:'B' },
-      { name:'대각 부재: 당겨짐 (인장)', at:v => v.copy(tr.D.position).lerp(tr.T.position, 0.15), side:'T' },
-      { name:'위 · 오른쪽 부재: 눌림 (압축)', at:v => v.copy(tr.T.position).lerp(tr.R.position, 0.5), side:'T' },
+      { name:'대각 부재: 인장', at:v => v.copy(tr.D.position).lerp(tr.T.position, 0.15), side:'T' },
+      { name:'상단 · 우측 부재: 압축', at:v => v.copy(tr.T.position).lerp(tr.R.position, 0.5), side:'T' },
     ],
-    legends:[ { obj:ar1, text:'옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
+    legends:[ { obj:ar1, text:'횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
 }
 
 /* ============================================================
@@ -16519,8 +16519,8 @@ function FLOW_BUILD(kit){
   pose(0);
   return { root, pose,
     legends:[
-      { obj:top, text:'카울 없음: 공기가 관에 부딪혀 흩어짐', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
-      { obj:bot, text:'카울 있음: 노즈에서 위 · 아래로 갈라져 매끄럽게', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
+      { obj:top, text:'카울 없음: 관 주위에서 유동 박리', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
+      { obj:bot, text:'카울 있음: 노즈에서 상 · 하로 분기, 부착 유동', color:'#3a4550', anchor:[3.02, 0.93, ZF], dx:0, dy:0 },
     ] };
 }
 
@@ -16689,7 +16689,7 @@ function SAND_BUILD(kit){
       { name:'허니콤 코어', at:v => v.copy(S(u2 + LEN*0.8, yc)), side:'T' },
     ],
     legends:[ { obj:ar1, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 }, { obj:ar2, text:'같은 하중', color:'#3a4550', anchor:[0, 0.3, 0], dx:12, dy:0 },
-      { obj:lam[1], text:'위 면: 줄어듦', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'아래 면: 늘어남', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
+      { obj:lam[1], text:'상면: 압축', color:'#c0392b', anchor:[0.60, 0.66, 0], dx:0, dy:0 }, { obj:lam[0], text:'하면: 인장', color:'#2f6fd0', anchor:[0.60, 0.30, 0], dx:0, dy:0 } ] };
 }
 
 /* 그림 2 (A안): 스페이스 프레임 그림 2와 같은 옆 하중. 왼쪽 = 대각 부재 칸 (힘이 관을 따라 선으로), 오른쪽 = 모노코크 벌집 판 정면 (힘이 판 전체에 면으로).
@@ -16760,12 +16760,12 @@ function PANEL_BUILD(kit){
   const overlay = `<div class="ink-cbar"><b>받는 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
-      { name:'스페이스 프레임: 관을 따라 선으로', at:v => v.copy(tr.B.position), side:'B' },
-      { name:'모노코크: 판 전체가 면으로', at:v => v.copy(S(u2 + 0.35, 0.02, PT/2)), side:'B' },
-      { name:'외피를 벗긴 벌집 코어', at:v => v.copy(S(u2 + A - 0.12, 0.10, 0.005)), side:'T' },
+      { name:'스페이스 프레임: 관(선 부재)으로 하중 전달', at:v => v.copy(tr.B.position), side:'B' },
+      { name:'모노코크: 판(셸) 전체로 하중 전달', at:v => v.copy(S(u2 + 0.35, 0.02, PT/2)), side:'B' },
+      { name:'허니콤 코어 (외피 제거)', at:v => v.copy(S(u2 + A - 0.12, 0.10, 0.005)), side:'T' },
       { name:'단면: 외피 · 코어 · 내피', at:v => v.copy(coreSlab.position).setY(A*0.8), side:'T' },
     ],
-    legends:[ { obj:ar1, text:'옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 옆 하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
+    legends:[ { obj:ar1, text:'횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-22, dy:-20 }, { obj:ar2, text:'같은 횡하중', color:'#3a4550', anchor:[0.2, 0, 0], dx:-36, dy:-20 } ] };
 }
 
 /* ============================================================
@@ -17052,11 +17052,11 @@ function TIP_BUILD(kit){
   return { root, pose,
     callouts:[
       { name:'헬멧', at:at(car, HELM.x, HELM.y + HELM.r*0.7, HELM.r*0.7), side:'T' },
-      { name:'핸들을 90° 돌려 가장 높이 올라간 손', at:at(car, hp[0], hp[1] + 0.03, hp[2] + 0.02), side:'T' },
+      { name:'조향 90°에서 가장 높은 손', at:at(car, hp[0], hp[1] + 0.03, hp[2] + 0.02), side:'T' },
       { name:'메인 롤후프', at:at(car, 0.67, 0.95, 0.12), side:'T' },
       { name:'프론트 롤후프', at:at(car, 1.42, 0.50, 0.15), side:'T' },
     ],
-    legends:[ { obj:ln, text:'두 꼭대기를 잇는 선: 안쪽이 안전 지대', color:'#c4500a', anchor:[(Mt.x + Ft.x)/2, (Mt.y + Ft.y)/2, 0], dx:-20, dy:52 } ]   /* 선 가운데에서 땅 아래쪽 빈 곳으로 */ };
+    legends:[ { obj:ln, text:'롤후프 정점 연결선 안쪽 = 보호 영역', color:'#c4500a', anchor:[(Mt.x + Ft.x)/2, (Mt.y + Ft.y)/2, 0], dx:-150, dy:52 } ]   /* 선 가운데에서 땅 아래쪽 빈 곳으로 */ };
 }
 
 /* ============================================================
@@ -17116,11 +17116,11 @@ function SIS_BUILD(kit){
   const L = k => new T.Vector3(...N[k]);
   return { root, pose, overlay,
     callouts:[
-      { name:'위 부재 (드라이버 몸통 높이)', at:v => v.copy(A).lerp(B, 0.18), side:'T' },
+      { name:'상단 부재 (드라이버 몸통 높이)', at:v => v.copy(A).lerp(B, 0.18), side:'T' },
       { name:'대각 부재', at:v => v.copy(L('Mb')).lerp(L('Fs'), 0.82), side:'T' },
-      { name:'아래 부재', at:v => v.copy(L('Mb')).lerp(L('Fb'), 0.3), side:'B' },
+      { name:'하단 부재', at:v => v.copy(L('Mb')).lerp(L('Fb'), 0.3), side:'B' },
     ],
-    legends:[ { obj:imp, text:'옆에서 오는 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
+    legends:[ { obj:imp, text:'측면 충격', color:'#3a4550', anchor:[0.17, 0, 0.4], dx:70, dy:0 } ] };
 }
 
 /* ============================================================
@@ -17172,12 +17172,11 @@ function IA_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'충격 흡수 장치 (찌그러지며 에너지 흡수)', obj:tagIA, at:v => v.copy(slices[NS - 1].position).add(new T.Vector3(0, HY/2, 0.06)), side:'T' },
+      { name:'충격 흡수 장치 (압궤로 에너지 흡수)', obj:tagIA, at:v => v.copy(slices[NS - 1].position).add(new T.Vector3(0, HY/2, 0.06)), side:'T' },
       { name:'안티 인트루전 플레이트', at:v => v.set(XB + TPL, N.Bt[1] + 0.012, 0.15), side:'T' },
       { name:'앞 벌크헤드', at:v => v.set(N.Bb[0], (N.Bb[1] + N.Bt[1])/2 - 0.08, N.Bb[2]), side:'B' },
     ],
-    legends:[ { obj:tagNo, text:'① 장치 없음: 바로 닿아 짧게 멈추고 튕김', color:'#c0392b', anchor:[2.75, 0.02, 0.3], dx:-20, dy:0 },
-      { obj:tagYes, text:'② 장치 있음: 찌그러지며 길게 멈춤', color:'#2f6fd0', anchor:[2.75, 0.02, 0.3], dx:-20, dy:0 } ] };
+    stages:['① 장치 없음: 정지 거리 짧음 · 반발', '② 장치 있음: 압궤로 정지 거리 증가'], stage:u => u*IA_T.P < IA_T.B ? 0 : 1 };   /* 단계 글: 좌측 상단 고정 */
 }
 
 /* 그림 2: 힘 – 찌그러진 거리 그래프 (정성, 축에 수치 없음). 두 곡선의 넓이(= 흡수한 에너지)가 같도록 계산.
@@ -17228,12 +17227,12 @@ function IA_GRAPH_BUILD(kit){
   return { root, pose,
     legends:[
       { obj:pkR, text:'장치 없음: δ 짧음 → F 큼', color:'#c0392b', anchor:[0, 0, 0], dx:110, dy:-2 },
-      { obj:plA, text:'장치 있음: δ 김 → F 작음 (오르내려도 40 g 아래)', color:'#2f6fd0', anchor:[0, 0, 0], dx:-60, dy:-16 },
+      { obj:plA, text:'장치 있음: δ 김 → F 작음 (변동해도 40 g 이하)', color:'#2f6fd0', anchor:[0, 0, 0], dx:-60, dy:-16 },
       { obj:t20, text:'평균 20 g', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:t40, text:'최대 40 g', color:'#c0392b', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:axX, text:'충돌 거리 δ', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
       { obj:axY, text:'힘 F = ma', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
-      { obj:arA, text:'넓이 ∫F dδ = 흡수 에너지 E (둘이 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+      { obj:arA, text:'면적 ∫F dδ = 흡수 에너지 E (두 경우 같음)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }
 
@@ -17316,13 +17315,13 @@ function FW_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'배터리 쪽: 알루미늄 (차체 접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'B' },
-      { name:'드라이버 쪽: 불연 절연층', at:v => v.set(0.62, 0.70, 0.30), side:'B' },
+      { name:'배터리 측: 알루미늄 (접지)', at:v => v.set(xb(0.58) - 0.004, 0.58, 0.18), side:'B' },
+      { name:'드라이버 측: 절연층', at:v => v.set(0.62, 0.70, 0.30), side:'B' },
       { name:'관통부: 그로밋으로 밀봉', at:v => v.copy(G).addScaledVector(nP, 0.006).add(new T.Vector3(0, 0.016, 0)), side:'T' },
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
-      { name:'피복이 벗겨진 고전압 선 (판에 닿아 단락)', at:v => v.copy(C), side:'T' },
+      { name:'피복 손상 고전압 선 (판과 접촉 · 지락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'불 · 열 (배터리 쪽)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
+    legends:[ { obj:flame, text:'화재 · 열 (배터리 측)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
 }
 
 /* ============================================================
@@ -17471,7 +17470,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     handle.rotation.z = -h*Math.PI/2; setE(Math.max(0, e)); relTag.visible = e > 0.5; }
   pose(0);
   const call = opt.zoom ? [
-      { name:'손잡이 (돌리면 해제)', at:v => v.copy(L(0, 0.03, 0.02)), side:'T' },
+      { name:'해제 레버 (회전식)', at:v => v.copy(L(0, 0.03, 0.02)), side:'T' },
       { name:'텅 (벨트 끝 금속판)', at:v => { const a = BK.slots[1].a*Math.PI/180, rr = BK.R + 0.01 + 0.04*Math.max(0, lastE); return v.copy(L(Math.sin(a)*rr, Math.cos(a)*rr, 0.004)); }, side:'T' },
       { name:'버클 몸체', at:v => v.copy(L(BK.R*0.75, -BK.R*0.6, 0.006)), side:'B' },
       { name:'안티서브 벨트 (몸체에 고정)', at:v => v.copy(asb[0][1]), side:'B' },
@@ -17483,12 +17482,12 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
       { name:'랩 벨트 (골반)', at:v => v.set(1.105, 0.235, -0.175), side:'B' },
       { name:'퀵 릴리즈 버클', at:v => v.copy(L(0, 0.02, 0.02)), side:'T' },
-      { name:'안티서브 벨트 (시트 구멍 → 아래 옆 관)', at:v => v.copy(asb[1][2]), side:'B' },
+      { name:'안티서브 벨트 (→ 하부 측면 관)', at:v => v.copy(asb[1][2]), side:'B' },
       { name:'벨트 고정점 (프레임 관)', at:v => v.copy(lapA[1]), side:'B' },
     ];
   if(!Z) root.add(part(bakeGeo(T, 'seat_frame', () => ({ add:SW })), M.steel, {edges:30}));
   return { root, pose, callouts:call,
-    legends:[ { obj:relTag, text:'손잡이를 돌리면 텅 4개가 빠짐', color:'#c0392b', anchor:[0, 0, 0], dx:16, dy:26 } ] };
+    legends:[ { obj:relTag, text:'레버를 돌리면 텅 4개 동시 해제', color:'#c0392b', anchor:[0, 0, 0], dx:16, dy:26 } ] };
 }
 
 /* ============================================================
@@ -19003,51 +19002,51 @@ const BG_ASK = [
 const COMP = {
  '프레임': [
   {id:'spaceframe', n:'강관 스페이스 프레임', en:'Steel Tube Spaceframe',
-   desc:['차체는 두 가지 일을 합니다. 하나는 서스펜션, 모터, 배터리, 드라이버처럼 무겁고 서로 힘을 주고받는 부품이 모두 붙는 뼈대가 되는 것입니다. 코너에서 바깥 바퀴가 받는 힘은 서스펜션을 거쳐 반대편 바퀴와 모터·배터리 쪽으로 넘어가야 하고, 이때 뼈대가 비틀리면 서스펜션 부착점이 움직여 설계한 지오메트리가 그대로 유지되지 않습니다. 다른 하나는 충돌이나 전복 때 드라이버 둘레가 찌그러지지 않게 지키는 것입니다. 그래서 차체의 목표는 "가벼우면서 비틀림에 단단하고, 부딪쳐도 버티는 것"입니다.',
-    '강관 스페이스 프레임은 이 목표를 삼각형으로 해결합니다. 가는 강관은 길이 방향으로 당기거나 미는 힘(축력)에는 아주 강하지만, 가운데를 옆으로 누르는 굽힘에는 약합니다. 네 변으로 된 사각형 칸은 모서리 각도만 바뀌면 평행사변형으로 쉽게 찌그러지지만, 세 변으로 된 삼각형은 변의 길이가 변하지 않는 한 모양이 바뀌지 않습니다. 그래서 칸마다 대각 부재를 넣어 삼각형을 만들고, 관이 만나는 점(노드)에 하중이 들어오게 하면 각 관에는 굽힘 대신 축력만 걸리고 프레임 전체가 가볍게 단단해집니다.',
+   desc:['차체는 두 가지 일을 합니다. 하나는 서스펜션, 모터, 배터리, 드라이버처럼 무겁고 서로 힘을 주고받는 부품이 모두 체결되는 골격이 되는 것입니다. 코너에서 바깥 바퀴가 받는 힘은 서스펜션을 거쳐 반대편 바퀴와 모터·배터리 쪽으로 넘어가야 하고, 이때 골격이 비틀리면 서스펜션 부착점이 움직여 설계한 지오메트리가 그대로 유지되지 않습니다. 다른 하나는 충돌이나 전복 때 드라이버 주변 구조가 변형되지 않게 보호하는 것입니다. 그래서 차체의 목표는 "경량이면서 비틀림 강성이 높고, 충돌에 견디는 것"입니다.',
+    '강관 스페이스 프레임은 이 목표를 삼각형으로 해결합니다. 가는 강관은 길이 방향으로 당기거나 미는 힘(축력)에는 아주 강하지만, 가운데를 옆으로 누르는 굽힘에는 약합니다. 네 변으로 된 사각형 칸은 모서리 각도만 바뀌면 평행사변형으로 쉽게 변형되지만, 세 변으로 된 삼각형은 변의 길이가 변하지 않는 한 모양이 바뀌지 않습니다. 그래서 칸마다 대각 부재를 넣어 삼각형을 만들고, 관이 만나는 점(노드)에 하중이 들어오게 하면 각 관에는 굽힘 대신 축력만 걸리고 프레임 전체가 가벼우면서도 강성이 높아집니다.',
     '이 원리 때문에 서스펜션 브래킷, 모터 마운트처럼 힘이 들어오는 자리는 노드 바로 옆에 두고, 드라이버를 지키는 부분은 메인 롤후프, 프론트 롤후프, 측면 충격 구조, 앞 벌크헤드처럼 규정이 정한 굵은 부재로 따로 짭니다. 관끼리는 끝을 상대 관 모양으로 깎아(노칭) 맞춘 뒤 지그에 고정해 용접합니다.'],
    fs:'FS에서 가장 흔한 형태입니다. 규정 재료를 만족하는 원형 강관을 TIG 용접해 만듭니다.',
-   con:'같은 강성이면 모노코크보다 무겁고, 노드 밖에 하중을 걸면 파이프가 휩니다.',
+   con:'같은 강성이면 모노코크보다 무겁고, 노드 밖에 하중을 걸면 관에 굽힘이 생깁니다.',
    go:['f_tube','l_struct','fz1_node','fz1_jig','w_fea']},
   {id:'bodywork', n:'카울 (노즈·사이드·언더 카울)', en:'Bodywork · Nose · Side · Under Cowl',
-   desc:['스페이스 프레임은 관 사이가 비어 있어서, 그대로 달리면 공기가 관과 부품에 부딪혀 저항이 커지고 흐름이 흩어져 윙이나 냉각 덕트로 가야 할 공기가 제대로 가지 못합니다. 또 앞에서 튄 돌이나 물이 드라이버와 전장품에 그대로 닿습니다. 그래서 프레임 바깥을 매끄럽게 덮어 공기를 원하는 곳으로 보내고 안쪽을 보호하는 껍데기가 필요합니다.',
-    '카울은 구조 하중을 받지 않는 얇은 복합재 껍데기입니다. 노즈 카울은 차 앞에서 공기를 매끄럽게 갈라 위와 옆, 아래로 보내고, 사이드 카울은 콕핏 옆면을 덮어 흐름이 프레임에 걸리지 않게 하며, 언더 카울은 바닥을 평평하게 막아 차 밑 공기가 빠르고 깨끗하게 흐르게 합니다.',
-    '정비할 때 자주 떼어야 하므로 카울은 퀵 패스너로 탈부착합니다. 다만 비상 정지 스위치처럼 검차와 비상 상황에 바로 써야 하는 장치는 카울을 떼지 않아도 닿도록 배치합니다. 카울은 하중을 받지 않으므로 무게만 늘리는 부품이기도 합니다.'],
+   desc:['스페이스 프레임은 관 사이가 비어 있어서, 그대로 주행하면 관과 부품 주위에서 유동이 박리되어 항력이 커지고, 윙이나 냉각 덕트로 가야 할 유동이 흐트러집니다. 또 전방에서 비산한 돌이나 물이 드라이버와 전장품에 그대로 닿습니다. 그래서 프레임 바깥을 매끄럽게 덮어 유동을 원하는 곳으로 유도하고 내부를 보호하는 외피가 필요합니다.',
+    '카울은 구조 하중을 받지 않는 얇은 복합재 외피입니다. 노즈 카울은 차 앞에서 유동을 위 · 옆 · 아래로 매끄럽게 분기시키고, 사이드 카울은 콕핏 옆면을 덮어 유동이 프레임에 교란되지 않게 하며, 언더 카울은 바닥을 평평하게 막아 차체 하부 유동이 빠르고 안정적으로 흐르게 합니다.',
+    '정비할 때 자주 떼어야 하므로 카울은 퀵 패스너로 탈부착합니다. 다만 비상 정지 스위치처럼 검차와 비상 상황에 바로 써야 하는 장치는 카울을 떼지 않아도 닿도록 배치합니다. 카울은 하중을 받지 않으므로 구조 강성에 기여하지 않는 질량이기도 합니다.'],
    fs:'폼 몰드 위에 GFRP·CFRP를 적층하거나 얇은 판으로 만들고, 퀵 패스너로 탈부착하는 형태가 흔합니다. 규정상 바퀴는 드러나야 하고(오픈휠), 벌크헤드부터 방화벽(또는 메인 롤후프)까지는 콕핏 외에 열린 곳이 없어야 하며, 노즈 반경은 35mm 이상이어야 합니다. 고전압 분리기(HVD)는 바디를 떼지 않고 분리할 수 있어야 합니다.',
    con:'몰드 제작에 시간이 들고, 정비 때 자주 떼므로 고정 방식이 중요합니다.',
    go:['ae_duct','ae_wing','w_light','dw_draw']},
   {id:'monocoque', n:'모노코크', en:'Monocoque',
-   desc:['스페이스 프레임 차는 하중을 받는 뼈대(관)와 공기를 다루는 껍데기(카울)가 따로 있어, 껍데기 무게는 강성에 보탬이 되지 않습니다. 차체 겉면 전체가 하중을 받게 만들면 껍데기가 뼈대이자 카울이 되어, 같은 강성으로 더 가벼운 차체를 만들 수 있습니다. 이렇게 껍데기 자체가 뼈대인 차체가 모노코크이고, F1의 드라이버 생존 셀이 이 방식입니다.',
-    '모노코크의 벽은 샌드위치 판입니다. 얇은 탄소섬유 외피 두 장 사이에 가벼운 허니콤 코어를 끼워 붙입니다. 판이 휠 때 바깥쪽 면은 늘어나고 안쪽 면은 줄어드는데, 두 외피가 멀리 떨어져 있을수록 같은 굽힘에서 외피가 받는 힘이 작아지고 판은 크게 단단해집니다. 코어는 거의 무게 없이 두 외피를 떨어뜨려 두고, 외피끼리 미끄러지지 않게 전단력을 받아 줍니다. I형 단면 보의 위아래 플랜지와 가운데 웹과 같은 원리입니다.',
-    '벽이 얇은 샌드위치라서 볼트를 바로 박으면 코어가 눌려 버립니다. 그래서 서스펜션과 벨트를 다는 자리마다 금속 인서트를 미리 묻어 하중을 넓게 퍼뜨립니다. 차체를 만드는 방법만 다를 뿐, 드라이버를 지키는 장치는 같습니다. 모노코크 차도 메인 롤후프와 프론트 롤후프, 앞쪽 충격 흡수 장치, 방화벽을 똑같이 갖춰야 하고, 롤후프는 대개 강관으로 만들어 모노코크에 볼트로 붙입니다.'],
+   desc:['스페이스 프레임 차는 하중을 받는 골격(관)과 유동을 다루는 외피(카울)가 따로 있어, 외피 질량은 강성에 기여하지 않습니다. 차체 외피 전체가 하중을 받게 만들면 외피가 골격이자 카울이 되어, 같은 강성으로 더 가벼운 차체를 만들 수 있습니다. 이렇게 외피 자체가 골격인 차체가 모노코크이고, F1의 드라이버 생존 셀이 이 방식입니다.',
+    '모노코크의 벽은 샌드위치 판입니다. 얇은 탄소섬유 외피 두 장 사이에 가벼운 허니콤 코어를 끼워 붙입니다. 판이 굽힘을 받으면 바깥쪽 면은 인장, 안쪽 면은 압축되는데, 두 외피 간격이 클수록 같은 굽힘 모멘트에서 외피가 받는 힘이 작아지고 굽힘 강성은 크게 높아집니다. 코어는 거의 질량 없이 두 외피 간격을 유지하고, 외피 사이의 전단력을 전달합니다. I형 단면 보의 위아래 플랜지와 가운데 웹과 같은 원리입니다.',
+    '벽이 얇은 샌드위치라서 볼트로 바로 체결하면 코어가 압괴됩니다. 그래서 서스펜션과 벨트를 다는 자리마다 금속 인서트를 미리 묻어 하중을 넓게 퍼뜨립니다. 차체를 만드는 방법만 다를 뿐, 드라이버를 지키는 장치는 같습니다. 모노코크 차도 메인 롤후프와 프론트 롤후프, 앞쪽 충격 흡수 장치, 방화벽을 똑같이 갖춰야 하고, 롤후프는 대개 강관으로 만들어 모노코크에 볼트로 붙입니다.'],
    fs:'FS 상위 팀 일부가 쓰며, 앞부분만 모노코크이고 뒤는 강관인 하이브리드도 있습니다. 규정상 강관 프레임과 동등한 강도를 시험·서류(구조 대응물 양식)로 증명해야 합니다.',
    con:'몰드·오토클레이브·시편 시험이 필요해 비용과 제작 난이도가 큽니다. 이 가이드의 전제(강관 프레임)와는 다릅니다.',
    go:['f_tube','l_struct','w_light']},
   {id:'bracket', n:'브래킷', en:'Bracket',
-   desc:['차체가 부품을 잇는 뼈대가 되려면, 서스펜션·댐퍼·모터·배터리 같은 부품이 결국 볼트로 프레임 관에 매달려야 합니다. 둥근 관에 바로 볼트를 박을 수는 없으므로, 관에 붙어 있으면서 볼트 구멍을 정확한 위치에 제공하는 판이 필요합니다. 이 판이 브래킷입니다.',
+   desc:['차체가 부품을 잇는 뼈대가 되려면, 서스펜션·댐퍼·모터·배터리 같은 부품이 결국 볼트로 프레임 관에 체결되어야 합니다. 둥근 관에 바로 볼트를 박을 수는 없으므로, 관에 붙어 있으면서 볼트 구멍을 정확한 위치에 제공하는 판이 필요합니다. 이 판이 브래킷입니다.',
     '브래킷은 강판을 레이저로 잘라 관에 용접합니다. 로드엔드나 벨크랭크, 댐퍼 끝을 다는 자리에는 브래킷 두 장을 나란히 세워 볼트가 두 장을 모두 지나게 하고(이중 전단), 그 사이에 부품을 끼웁니다. 한 장으로만 잡으면 볼트에 굽힘이 걸리기 때문입니다. 브래킷의 구멍 위치가 곧 하드포인트이므로, 용접 열로 틀어지지 않도록 지그에 고정한 채 용접합니다.',
     '브래킷이 받는 힘은 관을 거쳐 프레임으로 퍼져야 하므로, 브래킷은 관이 여러 개 만나는 노드 바로 옆에 둡니다. 관 가운데에 달면 그 관이 휘어 하드포인트가 움직입니다.'],
    fs:'레이저 커팅한 강판을 접거나 겹쳐 용접하는 형태가 흔합니다.',
    con:'노드에서 멀리 달면 파이프 굽힘이 생기고, 용접 열로 위치가 틀어지므로 지그가 필요합니다.',
    go:['f_bracket','fz1_node','fz2_mount','fz2_frame','ld_hp']},
   {id:'hoops', n:'메인 롤후프·프론트 롤후프', en:'Main Roll Hoop · Front Roll Hoop',
-   desc:['포뮬러 차는 지붕이 없어서 차가 뒤집히면 드라이버 머리가 가장 먼저 땅에 닿을 수 있습니다. 이를 막으려면 머리보다 높은 곳에 땅을 먼저 받아 줄 구조물이 있어야 하고, 그 구조물은 차 무게를 실은 채 땅에 끌려도 꺾이지 않아야 합니다. 이 역할을 하는 것이 드라이버 뒤의 메인 롤후프와 핸들 앞의 프론트 롤후프입니다.',
-    '두 롤후프 꼭대기를 잇는 선을 생각하면 원리가 보입니다. 차가 뒤집혀 평평한 땅에 놓이면 차에서 가장 높이 솟은 두 롤후프가 땅을 받치므로, 땅은 어느 쪽으로 기울어 놓이든 두 꼭대기를 잇는 선보다 안쪽으로 들어오지 못합니다. 헬멧이 이 선보다 충분히 아래에 있으면 땅과 헬멧 사이에 틈이 남아 머리가 닿지 않습니다. 핸들을 크게 돌려 한쪽 손이 위로 올라왔을 때의 손등도 이 선 아래에 있어야 손이 땅과 차 사이에 끼지 않습니다. 그래서 규정은 가장 큰 드라이버가 앉았을 때 헬멧이 이 선보다 일정 거리 이상 아래에 있도록 요구하고, 롤후프 높이는 바로 이 조건으로 정해집니다.',
-    '롤후프는 땅에 닿는 순간 큰 힘을 받으므로 이음매 없이 강관 한 개를 구부려 만듭니다. 용접 이음이나 주름이 있으면 그 자리부터 꺾이기 때문입니다. 또 롤후프가 앞뒤로 넘어가지 않도록 메인 롤후프는 뒤쪽으로, 프론트 롤후프는 앞쪽으로 지지대를 대어 삼각형을 만들고, 그 끝은 프레임 노드에 붙입니다. 프론트 롤후프 지지대는 프레임 맨 앞의 앞 벌크헤드까지 이어져 드라이버의 다리를 감쌉니다.'],
+   desc:['포뮬러 차는 지붕이 없어서 전복되면 드라이버 머리가 가장 먼저 지면에 닿을 수 있습니다. 이를 막으려면 머리보다 높은 곳에서 지면을 먼저 받는 구조물이 있어야 하고, 그 구조물은 차 하중을 받은 채 지면에 끌려도 파손되지 않아야 합니다. 이 역할을 하는 것이 드라이버 뒤의 메인 롤후프와 핸들 앞의 프론트 롤후프입니다.',
+    '두 롤후프 정점을 잇는 선을 생각하면 원리가 보입니다. 차가 전복되어 평평한 지면에 놓이면 차에서 가장 높은 두 롤후프가 지면을 받치므로, 지면은 어느 쪽으로 기울어 놓이든 두 정점을 잇는 선보다 안쪽으로 들어오지 못합니다. 헬멧이 이 선보다 충분히 아래에 있으면 지면과 헬멧 사이에 간극이 남아 머리가 닿지 않습니다. 조향을 크게 해 한쪽 손이 가장 높이 올라갔을 때의 손등도 이 선 아래에 있어야 손이 지면과 차 사이에 끼지 않습니다. 그래서 규정은 가장 큰 드라이버가 앉았을 때 헬멧이 이 선보다 일정 거리 이상 아래에 있도록 요구하고, 롤후프 높이는 바로 이 조건으로 정해집니다.',
+    '롤후프는 지면에 닿는 순간 큰 하중을 받으므로 이음매 없이 강관 한 개를 벤딩해 만듭니다. 용접 이음이나 주름이 있으면 그 자리에 응력이 집중되어 먼저 좌굴하기 때문입니다. 또 롤후프가 앞뒤로 전도되지 않도록 메인 롤후프는 뒤쪽으로, 프론트 롤후프는 앞쪽으로 지지대를 대어 삼각형을 만들고, 그 끝은 프레임 노드에 붙입니다. 프론트 롤후프 지지대는 프레임 맨 앞의 앞 벌크헤드까지 이어져 드라이버의 다리를 감쌉니다.'],
    fs:'한 개의 끊김 없는 강관을 구부려 만듭니다. 벤딩 반경, 주름, 지름 감소율에 제한이 있습니다. 프론트 롤후프 지지대는 벌크헤드까지 이어져 다리를 보호해야 합니다.',
    con:'높고 무거운 부재라 무게 중심을 올립니다. 드라이버 체구가 정해지기 전에는 위치를 확정할 수 없습니다.',
    go:['l_struct','l_driver','f_tube']},
   {id:'sis', n:'측면 충격 구조', en:'Side Impact Structure',
-   desc:['드라이버는 옆구리 쪽이 가장 얇게 보호됩니다. 앞에는 충격 흡수 장치와 다리 공간이, 뒤에는 방화벽과 배터리가 있지만, 옆에는 프레임 관 몇 개와 카울뿐입니다. 다른 차나 벽이 옆에서 부딪치면 그 힘이 곧바로 드라이버 쪽으로 들어오므로, 옆면이 안쪽으로 접혀 들어오지 않게 막는 구조가 필요합니다.',
-    '측면 충격 구조는 옆면에 위·아래·대각 세 부재를 두어 이 문제를 풉니다. 세 부재가 높이를 나눠 막으므로 옆에서 무엇이 부딪혀도 어느 한 부재가 먼저 받습니다. 부딪힌 부재는 양 끝이 메인 롤후프와 프론트 롤후프의 노드에 붙어 있어, 가운데가 안쪽으로 밀리면 양 끝이 잡힌 보처럼 휘면서 버팁니다. 이 힘은 부재 양 끝을 거쳐 두 롤후프의 노드로 넘어가고, 노드에서 롤후프와 바닥을 가로지르는 관을 따라 차 반대편까지 퍼집니다. 대각 부재는 위·아래 부재 사이의 빈 높이를 메우고, 옆면을 삼각형으로 나눠 앞뒤 방향 충격에도 옆면이 찌그러지지 않게 합니다.',
+   desc:['드라이버는 측면의 보호 구조가 가장 얇습니다. 앞에는 충격 흡수 장치와 다리 공간이, 뒤에는 방화벽과 배터리가 있지만, 옆에는 프레임 관 몇 개와 카울뿐입니다. 다른 차나 벽이 옆에서 부딪치면 그 힘이 곧바로 드라이버 쪽으로 들어오므로, 측면 구조가 콕핏 안쪽으로 침입하지 않게 막는 구조가 필요합니다.',
+    '측면 충격 구조는 옆면에 위·아래·대각 세 부재를 두어 이 문제를 풉니다. 세 부재가 높이를 나눠 막으므로 옆에서 무엇이 부딪혀도 어느 한 부재가 먼저 받습니다. 부딪힌 부재는 양 끝이 메인 롤후프와 프론트 롤후프의 노드에 붙어 있어, 가운데가 안쪽으로 밀리면 양단 고정보처럼 굽힘으로 저항합니다. 이 힘은 부재 양 끝을 거쳐 두 롤후프의 노드로 넘어가고, 노드에서 롤후프와 바닥을 가로지르는 관을 따라 차 반대편까지 퍼집니다. 대각 부재는 위·아래 부재 사이의 빈 높이를 메우고, 옆면을 삼각형으로 나눠 앞뒤 방향 충격에도 측면이 변형되지 않게 합니다.',
     '위 부재의 높이는 드라이버 몸통 높이에 맞춰 정해져 있어, 실제로 부딪힐 자리를 막습니다.'],
    fs:'좌우 각각 상단·대각선·하단 부재로 구성합니다. 상단 부재는 메인 롤후프와 프론트 롤후프를 잇고, 드라이버 탑승 시 지면에서 300–350mm 높이에 있어야 합니다.',
    con:'콕핏 출입과 드라이버 탈출(5초 이내)을 방해하지 않게 배치해야 합니다.',
    go:['l_struct','f_tube','r_sef']},
   {id:'ia', n:'충격 흡수 장치·안티 인트루전 플레이트', en:'Impact Attenuator · Anti-Intrusion Plate',
-   desc:['정면 충돌 때 드라이버가 다치는 직접 원인은 충돌 자체보다 짧은 순간에 속도가 0이 되며 생기는 큰 감속도입니다. 같은 속도에서 멈추더라도 멈추는 데 걸리는 거리가 길수록 감속도는 작아집니다. 따라서 차 맨 앞에서 일정한 힘으로 천천히 찌그러지며 운동 에너지를 흡수하는 부품이 있으면, 프레임과 드라이버가 받는 감속도를 견딜 수 있는 수준으로 낮출 수 있습니다.',
-    '충격 흡수 장치는 알루미늄 허니콤이나 폼처럼 눌리면 거의 일정한 힘을 유지하며 길게 찌그러지는 재료로 만든 블록입니다. 같은 힘으로 버틴다면 길게 찌그러질수록 더 많은 에너지를 받아 내므로, 정해진 충돌 에너지를 허용 감속도 안에서 흡수하려면 블록이 충분히 깊어야 합니다. 그래서 블록은 크기와 깊이의 최소값이 정해져 있고, 다른 재료를 쓰면 시험으로 감속도를 증명해야 합니다.',
-    '블록 뒤에는 안티 인트루전 플레이트(철판이나 알루미늄판)를 앞 벌크헤드에 붙입니다. 블록이 다 찌그러진 뒤에도 부딪친 물체나 블록이 프레임 안으로 파고들지 못하게 막고, 힘을 벌크헤드 네 모서리 노드로 고르게 퍼뜨리는 역할입니다. 앞 벌크헤드는 프레임 맨 앞을 닫는 사각 틀로, 드라이버의 발이 이 면보다 뒤에 있어야 하고 충격 흡수 장치가 받은 힘을 프레임 전체로 넘기는 출발점이 됩니다.'],
+   desc:['정면 충돌 때 드라이버가 다치는 직접 원인은 충돌 자체보다 짧은 순간에 속도가 0이 되며 생기는 큰 감속도입니다. 같은 속도에서 멈추더라도 멈추는 데 걸리는 거리가 길수록 감속도는 작아집니다. 따라서 차 맨 앞에서 거의 일정한 하중으로 압궤되며 운동 에너지를 흡수하는 부품이 있으면, 프레임과 드라이버가 받는 감속도를 견딜 수 있는 수준으로 낮출 수 있습니다.',
+    '충격 흡수 장치는 알루미늄 허니콤이나 폼처럼 압축되면 거의 일정한 하중을 유지하며 길게 압궤되는 재료로 만든 블록입니다. 같은 하중이라면 압궤 거리가 길수록 더 많은 에너지를 흡수하므로, 정해진 충돌 에너지를 허용 감속도 안에서 흡수하려면 블록이 충분히 깊어야 합니다. 그래서 블록은 크기와 깊이의 최소값이 정해져 있고, 다른 재료를 쓰면 시험으로 감속도를 증명해야 합니다.',
+    '블록 뒤에는 안티 인트루전 플레이트(철판이나 알루미늄판)를 앞 벌크헤드에 붙입니다. 블록이 완전히 압궤된 뒤에도 충돌 물체나 블록이 프레임 안으로 침입하지 못하게 막고, 힘을 벌크헤드 네 모서리 노드로 고르게 퍼뜨리는 역할입니다. 앞 벌크헤드는 프레임 맨 앞을 닫는 사각 틀로, 드라이버의 발이 이 면보다 뒤에 있어야 하고 충격 흡수 장치가 받은 힘을 프레임 전체로 넘기는 출발점이 됩니다.'],
    fs:'규정 예시 형상(앞면 200×100mm 이상, 깊이 200mm 이상, 2mm 철판 또는 4mm 알루미늄판 용접)을 쓰면 시험 자료가 면제됩니다. 다른 형태(알루미늄 허니콤, 폼 등)는 시험이나 FEA로 감속 조건을 증명해야 합니다. 앞 벌크헤드는 닫힌 틀이며 좌우 각각 3개 이상의 주 구조 부재로 이어져야 합니다.',
    con:'코 끝에 질량이 붙어 앞 무게와 극관성이 늘어납니다. 앞면 앞에는 카울 외에 어떤 것도 두면 안 됩니다.',
    go:['r_sef','l_struct']},
@@ -19059,14 +19058,14 @@ const COMP = {
    con:'배선·냉각 호스가 지나는 구멍마다 밀봉해야 하고, 면적이 커서 무게가 붙습니다. 리튬 저전압 배터리도 방화벽으로 드라이버와 분리해야 합니다.',
    go:['l_struct','l_bat','l_hv','t_precheck']},
   {id:'seat', n:'시트·안전벨트', en:'Seat · Harness',
-   desc:['경주차에서 드라이버는 코너마다 큰 옆 가속도와 제동 감속도를 받습니다. 몸이 시트 위에서 미끄러지면 핸들과 페달을 정확히 조작할 수 없고, 차가 미끄러지기 시작하는 느낌도 몸으로 읽을 수 없습니다. 또 충돌 때 몸이 앞으로 튀어나가면 핸들이나 프레임에 부딪칩니다. 그래서 드라이버를 차와 한 덩어리로 묶어 주는 시트와 안전벨트가 필요합니다.',
+   desc:['경주차에서 드라이버는 코너마다 큰 옆 가속도와 제동 감속도를 받습니다. 몸이 시트 위에서 미끄러지면 핸들과 페달을 정확히 조작할 수 없고, 차량 거동(미끄러짐의 시작)도 체감할 수 없습니다. 또 충돌 때 몸이 전방으로 이동하면 핸들이나 프레임에 부딪칩니다. 그래서 드라이버를 차체에 구속하는 시트와 안전벨트가 필요합니다.',
     '시트는 드라이버 몸 모양에 맞춘 성형 셸이어서, 옆 가속도에서 몸을 옆면이 받쳐 줍니다. 시트가 낮고 뒤로 누울수록 드라이버의 무게 중심이 낮아지므로 차의 무게 중심도 낮아집니다. 안전벨트는 6점식을 씁니다. 랩 벨트는 골반을 잡고, 숄더 벨트는 어깨를 뒤로 당기며, 다리 사이로 내려가는 안티서브 벨트는 감속 때 몸이 랩 벨트 아래로 미끄러져 빠지는 것을 막습니다.',
     '벨트가 당기는 힘은 매우 크므로 시트나 얇은 판이 아니라 프레임 주 구조물의 관에 직접 고정합니다. 랩 벨트와 안티서브 벨트는 관에 용접한 강철 탭에 벨트 끝 고리를 볼트로 물리고, 숄더 벨트는 시트 뒤 어깨 높이의 숄더 하니스 바에 감습니다. 숄더 벨트는 어깨에서 거의 수평으로 뒤로 당기도록 바 높이를 맞추는데, 각도가 너무 아래로 꺾이면 충돌 때 척추를 아래로 누르게 됩니다. 버클은 모든 벨트를 한 번에 푸는 퀵 릴리즈 방식이어서, 손잡이를 돌리면 벨트 끝의 텅이 모두 빠져 드라이버가 바로 빠져나올 수 있습니다.'],
    fs:'드라이버 몸에 맞춘 FRP·CFRP 성형 시트나 폼 인서트를 많이 씁니다. 벨트는 6점식 이상 인증 제품이고, 허리·어깨·다리 사이 벨트는 모두 프레임 주 구조물에 부착해야 하며 바닥판·등판 같은 판에 볼트로 단 마운트는 허용되지 않습니다. 고정 브래킷은 두께 2 mm·폭 25 mm 이상의 강철, 볼트는 지름 8 mm·강도 8.8 이상이고, 관에 직접 감을 때는 외경 25 mm·두께 1.8 mm 이상의 관을 씁니다. 다리 사이 벨트 마운트는 허벅지 바깥쪽에 둡니다. 상반신이 지면에서 60° 이하로 누운 자세라면 랩 벨트는 옆에서 볼 때 지면과 60~80°를 이루고, 시트를 지나 엉덩이뼈를 감싸야 합니다.',
    con:'드라이버마다 체형이 달라 교체·조절 방식을 미리 정해야 합니다.',
    go:['l_driver','b_pedal']},
   {id:'headrest', n:'헤드레스트', en:'Head Restraint',
-   desc:['뒤에서 부딪치거나 급감속 뒤 몸이 튕겨 돌아오면 머리는 몸보다 늦게 따라와 뒤로 크게 젖혀집니다. 헬멧까지 더해진 무거운 머리가 뒤로 꺾이면 목이 다칩니다. 이를 막으려면 머리가 뒤로 움직일 수 있는 거리를 처음부터 짧게 막아 둘 받침이 필요합니다.',
+   desc:['후방 충돌이나 급감속 뒤 몸이 반동으로 되돌아오면 머리는 몸보다 늦게 따라와 뒤로 크게 젖혀집니다. 헬멧까지 더해진 무거운 머리가 과신전되면 목이 다칩니다. 이를 막으려면 머리가 뒤로 움직일 수 있는 거리를 처음부터 짧게 막아 둘 받침이 필요합니다.',
     '헤드레스트는 헬멧 바로 뒤에 에너지 흡수 폼 패드를 두어, 머리가 뒤로 움직이자마자 패드에 닿고 폼이 눌리며 충격을 부드럽게 받도록 합니다. 패드가 헬멧에서 멀면 머리가 그만큼 가속된 뒤 부딪히고, 너무 붙어 있으면 평소에 머리를 누르므로, 규정은 패드 크기·두께와 헬멧과의 거리를 함께 정합니다.',
     '패드는 롤후프나 지지대에 단단히 고정한 받침판 위에 붙입니다. 드라이버마다 앉은 키가 달라 헬멧 위치가 바뀌므로, 위치를 조절하거나 패드를 바꿔 끼울 수 있게 만듭니다.'],
    fs:'메인 롤후프나 방화벽 위에 받침판을 대고 에너지 흡수 폼을 붙인 형태입니다. 규정상 면적 240cm² 이상, 두께 40mm 이상, 헬멧과 25mm 이하 거리를 두되 헬멧에 눌려 있으면 안 되고, 헬멧 뒤 중앙이 패드 중앙에 와야 합니다. 드라이버마다 위치가 달라 조절식이나 교체식 패드를 씁니다.',
