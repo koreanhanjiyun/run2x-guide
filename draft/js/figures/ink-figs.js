@@ -1592,10 +1592,10 @@ function suspWheel(kit, o){ o = o || {}; const { T, M, part } = kit, g = new T.G
   /* 디스크: 고리 판 + 허브로 잇는 볼트 6개 */
   const ds = new T.Shape(); ds.absarc(0, 0, 0.1075, 0, Math.PI*2, false);
   if(o.stud){   /* 한 덩어리 디스크: 마찰 고리 + 안쪽 귀 6개(REF4, 볼트 구멍)를 한 외곽선으로. 가운데 구멍 경계 = 각 방향에서 처음 만나는 재료(귀 또는 고리 안쪽 원) */
-    const ep = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ep.push([0.046 + 0.0075*Math.cos(t), 0.0075*Math.sin(t)]); } ep.push([0.062, -0.011], [0.062, 0.011]);
+    const ep = []; for(let i = 0; i < 24; i++){ const t = i/24*Math.PI*2; ep.push([0.046 + 0.0075*Math.cos(t), 0.0075*Math.sin(t)]); } ep.push([0.072, -0.012], [0.072, 0.012]);
     const ear = hull2(ep), inEar = (x, y) => { let c = false; for(let i = 0, j = ear.length - 1; i < ear.length; j = i++){ const [xi, yi] = ear[i], [xj, yj] = ear[j]; if((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
     const dh = new T.Path(), NS = 720;
-    for(let i = 0; i < NS; i++){ const f = -i/NS*Math.PI*2; let rho = 0.0585;
+    for(let i = 0; i < NS; i++){ const f = -i/NS*Math.PI*2; let rho = 0.068;
       for(let k = 0; k < 6; k++){ const a = f - (Math.PI/6 + k*Math.PI/3); for(let r = 0.036; r < rho; r += 0.0002) if(inEar(r*Math.cos(a), r*Math.sin(a))){ rho = r; break; } }
       i ? dh.lineTo(rho*Math.cos(f), rho*Math.sin(f)) : dh.moveTo(rho*Math.cos(f), rho*Math.sin(f)); }
     dh.closePath(); ds.holes.push(dh);
