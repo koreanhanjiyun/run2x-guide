@@ -888,7 +888,11 @@ function IA_GRAPH_BUILD(kit){
   /* F2 = 규정 평균 감속 20 g 에 해당하는 높이 (40 g = 2·F2). 장치 있음(파랑): 처음에 솟고 접힐 때마다 오르내리는 불규칙한 힘.
      넓이 ÷ 거리(거리 평균)가 정확히 F2(20 g), 봉우리 약 36 g, 가장 낮은 곳 약 12 g. 장치 없음(빨강): 같은 넓이를 짧은 거리 d1 에 */
   const d1 = 0.28, d2 = 0.96, F2 = 0.15, H1 = 2*F2*d2/d1;
-  const rigid = x => x <= 0 || x >= d1 ? 0 : (x < d1/2 ? H1*x/(d1/2) : H1*(d1 - x)/(d1/2));
+  /* 장치 없음(빨강)도 실제처럼: 짧은 거리에서 가파르게 오르며 첫 충격 봉우리 + 구조가 버티다 꺾이는 출렁임. 넓이 = 파랑과 같음 (봉우리 약 108 g, 거리 평균 약 69 g) */
+  const shR = x => { const u = x/d1, e = Math.min(1, Math.max(0, u/0.03))*Math.min(1, Math.max(0, (1 - u)/0.05)), sn = Math.pow(Math.sin(Math.PI*Math.min(1, Math.max(0, u))), 0.6);
+    return e*sn*(1 + 0.20*Math.sin(2*Math.PI*4.6*u + 0.9) + 0.10*Math.sin(2*Math.PI*9.7*u + 2.1)) + 0.35*Math.exp(-(((u - 0.12)/0.03)**2)); };
+  let sR = 0, xPk = 0, yPk = 0; { const n = 4000; for(let i = 0; i < n; i++){ const x0 = d1*i/n, y0 = shR(x0); sR += (y0 + shR(d1*(i + 1)/n))/2*d1/n; if(y0 > yPk){ yPk = y0; xPk = x0; } } }
+  const kR = F2*d2/sR, rigid = x => x <= 0 || x >= d1 ? 0 : kR*shR(x);
   const shape = x => { const u = x/d2, e = Math.min(1, Math.max(0, u/0.02))*Math.min(1, Math.max(0, (1 - u)/0.04));
     return e*(1 + 0.26*Math.sin(2*Math.PI*7.3*u + 0.4) + 0.12*Math.sin(2*Math.PI*13.1*u + 1.3) + 0.08*Math.sin(2*Math.PI*3.1*u) + 0.62*Math.exp(-(((u - 0.04)/0.02)**2))); };
   let sA = 0; { const n = 4000; for(let i = 0; i < n; i++) sA += (shape(d2*i/n) + shape(d2*(i + 1)/n))/2*d2/n; }
@@ -908,7 +912,7 @@ function IA_GRAPH_BUILD(kit){
       line.geometry.dispose(); line.geometry = new T.BufferGeometry().setFromPoints(pts);
       fill.geometry.dispose(); fill.geometry = new T.BufferGeometry().setFromPoints(tri); }; }
   const cR = curve(rigid, 0xe5482f), cA = curve(att, 0x2f6fd0);
-  const pkR = new T.Object3D(); pkR.position.copy(W(d1/2, H1)); root.add(pkR);
+  const pkR = new T.Object3D(); pkR.position.copy(W(xPk, kR*yPk)); root.add(pkR);
   const plA = new T.Object3D(); plA.position.copy(W(0.62, 2*F2)); root.add(plA);
   const arA = new T.Object3D(); arA.position.copy(W(0.31, F2*0.32)); root.add(arA);
   const axX = new T.Object3D(); axX.position.copy(W(1.08, 0)); root.add(axX);
