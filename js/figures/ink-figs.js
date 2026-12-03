@@ -1970,7 +1970,7 @@ function CHASSIS_BUILD(kit){
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 짙게, ② 강성 부족 옅게) */
-  const DEF = [], frameMat = kit.toon(0x2f5aa8), FCOL = [0x2f5aa8, 0xbfd0ea];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
+  const DEF = [], frameMat = kit.toon(0x4f7cc4), FCOL = [0x4f7cc4, 0xbfd0ea];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
