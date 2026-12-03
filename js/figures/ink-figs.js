@@ -1311,6 +1311,9 @@ function HEAD_BUILD(kit){
    ============================================================ */
 const SUSP_HP = { F:{ UIf:[1.7747, 0.2895, 0.2467], UIr:[1.4247, 0.2895, 0.2466], LIf:[1.7747, 0.1329, 0.2126], LIr:[1.4247, 0.1329, 0.2126],
   UBJ:[1.5928, 0.3476, 0.5166], LBJ:[1.6065, 0.1527, 0.5615], TRO:[1.6607, 0.2014, 0.5500], TRI:[1.6166, 0.1710, 0.2206] } };
+/* 뒤 왼쪽 하드포인트 (REF4 ref4car.glb: 로드엔드 볼 중심 · A암 바깥 끝 · 토 바 끝, 2026-12-03 「차체란?」 그림). 안쪽 앞(f) = x 큰 쪽 */
+const SUSP_HP_R = { UIf:[0.1247, 0.3112, 0.2515], UIr:[-0.0003, 0.3112, 0.2515], LIf:[0.1247, 0.1557, 0.2180], LIr:[-0.0003, 0.1557, 0.2180],
+  UBJ:[0.0002, 0.3677, 0.5029], LBJ:[0.0237, 0.1707, 0.5395], TRO:[0.0837, 0.1706, 0.5391], TRI:[0.1847, 0.1557, 0.2180] };
 function suspKin(T, H){ const V = a => new T.Vector3(...a), P = {}; for(const k in H) P[k] = V(H[k]);
   const rot = (p, a0, u, th) => p.clone().sub(a0).applyAxisAngle(u, th).add(a0);
   const uL = P.LIf.clone().sub(P.LIr).normalize(), uU = P.UIf.clone().sub(P.UIr).normalize();
@@ -1956,8 +1959,9 @@ function CHASSIS_BUILD(kit){
   const ghostF = (geo, th) => { const g = new T.Group(); g.add(new T.Mesh(geo, kit.ghostFill));
     if(th) g.add(new T.LineSegments(geo.userData.inkPI && kit.featEdges ? kit.featEdges(geo, th) : new T.EdgesGeometry(geo, th), gLine)); return g; };
   /* 스프링 코일 (REF4, ch_enc2.py 에서 잰 값): 축 · 기준 방향 · 몸통 쪽 끝 s0 · 로드 쪽 끝 s1 · 나선 피치 p · 위상 a */
-  const CO = { c:V(1.5994, 0.61715, 0.16878), ax:V(0.00512, 0.01999, 0.99979).normalize(), b1:V(0, 0.9998, -0.01999), s0:-0.0645, s1:0.0567, p:-0.0197, a:-0.00002 };
-  CO.b2 = CO.ax.clone().cross(CO.b1);
+  const coilPar = (c, ax, b1, s0, s1, p, a) => { const o = { c:V(...c), ax:V(...ax).normalize(), b1:V(...b1), s0, s1, p, a }; o.b2 = o.ax.clone().cross(o.b1); return o; };
+  const CO_F = coilPar([1.5994, 0.61715, 0.16878], [0.00512, 0.01999, 0.99979], [0, 0.9998, -0.01999], -0.0645, 0.0567, -0.0197, -0.00002);
+  const CO_R = coilPar([0.02917, 0.41999, 0.11914], [0.00268, 0.21596, 0.9764], [0, 0.9764, -0.21596], -0.06149, 0.05955, -0.02005, 0.0037);   /* ch_enc3.py */
   /* 흐려지게 할 수 있는 재질 (연석이 사라질 때) */
   const fadeable = obj => { const ms = []; obj.traverse(x => { if(!x.material) return; let m;
       if(x.material.isShaderMaterial){ const u0 = x.material.uniforms; m = new T.ShaderMaterial({ uniforms:{ uColor:u0.uColor, uPx:u0.uPx, uOrtho:u0.uOrtho, uOp:{value:1} }, vertexShader:x.material.vertexShader,
@@ -1971,10 +1975,16 @@ function CHASSIS_BUILD(kit){
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
   const PIV = V(1.5997, 0.5525, 0.2526), DIN = V(1.5997, 0.6312, 0.0485);   /* REF4 벨크랭크 축 구멍 · 댐퍼 안쪽 눈 (ref4car.glb 에서 잰 값) */
+  /* 뒤 왼쪽 (REF4, ref4car.glb 에서 잰 값): 벨크랭크 축 구멍 · 댐퍼 안 · 바깥 눈 · 푸시로드 아래(로워 암) · 위(벨크랭크) 눈 */
+  const RS = { PIV:V(0.0300, 0.3632, 0.2174), DIN:V(0.0297, 0.3968, 0.0237), DO0:V(0.0297, 0.4406, 0.2014), PA0:V(0.0297, 0.1940, 0.4895), PB0:V(0.0300, 0.4025, 0.2602) };
   const BR = [];
   [1, -1].forEach(sg => { const m = p => V(p.x, p.y, sg*p.z);
     [['UIf', 'Ab', 'As'], ['UIr', 'Fb', 'Fs'], ['LIf', 'Ab', 'As'], ['LIr', 'Fb', 'Fs']].forEach(([k, a, b]) => { const p = V(...H[k]), q = near(p, a, b); BR.push(cylBetweenG(T, m(p), m(q), 0.006, 10)); });
     BR.push(cylBetweenG(T, m(PIV), m(V(PIV.x, L('Ut').y, L('Ut').z)), 0.007, 10), cylBetweenG(T, m(DIN), m(V(DIN.x, L('Ut').y, DIN.z)), 0.006, 10)); });
+  /* 뒤 서스 브래킷 막대: REF4 뒤 부착점 → 가장 가까운 프레임 관 */
+  const nearAny = p => { let best = null, bd = 1e9; tubes.forEach(([A, B]) => { const d = B.clone().sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1), q = A.clone().addScaledVector(d, t), e = q.distanceTo(p); if(e < bd){ bd = e; best = q; } }); return best; };
+  [1, -1].forEach(sg => { const m = p => V(p.x, p.y, sg*p.z);
+    ['UIf', 'UIr', 'LIf', 'LIr', 'TRI'].map(k => V(...SUSP_HP_R[k])).concat([RS.PIV, RS.DIN]).forEach(p => { const q = nearAny(m(p)); if(q.distanceTo(m(p)) > 0.004) BR.push(cylBetweenG(T, m(p), q, 0.006, 10)); }); });
   defPart(mergeGeo(T, BR), M.dark);
   /* 땅 (고스트) + 흐르는 점선 3줄 */
   root.add(ghost(new T.PlaneGeometry(3.95, 1.9).rotateX(-Math.PI/2).translate(1.225, 0, 0), 20));
@@ -1988,30 +1998,33 @@ function CHASSIS_BUILD(kit){
   const curbOp = fadeable(curb);
   /* 바퀴가 연석을 굴러 넘을 때 접지 높이 (바퀴 중심이 윤곽에서 반지름만큼 떨어진 높이 - 반지름) */
   const R0 = SUSP_W.R0, lift = dx => { let m = 0; for(let i = -40; i <= 40; i++){ const u = R0*i/40, p = prof(dx + u); if(p > 0) m = Math.max(m, p + Math.sqrt(R0*R0 - u*u) - R0); } return m; };
-  /* 뒤 바퀴 · 뒤 A암 (고스트, 위치만): 안쪽 끝은 차체를 따라감, 바깥 끝은 바퀴(땅)에 남음 */
-  [[0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.position.set(x, 0.262, z); root.add(g); });
-  const Y = V(0, 1, 0), rArm = [];
-  [1, -1].forEach(sg => ARM_PTS().slice(4).forEach(([a, b]) => { const g = ghost(new T.CylinderGeometry(0.009, 0.009, 1, 10), 20); root.add(g); rArm.push({ g, A:V(a[0], a[1], sg*a[2]), B:V(b[0], b[1], sg*b[2]) }); }));
-  /* 앞 코너 (REF4): 왼쪽 좌표로 만들고, 오른쪽은 z 를 뒤집은 묶음. 코너 묶음 행렬 = 강체 운동 × 비틀림(코너 위치의 각) × 뒤집기 */
-  const [cx, cy, cz] = SUSP_W.F, CAM = V(...SUSP_CAM).normalize();
-  function corner(sg, path){ const K = suspKin(T, H), G = new T.Group(); G.matrixAutoUpdate = false; root.add(G);
+  const Y = V(0, 1, 0);
+  /* 코너 (REF4): 왼쪽 좌표로 만들고, 오른쪽은 z 를 뒤집은 묶음. 코너 묶음 행렬 = 강체 운동 × 비틀림(코너 위치의 각) × 뒤집기
+     앞 = 푸시로드가 어퍼 암에, 뒤 = 로워 암에 붙음. 앞 왼쪽만 하중 경로(주황) */
+  const CAM = V(...SUSP_CAM).normalize();
+  const CF = { H, W:SUSP_W.F, knu:() => [suspGeo(T, 'F_knu'), suspGeo(T, 'F_knb')], hubLocal:true, aU:'armU', aL:'armL', tie:'tie', rp:'rp', push:'pushF', bc:'bcF', shU:'shUF', shL:'shLF', coil:'coilF', CO:CO_F, pushOn:'U',
+    PIV, DIN, PA0:V(1.5997, 0.3606, 0.4638), PB0:V(1.5997, 0.5680, 0.3141), DO0:V(1.6000, 0.6237, 0.2515) };
+  const CR = { H:SUSP_HP_R, W:SUSP_W.R, knu:() => [r4Geo(T, 'knuR')], hubLocal:false, aU:'armUR', aL:'armLR', tie:'toeR', rp:null, push:'pushR', bc:'bcR', shU:'shUR', shL:'shLR', coil:'coilR', CO:CO_R, pushOn:'L',
+    PIV:RS.PIV, DIN:RS.DIN, PA0:RS.PA0, PB0:RS.PB0, DO0:RS.DO0 };
+  function corner(sg, path, C){ const H = C.H, CO = C.CO, PIV = C.PIV, DIN = C.DIN, [cx, cy, cz] = C.W, K = suspKin(T, H), G = new T.Group(); G.matrixAutoUpdate = false; root.add(G);
     const mat = path ? orange : M.steel;
     const kn = new T.Group(); kn.matrixAutoUpdate = false; G.add(kn);
-    kn.add(part(suspGeo(T, 'F_knu'), M.dark, {edges:35}), part(suspGeo(T, 'F_knb'), M.dark, {edges:35}));
+    C.knu().forEach(g => kn.add(part(g, M.dark, {edges:35})));
     const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(V(0, 0, 1), CAM); kn.add(cg);
-    const spin = new T.Group(); cg.add(spin); spin.add(ghostF(r4Geo(T, 'hub'), 0), ghostF(r4Geo(T, 'rim'), 60), ghost(tireGeo(T, 48), 40));
+    const spin = new T.Group(); cg.add(spin); spin.add(ghostF(r4Geo(T, 'rim'), 60), ghost(tireGeo(T, 48), 40));
+    if(C.hubLocal) spin.add(ghostF(r4Geo(T, 'hub'), 0)); else kn.add(ghostF(r4Geo(T, 'hubR'), 0));
     const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, arm = {};
-    ['U', 'L'].forEach(k => { const g = part(r4Geo(T, 'arm' + k), k === 'U' ? mat : M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
+    ['U', 'L'].forEach(k => { const g = part(r4Geo(T, C['a' + k]), k === C.pushOn ? mat : M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
     const hingeM = (k, q) => { const A = V(...H[k + 'If']), a = V(...H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
       v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
       return new T.Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); };
-    const tie = ghostF(r4Geo(T, 'tie'), 40); tie.matrixAutoUpdate = false; G.add(tie); G.add(ghostF(r4Geo(T, 'rp'), 40));
+    const tie = ghostF(r4Geo(T, C.tie), 40); tie.matrixAutoUpdate = false; G.add(tie); if(C.rp) G.add(ghostF(r4Geo(T, C.rp), 40));
     /* 푸시로드 (어퍼 암 탭 → 벨크랭크) · 벨크랭크 (x 축 둘레) · 댐퍼 (몸통 = 안쪽 끝 중심으로 돎, 로드 쪽 = 벨크랭크 끝을 따라감) */
-    const PA0 = V(1.5997, 0.3606, 0.4638), PB0 = V(1.5997, 0.5680, 0.3141), DO0 = V(1.6000, 0.6237, 0.2515), Lp = PA0.distanceTo(PB0);
-    const push = part(r4Geo(T, 'pushF'), mat, {edges:30}), bc = part(r4Geo(T, 'bcF'), mat, {edges:30}), shU = part(r4Geo(T, 'shUF'), mat, {edges:30}), shL = part(r4Geo(T, 'shLF'), mat, {edges:30});
+    const PA0 = C.PA0, PB0 = C.PB0, DO0 = C.DO0, Lp = PA0.distanceTo(PB0);
+    const push = part(r4Geo(T, C.push), mat, {edges:30}), bc = part(r4Geo(T, C.bc), mat, {edges:30}), shU = part(r4Geo(T, C.shU), mat, {edges:30}), shL = part(r4Geo(T, C.shL), mat, {edges:30});
     [push, bc, shU, shL].forEach(g => { g.matrixAutoUpdate = false; G.add(g); });
     /* 코일: 몸통 쪽 끝은 몸통과 함께, 로드 쪽 끝은 댐퍼가 줄어든 만큼 내려옴. 감긴 선의 중심(나선)만 늘이고 줄여 선 굵기는 그대로 */
-    const coilG = r4Geo(T, 'coilF').clone(), coil = part(coilG, mat, {edges:0}); coil.matrixAutoUpdate = false; G.add(coil);
+    const coilG = r4Geo(T, C.coil).clone(), coil = part(coilG, mat, {edges:0}); coil.matrixAutoUpdate = false; G.add(coil);
     const cP0 = Float32Array.from(coilG.attributes.position.array), nV = cP0.length/3, cS = new Float32Array(nV), cD = new Float32Array(nV), cv = V(0, 0, 0);
     for(let i = 0; i < nV; i++){ cv.set(cP0[3*i], cP0[3*i + 1], cP0[3*i + 2]).sub(CO.c); const s = cv.dot(CO.ax), th = Math.atan2(cv.dot(CO.b2), cv.dot(CO.b1)), x = s - CO.a - CO.p*th/(2*Math.PI);
       cD[i] = x - CO.p*Math.round(x/CO.p); cS[i] = s; }   /* cD = 선 중심(나선)에서 축 방향으로 벗어난 양 */
@@ -2029,7 +2042,7 @@ function CHASSIS_BUILD(kit){
       const r = K.solve(thL, 0); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; spin.rotation.z = ang;
       const mU = hingeM('U', r.UBJ), mL = hingeM('L', r.LBJ); arm.U.matrix.copy(mU); arm.L.matrix.copy(mL); arm.U.matrixWorldNeedsUpdate = arm.L.matrixWorldNeedsUpdate = true;
       tie.matrix.copy(link(r.TRI, r.TRO, r0.TRI, r0.TRO)); tie.matrixWorldNeedsUpdate = true;
-      const PA = PA0.clone().applyMatrix4(mU), g2 = f2 => rotYZ(PB0, PIV, f2).distanceTo(PA) - Lp;
+      const PA = PA0.clone().applyMatrix4(C.pushOn === 'U' ? mU : mL), g2 = f2 => rotYZ(PB0, PIV, f2).distanceTo(PA) - Lp;
       for(let i = 0; i < 20; i++){ const e = 1e-5, d = (g2(phi + e) - g2(phi - e))/(2*e), s = g2(phi)/d; phi -= s; if(Math.abs(s) < 1e-9) break; }
       const PB = rotYZ(PB0, PIV, phi), DO = rotYZ(DO0, PIV, phi);
       push.matrix.copy(link(PA, PB, PA0, PB0)); bc.matrix.copy(new T.Matrix4().makeTranslation(0, PIV.y, PIV.z).multiply(new T.Matrix4().makeRotationX(phi)).multiply(new T.Matrix4().makeTranslation(0, -PIV.y, -PIV.z)));
@@ -2043,7 +2056,7 @@ function CHASSIS_BUILD(kit){
       return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:tr }; }
     const c00 = set(0, 0, 0, 0, 0);
     return { set, push, bc, shU, cam0:c00.cam }; }
-  const FL = corner(1, true), FR = corner(-1, false);
+  const FL = corner(1, true, CF), FR = corner(-1, false, CF), RL = corner(1, false, CR), RR = corner(-1, false, CR);
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
   const patch = () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI/2), pM.clone()); m.renderOrder = 3; root.add(m); return m; };
@@ -2056,7 +2069,7 @@ function CHASSIS_BUILD(kit){
   const TL = [2.32, -0.26].map(x => { const ref = new T.Line(new T.BufferGeometry().setFromPoints([V(x, 0.04, 0), V(x, 0.66, 0)]), new T.LineDashedMaterial({color:0x5b6270, dashSize:0.02, gapSize:0.014}));
       ref.computeLineDistances(); root.add(ref); const ax = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 8), new T.MeshBasicMaterial({color:0x1f2937})); root.add(ax);
       const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag }; });
-  const bb = 0.60, xFw = cx;   /* 반 윤거 · 앞 차축 위치 */
+  const bb = 0.60, xFw = SUSP_W.F[0], xRw = SUSP_W.R[0];   /* 반 윤거 · 앞 차축 위치 */
   const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#1f2937', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
   const dbg = {};
   let last = null;
@@ -2070,13 +2083,12 @@ function CHASSIS_BUILD(kit){
     TL.forEach((o, i) => { const A = tw(V(o.x, yA - 0.26, 0), a).applyMatrix4(BM), B = tw(V(o.x, yA + 0.36, 0), a).applyMatrix4(BM), d = B.clone().sub(A);
       o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
       const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
-    rArm.forEach(o => { const A = tw(o.A.clone(), a).applyMatrix4(BM), d = o.B.clone().sub(A), Ln = d.length(); o.g.position.copy(A).add(o.B).multiplyScalar(0.5); o.g.quaternion.setFromUnitVectors(Y, d.normalize()); o.g.scale.set(1, Ln, 1); });
-    const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang);
+    const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
     curb.position.x = xc; const op = cl((gx1 - cA - xc)/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
     placePatch(pL, cL, FL.cam0); placePatch(pR, cR, FR.cam0);
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
-    Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
+    Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
   return { root, pose,
     callouts:[
