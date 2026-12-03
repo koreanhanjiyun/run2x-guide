@@ -2061,7 +2061,7 @@ function CHASSIS_BUILD(kit){
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
   const patch = () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI/2), pM.clone()); m.renderOrder = 3; root.add(m); return m; };
-  const pL = patch(), pR = patch(), PL = 0.11, PW = 0.17, KP = 7, cFull = new T.Color(0x2f6fd0), cLow = new T.Color(0xd8432b);   /* KP: 기운 각 1 rad 당 폭 감소 비율 (그림용) */
+  const pL = patch(), pR = patch(), pRL = patch(), pRR = patch(), PL = 0.11, PW = 0.17, KP = 7, cFull = new T.Color(0x2f6fd0), cLow = new T.Color(0xd8432b);   /* KP: 기운 각 1 rad 당 폭 감소 비율 (그림용) */
   /* 접지면: 바퀴가 땅에 대해 기운 만큼 폭을 줄이고, 줄어든 정도에 따라 파랑(그대로) → 빨강(많이 줄어듦) */
   const placePatch = (m, c, c0) => { const r = cl(1 - KP*Math.abs(c.cam - c0), 0.25, 1); m.position.set(c.p.x, c.p.y + 0.002, c.p.z); m.scale.set(PL, 1, PW*r); m.material.color.copy(cFull).lerp(cLow, (1 - r)/0.75); };
   const aM = new T.MeshBasicMaterial({color:0xc0392b}), ar = new T.Group(); ar.add(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.20, 12).translate(0, 0.10, 0), aM), new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16).translate(0, 0.24, 0), aM)); root.add(ar);
@@ -2087,7 +2087,7 @@ function CHASSIS_BUILD(kit){
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
     curb.position.x = xc; const op = cl((gx1 - cA - xc)/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
-    placePatch(pL, cL, FL.cam0); placePatch(pR, cR, FR.cam0);
+    placePatch(pL, cL, FL.cam0); placePatch(pR, cR, FR.cam0); placePatch(pRL, cRL, RL.cam0); placePatch(pRR, cRR, RR.cam0);
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
