@@ -1931,7 +1931,7 @@ function TIRE_SLIP_BUILD(kit){
    「차체란?」 그림 (2026-12-03 시안 3, pilot/chassis.html)
    - 장면: 차가 달리며 앞 왼쪽 바퀴가 연석(사다리꼴)을 넘음. 카메라 · 차는 제자리, 땅 · 연석 · 점선이 뒤로 흐름, 바퀴가 돎.
      연석은 앞바퀴를 넘은 뒤 흐려지며 사라짐 (뒷바퀴는 안 밟음)
-   - 프레임 색 = 단계 (① 짙은 남색 · ② 옅은 하늘색). 앞 끝 · 뒤 끝에 기울기 표시(수직 점선 + 프레임 축 실선 + 각도 숫자).
+   - 프레임 색 = 단계 (① 연한 빨강 · ② 연한 파랑). 앞 끝 · 뒤 끝에 기울기 표시(수직 점선 + 프레임 축 실선 + 각도 숫자).
      ① 앞 · 뒤 기울기 같음(한 덩어리로 기움) ② 앞만 크게 기울고 뒤는 거의 수평 = 비틀림. 쇽업소버(스프링 · 댐퍼) = 주황, 네 코너 모두
    - 차체 자세 = 준정적 비틀림(warp) 모델: 네 바퀴 휠레이트 같음, 연석 높이 h 를 차체 강체 운동(롤 · 피치)과 스프링 변위와 프레임 비틀림이 나눠 받음
        스프링 변위 w = (1 - f)·h/4 : 앞 왼쪽 · 뒤 오른쪽 눌림, 앞 오른쪽 · 뒤 왼쪽 늘어남 (대각 하중 이동)
@@ -1970,8 +1970,8 @@ function CHASSIS_BUILD(kit){
       else { m = x.material.clone(); m.transparent = true; m.userData.o0 = x.material.opacity; }
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
-  /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 짙게, ② 강성 부족 옅게) */
-  const DEF = [], frameMat = kit.toon(0x77a0dc), FCOL = [0x77a0dc, 0xc9d8ee];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
+  /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
+  const DEF = [], frameMat = kit.toon(0xee9d94), FCOL = [0xee9d94, 0xa9c4ec];   /* ① 강성 충분 = 연한 빨강 · ② 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
