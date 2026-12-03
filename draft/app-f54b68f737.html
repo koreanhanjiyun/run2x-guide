@@ -18218,8 +18218,68 @@ function TIRE_SLIP_BUILD(kit){
       { obj:rlTag, text:'구름 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:4, end:true },
     ] };
 }
+/* ============================================================
+   「차체란?」 그림 (2026-12-03 시안, pilot/chassis.html): 스페이스 프레임 전체에서
+   - 드라이버 보호 구조(메인 · 프론트 롤후프와 버팀, 측면 충격 구조, 앞 벌크헤드) = 주인공 색
+   - 서스 부착점(A암 안쪽 끝 16곳) = 파랑 점, A암 · 바퀴 = 고스트
+   - 앞바퀴에 반대 방향 하중(왼쪽 위 · 오른쪽 아래)을 걸면 프레임이 길이 방향 축 둘레로 비틀림(뒤 끝 고정, 앞으로 갈수록 크게, 과장).
+     부착점이 같이 움직여 A암 각도가 바뀜 → "골격이 비틀리면 서스 지오메트리가 유지되지 않음"
+   ============================================================ */
+const CH_T = { P:6, TH:0.45 };   /* 한 주기 6 s, 앞 끝 최대 비틀림 각(rad, 과장) */
+function CHASSIS_BUILD(kit){
+  const { T, scene, M, part, ghost } = kit;
+  const root = new T.Group(); scene.add(root);
+  const { L, Rr, tubes, hoop, weld, r1, r2 } = FRAME_GEO(T);
+  const xR = -0.10, xF = 2.18, yA = 0.30;   /* 비틀림: 뒤 끝 고정, 축 = 높이 yA 의 차 중심선 */
+  const tw = (v, th) => { const a = -th*Math.min(1, Math.max(0, (v.x - xR)/(xF - xR))), c = Math.cos(a), s2 = Math.sin(a), y = v.y - yA, z = v.z; v.y = yA + c*y - s2*z; v.z = s2*y + c*z; return v; };
+  /* 프레임 = 관 + 롤후프 한 덩어리(구운 기하, 그림 1 과 같음) */
+  const frameG = weld('frame_all', tubes, ['M', 'F']).clone(), frame = part(frameG, M.steel, {edges:0}); root.add(frame);
+  /* 드라이버 보호 구조: 같은 관을 조금 굵게 겹쳐 색만 바꿈 */
+  const PR = [];
+  const both = (a, b) => { PR.push(cylBetweenG(T, L(a), L(b), r2*1.25, 16), cylBetweenG(T, Rr(a), Rr(b), r2*1.25, 16)); };
+  ['Mt-Rt', 'Ft-Ut', 'Ut-Bt', 'Ms-Fs', 'Mb-Fb', 'Mb-Fs', 'Ms-Ft', 'Bb-Bt'].forEach(k => both(...k.split('-')));
+  ['Bb', 'Bt'].forEach(k => PR.push(cylBetweenG(T, L(k), Rr(k), r2*1.25, 16)));
+  [['Mb', 'Ms', 'Mt', T.Vector3 && new T.Vector3(0.67, 1.135, 0)], ['Fb', 'Fs', 'Ft', new T.Vector3(1.42, 0.625, 0)]].forEach(([a, b, c, apex]) => {
+    const pts = [a, b, c].map(L).concat([apex], [c, b, a].map(Rr)); PR.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.15), 200, r1*1.2, 16)); });
+  const protG = mergeGeo(T, PR); protG.computeVertexNormals(); const prot = part(protG, M.hero, {edges:0}); root.add(prot);
+  /* 서스 부착점 (A암 안쪽 끝) + A암 · 바퀴 고스트 */
+  const blue = kit.toon(0x5b8fe0), arms = [], dots = [];
+  [1, -1].forEach(sg => ARM_PTS().forEach(([a, b]) => { const A = new T.Vector3(a[0], a[1], sg*a[2]), B = new T.Vector3(b[0], b[1], sg*b[2]);
+    const d = part(new T.SphereGeometry(0.022, 20, 14), blue, {edges:0}); d.position.copy(A); root.add(d); dots.push({ d, A });
+    const g = ghost(new T.CylinderGeometry(0.009, 0.009, 1, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.45; root.add(g); arms.push({ g, A, B }); }));
+  [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
+  /* 앞바퀴 하중 화살표: 왼쪽 위로, 오른쪽 아래로 (비틀림 하중) */
+  const aM = new T.MeshBasicMaterial({color:0xc0392b});
+  const arrow = (x, z, up) => { const g = new T.Group(), sh = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.22, 12), aM), c = new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16), aM);
+    sh.position.y = 0.11; c.position.y = 0.26; g.add(sh, c); if(!up) g.rotation.z = Math.PI; g.position.set(x, up ? -0.30 : 0.82, z); root.add(g); return g; };
+  const arL = arrow(1.61, 0.60, true), arR = arrow(1.61, -0.60, false), tagL = new T.Object3D(); tagL.position.set(1.61, -0.30, 0.60); root.add(tagL);
+  /* 원래 자리 (점선): 비틀린 뒤에도 처음 모양을 보여 주는 앞 벌크헤드 윤곽 */
+  const P0 = Float32Array.from(frameG.attributes.position.array), Q0 = Float32Array.from(protG.attributes.position.array), v = new T.Vector3();
+  const bq = [L('Bb'), L('Bt'), Rr('Bt'), Rr('Bb')], bh = ghost(mergeGeo(T, bq.map((a, k) => cylBetweenG(T, a, bq[(k + 1)%4], 0.008, 10))), 20); bh.children[1].material = kit.ghostLine.clone(); bh.children[1].material.opacity = 0.75; root.add(bh);   /* 앞 벌크헤드 처음 윤곽 (고스트) */
+  const Y = new T.Vector3(0, 1, 0);
+  function deform(g, P, th){ const a = g.attributes.position.array; for(let i = 0; i < a.length; i += 3){ v.set(P[i], P[i + 1], P[i + 2]); tw(v, th); a[i] = v.x; a[i + 1] = v.y; a[i + 2] = v.z; } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }
+  let last = -1;
+  function pose(u){ const k = 0.5 - 0.5*Math.cos(2*Math.PI*u), th = CH_T.TH*k; if(Math.abs(th - last) < 1e-5) return; last = th;
+    deform(frameG, P0, th); deform(protG, Q0, th);
+    dots.forEach(o => o.d.position.copy(tw(o.A.clone(), th)));
+    arms.forEach(o => { const a = tw(o.A.clone(), th), d = o.B.clone().sub(a), Ln = d.length(); o.g.position.copy(a).add(o.B).multiplyScalar(0.5); o.g.quaternion.setFromUnitVectors(Y, d.normalize()); o.g.scale.set(1, Ln, 1); });
+    const s3 = 0.4 + 0.6*k; arL.scale.setScalar(s3); arR.scale.setScalar(s3); }
+  pose(0);
+  return { root, pose,
+    callouts:[
+      { name:'드라이버 보호 구조 (롤후프 · 측면 충격 구조 · 앞 벌크헤드)', obj:prot, at:v2 => v2.set(0.67, 1.135, 0), side:'T' },
+      { name:'서스 부착점', obj:dots[0].d, anchor:[0, 0, 0], side:'L' },
+    ],
+    legends:[
+      { obj:tagL, text:'비틀림 하중 (변형은 과장)', color:'#c0392b', anchor:[0, 0, 0], dx:10, dy:8 },
+      { obj:bh, text:'원래 위치', color:'#5b6270', anchor:[2.18, 0.17, -0.18], dx:-64, dy:18 },   /* 앞 벌크헤드 처음 윤곽 (점선) */
+    ] };
+}
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
+  chassis: () => [
+    { build:CHASSIS_BUILD, view:{ target:new THREE.Vector3(1.0, 0.36, 0), th:0.35, ph:1.15, r:4.35 }, anim:{ period:CH_T.P }, margin:10, px:0.75, controls:false, aria:'스페이스 프레임 전체: 드라이버 보호 구조와 서스 부착점, 앞바퀴에 반대 방향 하중을 걸면 프레임이 비틀리며 부착점이 움직임 (끌면 회전)' },
+  ],
   upright: () => [
     { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
     { build:UPRIGHT_ASM_BUILD, view:{ target:new THREE.Vector3(1.60, 0.27, 0.66), th:-2.75, ph:1.2, r:1.35, ortho:true }, anim:{ period:ASM_T.P }, player:{ ticks:ASM_T.ST.slice(1, 8).map(x => x[0]/ASM_T.P).concat([ASM_T.RC[0]/ASM_T.P]) }, margin:10, px:0.75, controls:false, aria:'너클 조립: 분해도에서 너클 브래킷 · 너클 · 휠 베어링 · 디스크 · 허브 · 캘리퍼 · 휠이 차례로 들어가고, 부품마다 볼트 · 너트가 체결됨 (끌면 회전, 아래 막대로 재생 위치 · 속도 조절)' },
