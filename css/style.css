@@ -1279,6 +1279,8 @@ button.st-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .cp-b h3 .muted{font-size:var(--fs-s);font-weight:500}
 .cp-what{font-size:var(--fs-m);line-height:1.7}
 .cp-desc p{font-size:var(--fs-m);line-height:1.75;margin:0 0 .7em}
+.rt-ul{margin:0 0 .7em;padding-left:1.2em}
+.rt-ul li{margin:.2em 0;line-height:1.7}
 .cp-b dl,.f1t dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
 .cp-b dt,.f1t dt{font-size:var(--fs-s);font-weight:700;color:var(--accent);padding-top:3px;white-space:nowrap}
 .cp-b dd,.f1t dd{margin:0;font-size:var(--fs-m);line-height:1.65}

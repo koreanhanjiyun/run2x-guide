@@ -7,6 +7,9 @@
    ============================================================ */
 const START = { sys: PREF('startsys','') };
 const bgMark = t => String(t||'').replace(/\[확인 필요\]/g,'<span class="badge b-verify" title="출처로 더 확인해야 하는 문장">확인 필요</span>');
+/* 설명 글: 줄바꿈 뒤 '- ' 로 시작하는 줄은 글머리표 목록, 나머지 줄은 문단 (2026-12-03) */
+const richText = t => { const out=[]; let ul=null; String(t||'').split('\n').forEach(l=>{ const m=l.match(/^\s*-\s+(.*)$/); if(m){ if(!ul){ ul=[]; out.push(ul); } ul.push(m[1]); } else { ul=null; if(l.trim()) out.push(l); } });
+  return out.map(x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:`<p>${bgMark(x)}</p>`).join(''); };
 const compOf = p => (typeof COMP!=='undefined' && COMP[p]) || [];
 const techOf = p => { if(typeof F1_TECH==='undefined') return []; const g=F1_TECH.find(x=>x.sys===p); return g ? g.items : []; };
 const firstSent = t => { const s=String(t||'').replace(/<[^>]+>/g,'').replace(/\[확인 필요\]/g,''); const m=s.match(/^.*?[다요]\./); return (m?m[0]:s).slice(0,90); };
@@ -22,7 +25,7 @@ function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
-    ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<p>${bgMark(t)}</p>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
+    ${c.desc?`<div class="cp-desc">${c.desc.map(richText).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
     <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
     ${go.length?`<div class="cp-go"><span class="sec-label">이 부품을 정하는 설계 항목</span><div class="chips">${go.map(id=>`<button type="button" class="chip" data-goto="${id}"><span class="dot" style="background:${pc(IT[id].p)}"></span>${IT[id].s} · ${IT[id].n}</button>`).join('')}</div></div>`:''}
   </div></article>`; }
@@ -335,9 +338,9 @@ function sysPage(s){ const cs=compOf(s.p), tech=techOf(s.p), i=BG_SYS.indexOf(s)
   return `${spNav('data-sysgo', prev, prev&&prev.p, next, next&&next.p)}
     <header class="top sp-head"><span class="eyebrow"><span class="dot" style="background:${pc(s.p)}"></span> 시스템</span><h1>${s.t}</h1></header>
     <div class="sp-grid">
-      <section class="sp-sec"><h2>왜 생겼나</h2><p>${bgMark(s.why)}</p></section>
-      <section class="sp-sec"><h2>F1에서 어떻게 발전했나</h2><p>${bgMark(s.hist)}</p></section>
-      <section class="sp-sec sp-fs"><h2>FS에서는</h2><p>${bgMark(s.fs)}</p>
+      <section class="sp-sec"><h2>왜 생겼나</h2>${richText(s.why)}</section>
+      <section class="sp-sec"><h2>F1에서 어떻게 발전했나</h2>${richText(s.hist)}</section>
+      <section class="sp-sec sp-fs"><h2>FS에서는</h2>${richText(s.fs)}
         ${steps.length?`<div class="st-links"><span class="sec-label">이 시스템을 설계하는 단계</span>${steps.map(sid=>`<button type="button" class="lnk" data-stepgo="${sid}">${sid}</button>`).join('')}</div>`:''}
 </section>
     </div>
