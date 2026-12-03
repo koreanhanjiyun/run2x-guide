@@ -600,7 +600,10 @@ function BRACKET_BUILD(kit){
     const yNb = yLo - TP/2 - 0.0065, yEnd = yNb - 0.004;   /* M8 (REF4 로드엔드 볼 구멍 8 mm): 너트 아래면, 볼트 끝 = 너트 밖으로 3 피치(1.25 mm × 3) */
     const bolt = new T.Group(); bolt.add(part(boltGeo(T, 0.004, yEnd, yHi + TP/2, true, 0.0075, 0.0055, 0.00125, yEnd + 0.0006, yEnd + 0.02).translate(n[0], 0, PZ), M.dark, {edges:0})); root.add(bolt);
     const nut = part(hexNut(T, 0.0075, 0.0065, 0.0041, yNb + 0.00325).translate(n[0], 0, PZ), M.dark, {edges:30}); root.add(nut);
-    [[yLo + TP/2, PY - WB], [PY + WB, yHi - TP/2]].forEach(([a, b]) => arm.add(part(yC(0.0065, a, b, 20), M.steel, {edges:0})));
+    /* 스페이서(부싱): 볼트가 지나도록 가운데 구멍 (바깥 6.5 · 구멍 4.2 mm 반지름) */
+    const bush = (y0, y1) => { const sh = new T.Shape(); sh.absarc(0, 0, 0.0065, 0, Math.PI*2, false); const h = new T.Path(); h.absarc(0, 0, 0.0042, 0, Math.PI*2, true); sh.holes.push(h);
+      return new T.ExtrudeGeometry(sh, {depth:y1 - y0, bevelEnabled:false, curveSegments:24}).rotateX(-Math.PI/2).translate(n[0], y0, PZ); };
+    [[yLo + TP/2, PY - WB], [PY + WB, yHi - TP/2]].forEach(([a, b]) => arm.add(part(bush(a, b), M.steel, {edges:30})));
     const P = new T.Vector3(n[0], PY, PZ), rod = ROD_END(kit, 1); arm.add(rod); placeRod(T, rod, P, new T.Vector3(0, 1, 0), fL.clone().sub(P));
     const dh = fL.clone().sub(P).setY(0).normalize();
     return { P, dh, yHi, bolt, nut, pHi, n }; });
@@ -883,12 +886,18 @@ function IA_BUILD(kit){
   const F = FRAME_GEO(T), N = FRAME_NODES;
   const near = (a, b) => a.x > 1.41 && b.x > 1.41;   /* 프론트 롤후프부터 앞쪽 관은 모두 실선 */
   F.tubes.forEach(([a, b, r]) => { if(near(a, b)) return; const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.28; root.add(g); });
-  root.add(part(F.weld('ia_bay', F.tubes.filter(([a, b]) => near(a, b)), ['F'], 14), M.steel, {edges:0}));   /* 프론트 롤후프 + 앞쪽 관 = 용접한 한 덩어리 */
+  const bayG = F.weld('ia_bay', F.tubes.filter(([a, b]) => near(a, b)), ['F'], 14); root.add(part(bayG, M.steel, {edges:0}));   /* 프론트 롤후프 + 앞쪽 관 = 용접한 한 덩어리 */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   root.add(DRIVER(kit));
   /* 안티 인트루전 플레이트: 벌크헤드 앞면 (관 바깥) */
   const XB = N.Bb[0] + F.r2, TPL = 0.006, YC = (N.Bb[1] + N.Bt[1])/2;
-  const plate = part(new T.BoxGeometry(TPL, N.Bt[1] - N.Bb[1] + 0.03, 2*N.Bb[2] + 0.03).translate(XB + TPL/2, YC, 0), kit.toon(0x9aa6b8), {edges:30}); root.add(plate);
+  const plG = new T.BoxGeometry(TPL, N.Bt[1] - N.Bb[1] + 0.03, 2*N.Bb[2] + 0.03).translate(XB + TPL/2, YC, 0), plate = part(plG, kit.toon(0x9aa6b8), {edges:30}); root.add(plate);
+  /* 장치 없음: 벽이 플레이트를 바로 쳐서 프레임 관이 조금 찌그러짐 (2026-12-03). 플레이트 · 앞 벌크헤드 틀은 모양 그대로 DENT 만큼 뒤로 밀리고,
+     그 뒤 앞 서스 칸(x 1.77 → 2.18)의 길이 방향 관이 짧아지며 바깥으로 휨(좌굴). 1.77 뒤쪽은 그대로 */
+  const DENT = 0.04, X1 = N.Ab[0], X2 = N.Bb[0] + 0.02, P0 = Float32Array.from(bayG.attributes.position.array); let dLast = -1;
+  const dent = d => { if(Math.abs(d - dLast) < 1e-5) return; dLast = d; const a = bayG.attributes.position.array;
+    for(let i = 0; i < a.length; i += 3){ const x = P0[i], z = P0[i + 2], q = Math.min(1, Math.max(0, (x - X1)/(X2 - X1))); a[i] = x - d*q; a[i + 2] = z + 0.6*d*Math.sin(Math.PI*q)*Math.tanh(z/0.05); }
+    bayG.attributes.position.needsUpdate = true; bayG.computeVertexNormals(); bayG.computeBoundingSphere(); plate.position.x = -d; };
   /* 충격 흡수 장치: 앞에서부터 접히는 조각 8개 (폭 0.30 · 높이 0.20 · 깊이 0.24) */
   const X0 = XB + TPL, DEP = 0.24, NS = 8, SL = DEP/NS, WZ = 0.30, HY = 0.20, CR = 0.22;   /* CR = 다 접힌 조각의 남는 길이 비 */
   const iaM = kit.toon(0xf0c98e);
@@ -908,8 +917,9 @@ function IA_BUILD(kit){
     const a = cl(((A ? t : tb) - 0.5)/1.3);   /* 일정한 속도로 다가와 닿음 (닿기 전 감속 없음), 끝난 뒤 되돌아가지 않음 */
     slices.forEach(m => m.visible = !A); tagIA.visible = !A; tagNo.visible = A; tagYes.visible = !A;
     hit.visible = A && t >= IA_T.hit && t < IA_T.hit + 1.5; if(hit.visible){ const k = (t - IA_T.hit)/1.5; hit.scale.setScalar(0.6 + 0.9*Math.min(1, k*4)*(1 - 0.5*k)); }
-    if(A){ const rb = 1 - Math.pow(1 - cl((t - IA_T.hit)/1.5), 3);   /* 닿자마자 튕겨 나감. 그림 2 빨간 곡선은 같은 순간부터 IA_T.tc 동안 오르내림 */
-      wall.position.set(X0 + 0.03 + (1 - a)*0.5 + 0.14*rb, YC, 0); return; }
+    if(A){ const rb = 1 - Math.pow(1 - cl((t - IA_T.hit)/1.5), 3), dn = 1 - Math.pow(1 - cl((t - IA_T.hit)/IA_T.tc), 2);   /* 닿자마자 튕겨 나감. 그림 2 빨간 곡선은 같은 순간부터 IA_T.tc 동안 오르내림. 찌그러짐은 그 사이에 생기고 남음 */
+      dent(DENT*dn); wall.position.set(X0 + 0.03 + (1 - a)*0.5 - DENT*dn*(1 - rb) + 0.14*rb, YC, 0); return; }
+    dent(0);
     const c = IA_T.crush(tb);
     let crush = c*MAXC, x = X0;   /* 뒤(플레이트)에서 앞으로 쌓아 감. 앞 조각부터 접힘 */
     const lens = []; for(let i = NS - 1; i >= 0; i--){ const take = Math.min(SL*(1 - CR), Math.max(0, crush)); crush -= take; lens[i] = SL - take; }
@@ -1029,12 +1039,13 @@ function FW_BUILD(kit){
   const sideIn = x => { const t = (x - 0.67)/0.75; return new T.Vector3(x, 0.375, -(0.33 - 0.12*t) + 0.03); };   /* 측면 부재 안쪽 3 cm, 부재 중심보다 1.5 cm 위 */
   root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0.50, 0.400, -0.19), new T.Vector3(0.52, 0.45, -0.19), G.clone().addScaledVector(nP, -0.035), G.clone(), G.clone().addScaledVector(nP, 0.035), new T.Vector3(0.70, 0.47, -0.24), sideIn(0.80), sideIn(1.05), sideIn(1.36), new T.Vector3(1.42, 0.45, -0.17)], false, 'catmullrom', 0.3), 100, 0.006, 8), kit.toon(0x2b3038), {edges:0}));
   root.add(part(new T.TorusGeometry(0.015, 0.0085, 12, 28).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), nP)).translate(G.x, G.y, G.z), M.dark, {edges:0}));   /* 그로밋 (고리 면 = 판 면) */
-  /* 불 (배터리에서 나와 위로 솟음, 2026-12-03): 배터리 윗면 앞쪽의 터진 곳(그을린 자리)에서 원뿔이 위로 일렁임.
-     위 판 배터리 쪽 면 x = 0.59 − 0.575(y − 0.534). 끝(최대 1.26 배)이 판에서 5 cm 넘게 떨어지게 x 0.44 ~ 0.54 · 높이를 줄. 고전압 · 저전압 선(z −0.15 · −0.19)을 피해 z −0.08 ~ 0.16 */
+  /* 불 (배터리 앞면 = 방화벽을 보는 면에서 나와 위로 솟음, 2026-12-03): 앞면(x 0.66) 아래쪽의 터진 곳(그을린 자리)에서 원뿔이 앞으로 40° 기울어 위로 일렁임.
+     아래 판 배터리 쪽 면 x = 0.832 − 1.088(y − 0.25). 끝(최대 1.26 배)이 판에서 2 cm 넘게(판에 수직) 떨어지게 높이를 줄 */
   const flame = new T.Group(); root.add(flame); const fm = [kit.toon(0xf6b04a), kit.toon(0xf28c28)];
-  root.add(part(new T.PlaneGeometry(0.14, 0.30).rotateX(-Math.PI/2).translate(0.49, 0.4055, 0.04), kit.toon(0x2b2522, {side:T.DoubleSide}), {edges:0, outline:false}));   /* 그을린 자리 (셀이 터진 곳) */
-  const cones = [[0.50, 0.0, 0.045, 0.13], [0.50, 0.15, 0.035, 0.11], [0.46, -0.06, 0.035, 0.11], [0.54, 0.08, 0.03, 0.09], [0.44, 0.10, 0.03, 0.09], [0.54, -0.05, 0.03, 0.08]].map(([x, z, r, h], i) => {
-    const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, 0.404, z); flame.add(c); return c; });
+  root.add(part(new T.PlaneGeometry(0.44, 0.16).rotateY(Math.PI/2).translate(0.661, 0.17, 0), kit.toon(0x2b2522, {side:T.DoubleSide}), {edges:0, outline:false}));   /* 그을린 자리 (셀이 터진 곳) */
+  const TL = 0.70;   /* 앞(+x)으로 기운 각 (rad) */
+  const cones = [[0.11, -0.16, 0.035, 0.15], [0.11, 0.0, 0.045, 0.16], [0.11, 0.16, 0.035, 0.14], [0.17, -0.08, 0.03, 0.12], [0.17, 0.09, 0.03, 0.12], [0.22, 0.0, 0.025, 0.09]].map(([y, z, r, h], i) => {
+    const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(0.664, y, z); c.rotation.z = -TL; flame.add(c); return c; });
   /* 고전압 선: 배터리 윗면 → 방화벽 뒷면을 따라 올라가 → 배터리 위를 지나 뒤로. 판에 쓸린 곳의 피복이 벗겨져 구리선이 알루미늄층에 닿음(단락) */
   const yC = 0.53, zC = -0.15, C = new T.Vector3(xb(yC) - 0.008, yC, zC);   /* 닿은 곳 (판 배터리 쪽 면, 선 반지름만큼) */
   const hvM = kit.toon(0xe8590c), cuM = kit.toon(0xc77b3a);
@@ -1068,7 +1079,7 @@ function FW_BUILD(kit){
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
       { name:'피복 손상 고전압 선 (판과 접촉 · 지락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'배터리 화재 · 열', color:'#c4500a', anchor:[0.44, 0.49, -0.08], dx:-16, dy:-14, end:true }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
+    legends:[ { obj:flame, text:'배터리 화재 · 열', color:'#c4500a', anchor:[0.80, 0.14, -0.22], dx:40, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
 }
 
 /* ============================================================
@@ -1154,14 +1165,18 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const fs = new T.Shape(); fs.absarc(0, 0, 0.013, Math.PI*0.5, Math.PI*1.5, false); fs.lineTo(0.05, -0.031); fs.lineTo(0.058, -0.031); fs.lineTo(0.058, 0.031); fs.lineTo(0.05, 0.031); fs.lineTo(0, 0.013);
     const fh = new T.Path(); fh.absarc(0, 0, 0.0055, 0, Math.PI*2, true); fs.holes.push(fh);
     const fw = new T.Path(); fw.moveTo(0.04, -0.0245); fw.lineTo(0.047, -0.0245); fw.lineTo(0.047, 0.0245); fw.lineTo(0.04, 0.0245); fw.lineTo(0.04, -0.0245);   /* 벨트 창: 벨트 폭(45 mm)보다 조금 넓게 */ fs.holes.push(fw);
-    if(!Z){ [-0.002, 0.006].forEach(o => SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, o).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z)));   /* 브래킷 두 장 (관에 용접, 이중 전단): 고리를 사이에 끼움 */
-      root.add(part(new T.ExtrudeGeometry(fs, {depth:0.003, bevelEnabled:false, curveSegments:16}).translate(0, 0, 0.0025).applyMatrix4(new T.Matrix4().makeBasis(t, tw, bA)).translate(P.x, P.y, P.z), metal, {edges:30}));   /* 벨트 끝 고리 */
-      root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.022, 12).translate(0, 0.004, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 (두 장 + 고리를 지남) */
-      [0.012, -0.004].forEach(o => root.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x + bA.x*o, P.y + bA.y*o, P.z + bA.z*o), M.dark, {edges:20}))); }   /* 볼트 머리 · 너트 */
-    const out = P.clone().addScaledVector(t, 0.0435).addScaledVector(bA, 0.004); out.bn = bA; out.t = t; return out; };
-  /* 띠가 고리의 벨트 창을 지남: 고리 뒤 → 창 안(띠 면 = 당기는 방향에 수직) → 창 앞 막대를 감아 → 고리 앞면을 따라 당기는 방향으로 */
-  const thru = A => [A.clone().addScaledVector(A.bn, -0.008), A.clone().addScaledVector(A.bn, 0.006), A.clone().addScaledVector(A.bn, 0.009).addScaledVector(A.t, 0.009)];
-  const thruN = A => [A.t, A.t, A.t.clone().add(A.bn).normalize()];
+    if(!Z){ [-rT, rT - 0.004].forEach(o => SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, o).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z)));   /* 브래킷 두 장 (관에 용접, 이중 전단): 두 장 바깥면 = 관 바깥지름, 관 중심에 맞춤. 고리는 가운데 */
+      root.add(part(new T.ExtrudeGeometry(fs, {depth:0.003, bevelEnabled:false, curveSegments:16}).translate(0, 0, -0.0015).applyMatrix4(new T.Matrix4().makeBasis(t, tw, bA)).translate(P.x, P.y, P.z), metal, {edges:30}));   /* 벨트 끝 고리 */
+      root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.036, 12).translate(0, -0.0005, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 (두 장 · 스페이서 · 고리를 지남) */
+      [[-rT + 0.004, -0.0015], [0.0015, rT - 0.004]].forEach(([a0, a1]) => { const sh = new T.Shape(); sh.absarc(0, 0, 0.0075, 0, Math.PI*2, false); const h = new T.Path(); h.absarc(0, 0, 0.005, 0, Math.PI*2, true); sh.holes.push(h);
+        root.add(part(new T.ExtrudeGeometry(sh, {depth:a1 - a0, bevelEnabled:false, curveSegments:20}).translate(0, 0, a0).applyMatrix4(new T.Matrix4().makeBasis(t, tw, bA)).translate(P.x, P.y, P.z), M.steel, {edges:30})); });   /* 스페이서 (고리 양옆 빈 칸) */
+      [rT + 0.002, -rT - 0.002].forEach(o => root.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x + bA.x*o, P.y + bA.y*o, P.z + bA.z*o), M.dark, {edges:20}))); }   /* 볼트 머리 · 너트 */
+    const out = P.clone().addScaledVector(t, 0.0435); out.bn = bA; out.t = t; out.tw = tw; return out; };
+  /* 띠 끝 감기: 고리 앞면에서 창으로 들어가 → 뒤로 나와 창과 고리 끝 사이 막대(t 0.047 ~ 0.058) 밑을 지나 → 끝을 돌아 앞으로 → 처음 띠 위에 겹쳐(재봉) 당기는 방향으로.
+     A = 창 가운데 · 고리 두께 가운데. 점 (t, b) = 고리 구멍 기준 당기는 방향 · 볼트 축 거리. 띠 면 법선 = 진행 방향 × 폭 방향(tw) */
+  const LOOP = [[0.040, 0.0085], [0.0435, 0.004], [0.048, -0.0015], [0.0525, -0.0028], [0.057, -0.0015], [0.0608, 0.004], [0.057, 0.0098], [0.050, 0.0102], [0.066, 0.0102]];
+  const thru = A => LOOP.map(([tt, bb]) => A.clone().addScaledVector(A.t, tt - 0.0435).addScaledVector(A.bn, bb - 0.004));
+  const thruN = A => { const P = thru(A); return P.map((p, k) => P[Math.min(P.length - 1, k + 1)].clone().sub(P[Math.max(0, k - 1)]).cross(A.tw).normalize()); };
   const tubeAx = sd => new T.Vector3(N.Fb[0] - N.Mb[0], N.Fb[1] - N.Mb[1], sd*(N.Fb[2] - N.Mb[2]));
   const belt = kit.toon(0x2f6fd0, {side:T.DoubleSide}), W = 0.045, metal = kit.toon(0xc3c9d2), dark = kit.toon(0x2b3038), red = kit.toon(0xc0392b);
   const S = new T.Vector3(...SEAT_POSE.sh, 0), r = 0.11, caps = Z ? null : seatBodyCaps(T);
@@ -1653,7 +1668,7 @@ const INK_FIGS = {
     { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:14 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
   ],
   firewall: () => [
-    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.75, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
+    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.60, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
   ],
   seat: () => [
     { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-0.7, ph:1.15, r:2.0 }, anim:{ period:8 }, margin:10, px:0.75, controls:false, aria:'REF4 시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점, 퀵 릴리즈 버클이 풀리는 움직임 (끌면 회전)' },
