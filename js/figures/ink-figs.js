@@ -602,8 +602,17 @@ function BRACKET_BUILD(kit){
     const nut = part(hexNut(T, 0.0075, 0.0065, 0.0041, yNb + 0.00325).translate(n[0], 0, PZ), M.dark, {edges:30}); root.add(nut);
     [[yLo + TP/2, PY - WB], [PY + WB, yHi - TP/2]].forEach(([a, b]) => arm.add(part(yC(0.0065, a, b, 20), M.steel, {edges:0})));
     const P = new T.Vector3(n[0], PY, PZ), rod = ROD_END(kit, 1); arm.add(rod); placeRod(T, rod, P, new T.Vector3(0, 1, 0), fL.clone().sub(P));
-    const dh = fL.clone().sub(P).setY(0).normalize(); gT(P.clone().addScaledVector(dh, 0.043), fL, 0.0095, 0.5, arm);
+    const dh = fL.clone().sub(P).setY(0).normalize();
     return { P, dh, yHi, bolt, nut, pHi, n }; });
+  /* 로워 암 = 너클 그림과 같은 REF4 메시(armL). 안쪽 로드엔드는 이 그림의 로드엔드를 쓰므로 메시에서 볼 중심 4 cm 안은 지움.
+     REF4 볼 중심(LIr · LIf) · 볼조인트(LBJ) → 이 그림의 볼 중심 두 곳 · 바깥 끝(fL) 으로 옮김 (12-03 부품 통일) */
+  { const H = SUSP_HP.F, V3 = a => new T.Vector3(...a), basis = (a, b, c) => { const e1 = b.clone().sub(a).normalize(), e2 = c.clone().sub(a); e2.addScaledVector(e1, -e2.dot(e1)).normalize(); return new T.Matrix4().makeBasis(e1, e2, e1.clone().cross(e2)); };
+    const s0 = [V3(H.LIr), V3(H.LIf), V3(H.LBJ)], s1 = [parts[0].P, parts[1].P, fL];
+    const Mx = new T.Matrix4().makeTranslation(s1[0].x, s1[0].y, s1[0].z).multiply(basis(...s1)).multiply(basis(...s0).invert()).multiply(new T.Matrix4().makeTranslation(-s0[0].x, -s0[0].y, -s0[0].z));
+    const g0 = r4Geo(T, 'armL').toNonIndexed(), A0 = g0.attributes.position.array, keep = [], c = new T.Vector3();
+    for(let i = 0; i < A0.length; i += 9){ c.set((A0[i] + A0[i + 3] + A0[i + 6])/3, (A0[i + 1] + A0[i + 4] + A0[i + 7])/3, (A0[i + 2] + A0[i + 5] + A0[i + 8])/3); if(c.distanceTo(s0[0]) > 0.04 && c.distanceTo(s0[1]) > 0.04) for(let k = 0; k < 9; k++) keep.push(A0[i + k]); }
+    const ga = new T.BufferGeometry(); ga.setAttribute('position', new T.Float32BufferAttribute(keep, 3)); ga.applyMatrix4(Mx); ga.computeVertexNormals();
+    arm.add(part(ga, M.steel, {edges:35})); }
   /* 어퍼 암 (고스트, 위치만) */
   ARM_PTS().slice(2, 4).forEach(([a, b]) => gT(new T.Vector3(...a), new T.Vector3(...b), 0.0095, 0.3));
   /* 분해 → 조립 (한 주기 u 0 → 1): 머묾 → 너트 아래 · 볼트 위로 동시에 → A암 바깥으로 → 머묾 → 거꾸로 */
@@ -1020,11 +1029,12 @@ function FW_BUILD(kit){
   const sideIn = x => { const t = (x - 0.67)/0.75; return new T.Vector3(x, 0.375, -(0.33 - 0.12*t) + 0.03); };   /* 측면 부재 안쪽 3 cm, 부재 중심보다 1.5 cm 위 */
   root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0.50, 0.400, -0.19), new T.Vector3(0.52, 0.45, -0.19), G.clone().addScaledVector(nP, -0.035), G.clone(), G.clone().addScaledVector(nP, 0.035), new T.Vector3(0.70, 0.47, -0.24), sideIn(0.80), sideIn(1.05), sideIn(1.36), new T.Vector3(1.42, 0.45, -0.17)], false, 'catmullrom', 0.3), 100, 0.006, 8), kit.toon(0x2b3038), {edges:0}));
   root.add(part(new T.TorusGeometry(0.015, 0.0085, 12, 28).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), nP)).translate(G.x, G.y, G.z), M.dark, {edges:0}));   /* 그로밋 (고리 면 = 판 면) */
-  /* 불 (배터리 앞 위, 방화벽 뒤): 원뿔이 일렁임 */
+  /* 불 (배터리에서 나와 위로 솟음, 2026-12-03): 배터리 윗면 앞쪽의 터진 곳(그을린 자리)에서 원뿔이 위로 일렁임.
+     위 판 배터리 쪽 면 x = 0.59 − 0.575(y − 0.534). 끝(최대 1.26 배)이 판에서 5 cm 넘게 떨어지게 x 0.44 ~ 0.54 · 높이를 줄. 고전압 · 저전압 선(z −0.15 · −0.19)을 피해 z −0.08 ~ 0.16 */
   const flame = new T.Group(); root.add(flame); const fm = [kit.toon(0xf6b04a), kit.toon(0xf28c28)];
-  /* 배터리 앞면(x 0.66)과 기운 아래 판 사이 빈 곳 바닥(y 0.09)에서. 판 배터리 쪽 면 x = 0.832 − 1.088(y − 0.25)
-     불꽃 끝(최대 1.26 배)이 판에서 2 cm 넘게 떨어지게 높이를 줄 (x 0.70 → 0.20, 0.76 → 0.16, 0.82 → 0.11) */
-  const cones = [[0.70, -0.18, 0.04, 0.19], [0.70, 0.0, 0.05, 0.20], [0.70, 0.17, 0.04, 0.18], [0.76, -0.10, 0.04, 0.16], [0.76, 0.09, 0.04, 0.15], [0.82, -0.20, 0.035, 0.11], [0.82, 0.0, 0.035, 0.11], [0.82, 0.19, 0.03, 0.10]].map(([x, z, r, h], i) => { const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, 0.09, z); flame.add(c); return c; });
+  root.add(part(new T.PlaneGeometry(0.14, 0.30).rotateX(-Math.PI/2).translate(0.49, 0.4055, 0.04), kit.toon(0x2b2522, {side:T.DoubleSide}), {edges:0, outline:false}));   /* 그을린 자리 (셀이 터진 곳) */
+  const cones = [[0.50, 0.0, 0.045, 0.13], [0.50, 0.15, 0.035, 0.11], [0.46, -0.06, 0.035, 0.11], [0.54, 0.08, 0.03, 0.09], [0.44, 0.10, 0.03, 0.09], [0.54, -0.05, 0.03, 0.08]].map(([x, z, r, h], i) => {
+    const c = part(new T.ConeGeometry(r, h, 18).translate(0, h/2, 0), fm[i % 2], {edges:0}); c.position.set(x, 0.404, z); flame.add(c); return c; });
   /* 고전압 선: 배터리 윗면 → 방화벽 뒷면을 따라 올라가 → 배터리 위를 지나 뒤로. 판에 쓸린 곳의 피복이 벗겨져 구리선이 알루미늄층에 닿음(단락) */
   const yC = 0.53, zC = -0.15, C = new T.Vector3(xb(yC) - 0.008, yC, zC);   /* 닿은 곳 (판 배터리 쪽 면, 선 반지름만큼) */
   const hvM = kit.toon(0xe8590c), cuM = kit.toon(0xc77b3a);
@@ -1058,7 +1068,7 @@ function FW_BUILD(kit){
       { name:'배터리 (고전압)', at:v => v.set(0.40, 0.25, -0.255), side:'B' },
       { name:'피복 손상 고전압 선 (판과 접촉 · 지락)', at:v => v.copy(C), side:'T' },
     ],
-    legends:[ { obj:flame, text:'화재 · 열 (배터리 측)', color:'#c4500a', anchor:[0.86, 0.10, -0.22], dx:70, dy:0 }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
+    legends:[ { obj:flame, text:'배터리 화재 · 열', color:'#c4500a', anchor:[0.44, 0.49, -0.08], dx:-16, dy:-14, end:true }, { obj:eq, text:'닿은 판 · 접지선 · 프레임 = 같은 전위', color:'#1d5fb8', anchor:[0.67, 0.36, -0.34], dx:-285, dy:-135 } ] };
 }
 
 /* ============================================================
@@ -1144,11 +1154,14 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const fs = new T.Shape(); fs.absarc(0, 0, 0.013, Math.PI*0.5, Math.PI*1.5, false); fs.lineTo(0.05, -0.031); fs.lineTo(0.058, -0.031); fs.lineTo(0.058, 0.031); fs.lineTo(0.05, 0.031); fs.lineTo(0, 0.013);
     const fh = new T.Path(); fh.absarc(0, 0, 0.0055, 0, Math.PI*2, true); fs.holes.push(fh);
     const fw = new T.Path(); fw.moveTo(0.04, -0.0245); fw.lineTo(0.047, -0.0245); fw.lineTo(0.047, 0.0245); fw.lineTo(0.04, 0.0245); fw.lineTo(0.04, -0.0245);   /* 벨트 창: 벨트 폭(45 mm)보다 조금 넓게 */ fs.holes.push(fw);
-    if(!Z){ SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, -0.002).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z));   /* 탭 (관에 용접) */
+    if(!Z){ [-0.002, 0.006].forEach(o => SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, o).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z)));   /* 브래킷 두 장 (관에 용접, 이중 전단): 고리를 사이에 끼움 */
       root.add(part(new T.ExtrudeGeometry(fs, {depth:0.003, bevelEnabled:false, curveSegments:16}).translate(0, 0, 0.0025).applyMatrix4(new T.Matrix4().makeBasis(t, tw, bA)).translate(P.x, P.y, P.z), metal, {edges:30}));   /* 벨트 끝 고리 */
-      root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.018, 12).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 */
-      [0.0075, -0.004].forEach(o => root.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x + bA.x*o, P.y + bA.y*o, P.z + bA.z*o), M.dark, {edges:20}))); }   /* 볼트 머리 · 너트 */
+      root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.022, 12).translate(0, 0.004, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 (두 장 + 고리를 지남) */
+      [0.012, -0.004].forEach(o => root.add(part(new T.CylinderGeometry(0.0085, 0.0085, 0.004, 6).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x + bA.x*o, P.y + bA.y*o, P.z + bA.z*o), M.dark, {edges:20}))); }   /* 볼트 머리 · 너트 */
     const out = P.clone().addScaledVector(t, 0.0435).addScaledVector(bA, 0.004); out.bn = bA; out.t = t; return out; };
+  /* 띠가 고리의 벨트 창을 지남: 고리 뒤 → 창 안(띠 면 = 당기는 방향에 수직) → 창 앞 막대를 감아 → 고리 앞면을 따라 당기는 방향으로 */
+  const thru = A => [A.clone().addScaledVector(A.bn, -0.008), A.clone().addScaledVector(A.bn, 0.006), A.clone().addScaledVector(A.bn, 0.009).addScaledVector(A.t, 0.009)];
+  const thruN = A => [A.t, A.t, A.t.clone().add(A.bn).normalize()];
   const tubeAx = sd => new T.Vector3(N.Fb[0] - N.Mb[0], N.Fb[1] - N.Mb[1], sd*(N.Fb[2] - N.Mb[2]));
   const belt = kit.toon(0x2f6fd0, {side:T.DoubleSide}), W = 0.045, metal = kit.toon(0xc3c9d2), dark = kit.toon(0x2b3038), red = kit.toon(0xc0392b);
   const S = new T.Vector3(...SEAT_POSE.sh, 0), r = 0.11, caps = Z ? null : seatBodyCaps(T);
@@ -1182,18 +1195,18 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const stPts = (i, end) => { const sl = BK.slots[i], sd = sl.sd;
     if(Z){ const d = radW(sl.a*Math.PI/180); return [end, end.clone().addScaledVector(d, 0.05), end.clone().addScaledVector(d, 0.1)]; }   /* 확대 그림: 짧은 벨트 끝 */
     if(sl.k === 'sh'){ const P = sp[i]; return [end, ...P.pts]; }
-    const A = lapA[i - 2]; return [A, A.clone().addScaledVector(A.t, 0.022), new T.Vector3(...LAP.slot, sd*LAP.zs), new T.Vector3(1.105, 0.235, sd*0.175), new T.Vector3(1.13, 0.30, sd*0.15), new T.Vector3(1.165, 0.335, sd*0.09), end]; };
+    const A = lapA[i - 2]; return [...thru(A), A.clone().addScaledVector(A.bn, 0.008).addScaledVector(A.t, 0.026), new T.Vector3(...LAP.slot, sd*LAP.zs), new T.Vector3(1.105, 0.235, sd*0.175), new T.Vector3(1.13, 0.30, sd*0.15), new T.Vector3(1.165, 0.335, sd*0.09), end]; };
   /* 띠 면 법선: 숄더 = 텅(버클 면 Nb) → 가슴 · 어깨 · 바 감기. 랩 = 고리(볼트 축) → 시트 옆벽 바깥(옆을 봄) → 골반 위(위를 봄) → 텅(Nb) */
   const stNrm = i => { const sl = BK.slots[i], sd = sl.sd; if(Z) return Nb;
     if(sl.k === 'sh') return [Nb, ...sp[i].nrm];
-    return [lapA[i - 2].bn, lapA[i - 2].bn, new T.Vector3(0, 0, sd), new T.Vector3(0.2, 0, sd), new T.Vector3(0.4, 0.3, sd), new T.Vector3(0.7, 0.6, sd*0.4), Nb]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
+    return [...thruN(lapA[i - 2]), lapA[i - 2].bn, new T.Vector3(0, 0, sd), new T.Vector3(0.2, 0, sd), new T.Vector3(0.4, 0.3, sd), new T.Vector3(0.7, 0.6, sd*0.4), Nb]; };   /* 시트 옆벽(z ±0.202) 바깥으로 올라가 윗변(x 1.04 에서 y 0.214)을 넘어 골반으로 */
   /* 안티서브 벨트 2: 몸체 아래 고리 → 다리 사이 → 앉는 판의 사각 구멍(REF4: x 1.254 ~ 1.314, z ±0.06) → 판 아래에서 양쪽으로 갈라져 아래 옆 관(Mb → Fb)의 탭에 고정 (풀리지 않음) */
   const xa = 1.30, [yaT, zaT] = sideAt(xa);
   /* 띠 면: 고리에서는 버클 면(Nb), 다리 사이로 내려가며 허벅지 안쪽을 보도록(±z) 돌아 허벅지를 감고, 구멍 옆 모서리(z ±0.06)를 감아 꺾인 뒤 판 아래에서는 바닥을 봄(y) */
   [1, -1].forEach(sd => { const a = (180 + sd*14)*Math.PI/180, st = L(Math.sin(a)*(BK.R + 0.012), Math.cos(a)*(BK.R + 0.012), 0);   /* 왼쪽 띠는 왼쪽 고리에서 */
     const Tc = new T.Vector3(xa, yaT, sd*zaT), end = Z ? null : tab(Tc, new T.Vector3(1.287, 0.137, sd*0.15).sub(Tc), tubeAx(sd));
-    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, new T.Vector3(1.225, 0.262, sd*0.035), new T.Vector3(1.262, 0.205, sd*0.045), new T.Vector3(1.284, 0.168, sd*0.05), new T.Vector3(1.284, 0.146, sd*0.054), new T.Vector3(1.285, 0.137, sd*0.075), new T.Vector3(1.287, 0.137, sd*0.15), end.clone().addScaledVector(end.t, 0.022), end]; asb.push(pts);
-    const nr = Z ? Nb : [Nb, new T.Vector3(0.4, 0, sd).normalize(), new T.Vector3(0, 0, sd), new T.Vector3(0, 0, sd), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0), end.bn, end.bn];
+    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, new T.Vector3(1.225, 0.262, sd*0.035), new T.Vector3(1.262, 0.205, sd*0.045), new T.Vector3(1.284, 0.168, sd*0.05), new T.Vector3(1.284, 0.146, sd*0.054), new T.Vector3(1.285, 0.137, sd*0.075), new T.Vector3(1.287, 0.137, sd*0.15), end.clone().addScaledVector(end.bn, 0.008).addScaledVector(end.t, 0.026), ...thru(end).reverse()]; asb.push(pts);
+    const nr = Z ? Nb : [Nb, new T.Vector3(0.4, 0, sd).normalize(), new T.Vector3(0, 0, sd), new T.Vector3(0, 0, sd), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0), end.bn, ...thruN(end).reverse()];
     root.add(part(strapGeo(T, pts, 0.04, nr, caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
   const setE = e => { if(Math.abs(e - lastE) < 1e-4) return; lastE = e; BK.slots.forEach((sl, i) => { const end = tPose(i, e);
@@ -1237,7 +1250,7 @@ const HR = { x1:0.655, t:0.045, h:0.21, w:0.13, yc:0.81, plate:0.004, far:0.585 
 function hrPad(kit, root){ const { T, M, part } = kit;
   const s = new T.Shape(), hw = HR.w/2, hh = HR.h/2, rc = 0.012;   /* 앞에서 본 모서리 둥근 사각형 (z, y) */
   s.moveTo(-hw + rc, -hh); s.lineTo(hw - rc, -hh); s.absarc(hw - rc, -hh + rc, rc, -Math.PI/2, 0); s.lineTo(hw, hh - rc); s.absarc(hw - rc, hh - rc, rc, 0, Math.PI/2); s.lineTo(-hw + rc, hh); s.absarc(-hw + rc, hh - rc, rc, Math.PI/2, Math.PI); s.lineTo(-hw, -hh + rc); s.absarc(-hw + rc, -hh + rc, rc, Math.PI, Math.PI*1.5);
-  const pg = new T.ExtrudeGeometry(s, {depth:HR.t - 0.008, bevelEnabled:true, bevelThickness:0.004, bevelSize:0.004, bevelSegments:3, curveSegments:8}).translate(0, 0, 0.004).rotateY(-Math.PI/2);   /* 깊이 = −x 쪽 (앞면이 x 0) */
+  const pg = r4Geo(T, 'hrPad').translate(-0.5897, -0.7534, 0);   /* REF4 패드 (앞면 x 0.5897 → 0, 가운데 높이 0.7534 → 0): 두께 45 · 높이 210 · 폭 130 mm (12-03 부품 통일) */
   const pad = new T.Group(); pad.add(part(pg, kit.toon(0xf0c98e), {edges:30})); root.add(pad);   /* 패드: 앞면이 pad.position.x */
   pad.userData.plateGeo = () => new T.BoxGeometry(HR.plate, HR.h + 0.03, HR.w + 0.03).translate(-HR.t - HR.plate/2, 0, 0);   /* 받침판 (패드 좌표): 띠강 브래킷과 용접한 한 덩어리로 HEAD_BUILD 에서 구움 */
   return pad; }
