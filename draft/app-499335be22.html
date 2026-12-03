@@ -18395,11 +18395,7 @@ function CHASSIS_BUILD(kit){
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
   return { root, pose,
-    callouts:[
-      { name:'푸시로드', obj:FL.push, at:v => v.set(1.5997, 0.47, 0.385) },
-      { name:'벨크랭크', obj:FL.bc, at:v => v.set(1.5997, 0.60, 0.275) },
-      { name:'스프링 · 댐퍼', obj:FL.shU, at:v => v.set(1.5997, 0.66, 0.11) },
-    ],
+    callouts:[],   /* 서스 부품은 서스펜션 카드의 주인공이라 라벨 없음 (12-03 지윤) */
     legends:LG.concat(PG, [
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
