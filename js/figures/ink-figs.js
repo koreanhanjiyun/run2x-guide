@@ -1936,7 +1936,7 @@ function TIRE_SLIP_BUILD(kit){
    - 앞 두 코너 = REF4 부품 · 하드포인트 기구학(suspKin), 접지점 높이를 연석 윤곽(바퀴 반지름으로 굴린 값)에 맞춰 풂. 오른쪽 = 왼쪽을 z 로 뒤집음
    - 동적 거동(댐퍼 속도 힘 · 튐)은 넣지 않음. 접지면 폭 = 그림용 값 (바퀴가 땅에 대해 기운 만큼 줄임)
    ============================================================ */
-const CH_T = { S:6.5, P:13, H:0.08, F:[0, 0.8], V:0.40,
+const CH_T = { S:6.5, P:13, H:0.11, F:[0, 0.8], V:0.40,
   ST:[[0, '① 강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄'], [6.5, '② 강성 부족 (변형 과장): 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺']] };
 function CHASSIS_BUILD(kit){
   const { T, scene, M, part, ghost } = kit;
@@ -1979,8 +1979,8 @@ function CHASSIS_BUILD(kit){
   const gx0 = -0.75, gx1 = 3.20, dSp = 0.25, dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
   const dN = Math.floor((gx1 - gx0 - 0.12)/dSp), dSpan = dN*dSp;
   [-0.92, 0, 0.92].forEach(z => { for(let i = 0; i < dN; i++){ const m = new T.Mesh(dG, dM); m.position.set(0, 0.001, z); root.add(m); dash.push({ m, x0:i*dSp }); } });
-  /* 연석: 사다리꼴 (경사 0.12 m + 윗면 0.30 m + 경사 0.12 m), 왼쪽 바퀴 줄에만 */
-  const cA = 0.27, cB = 0.15, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
+  /* 연석: 사다리꼴 (경사 0.15 m + 윗면 0.30 m + 경사 0.15 m), 왼쪽 바퀴 줄에만 */
+  const cA = 0.30, cB = 0.15, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
   const cs = new T.Shape(); cs.moveTo(-cA, 0); cs.lineTo(-cB, cH); cs.lineTo(cB, cH); cs.lineTo(cA, 0); cs.lineTo(-cA, 0);
   const curb = part(new T.ExtrudeGeometry(cs, { depth:0.34, bevelEnabled:false }).translate(0, 0, -0.17), M.dark, {edges:30}); curb.position.set(3, 0, 0.60); root.add(curb);
   const curbOp = fadeable(curb);
@@ -2035,9 +2035,10 @@ function CHASSIS_BUILD(kit){
   const FL = corner(1, true), FR = corner(-1, false);
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
-  const patch = () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI/2), pM); m.renderOrder = 3; root.add(m); return m; };
-  const pL = patch(), pR = patch(), PL = 0.11, PW = 0.17, KP = 9;   /* KP: 기운 각 1 rad 당 폭 감소 비율 (그림용) */
-  const placePatch = (m, c, c0) => { const w = PW*cl(1 - KP*Math.abs(c.cam - c0), 0.25, 1); m.position.set(c.p.x, c.p.y + 0.002, c.p.z); m.scale.set(PL, 1, w); };
+  const patch = () => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI/2), pM.clone()); m.renderOrder = 3; root.add(m); return m; };
+  const pL = patch(), pR = patch(), PL = 0.11, PW = 0.17, KP = 7, cFull = new T.Color(0x2f6fd0), cLow = new T.Color(0xd8432b);   /* KP: 기운 각 1 rad 당 폭 감소 비율 (그림용) */
+  /* 접지면: 바퀴가 땅에 대해 기운 만큼 폭을 줄이고, 줄어든 정도에 따라 파랑(그대로) → 빨강(많이 줄어듦) */
+  const placePatch = (m, c, c0) => { const r = cl(1 - KP*Math.abs(c.cam - c0), 0.25, 1); m.position.set(c.p.x, c.p.y + 0.002, c.p.z); m.scale.set(PL, 1, PW*r); m.material.color.copy(cFull).lerp(cLow, (1 - r)/0.75); };
   const aM = new T.MeshBasicMaterial({color:0xc0392b}), ar = new T.Group(); ar.add(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.20, 12).translate(0, 0.10, 0), aM), new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16).translate(0, 0.24, 0), aM)); root.add(ar);
   const tagC = new T.Object3D(); root.add(tagC);
   const bb = 0.60, xFw = cx;   /* 반 윤거 · 앞 차축 위치 */
