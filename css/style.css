@@ -3914,3 +3914,13 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 /* 돌릴 수 있는 3D 그림 표시 (ink3d.js, 시점 고정 그림에는 없음). 그림 오른쪽 아래 고정 */
 .ink-3d{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 6px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.9);color:var(--ink-2);font-size:11.5px;font-weight:600;line-height:1;pointer-events:none}
 .ink-3d svg{display:block}
+.ink-player{position:absolute;left:0;right:0;bottom:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;background:rgba(255,255,255,.92);border-top:1px solid var(--line);font-size:12px;color:var(--ink-2);z-index:2}
+.ink-player button{font:inherit;font-size:12px;font-weight:600;border:0;background:none;color:var(--ink);cursor:pointer;padding:4px;display:flex;align-items:center;line-height:1}
+.ink-player .pl-spd{min-width:34px;justify-content:center;border:1px solid var(--line);border-radius:5px;padding:3px 6px}
+.ink-player .pl-track{position:relative;flex:1 1 auto;height:22px;cursor:pointer;touch-action:none}
+.ink-player .pl-rail,.ink-player .pl-fill{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;border-radius:2px}
+.ink-player .pl-rail{right:0;background:#d9dee6}
+.ink-player .pl-fill{background:var(--accent)}
+.ink-player .pl-tick{position:absolute;top:50%;width:2px;height:10px;margin:-5px 0 0 -1px;background:#8a94a3;border-radius:1px}
+.ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
+.ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}

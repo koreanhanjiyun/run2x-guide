@@ -97,12 +97,12 @@ const INK3D = (() => {
       for(const sd of ['T', 'B']){ const row = shown.filter(it => it.side === sd).sort((a, b) => a.sx - b.sx); let x = this.margin;
         for(const it of row){ it.lx = Math.max(it.sx - it.w/2, x); x = it.lx + it.w + 14; }
         const over = x - 14 - (W - this.margin - (sd === 'B' ? (this.brW || 0) : 0)); if(over > 0) row.forEach(it => it.lx -= over);   /* 아래 줄은 오른쪽 아래 3D 배지 자리를 비움 */
-        for(const it of row){ const y = sd === 'T' ? (this.topY || this.margin) : H - this.margin - it.h;   /* 위 줄은 단계 글(좌측 상단) 아래로 */ it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
+        for(const it of row){ const y = sd === 'T' ? (this.topY || this.margin) : H - this.margin - (this.bot || 0) - it.h;   /* 위 줄은 단계 글(좌측 상단) 아래로 */ it.el.style.transform = `translate(${Math.round(it.lx)}px, ${Math.round(y)}px)`; it.el.style.textAlign = 'center';
           const ex = Math.min(Math.max(it.sx, it.lx + 8), it.lx + it.w - 8), ey = sd === 'T' ? y + it.h + 3 : y - 3, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } }
       for(const left of [true, false]){ const col = shown.filter(it => it.side !== 'T' && it.side !== 'B' && (it.side ? it.side === 'L' : it.sx < mid) === left).sort((a, b) => a.sy - b.sy); let y = left ? (this.topY || this.margin) : this.margin;
         for(const it of col){ it.ly = Math.max(it.sy - it.h/2, y); y = it.ly + it.h + this.gap; }
-        const over = y - this.gap - (H - this.margin - (left ? 0 : (this.brH || 0))); if(over > 0) col.forEach(it => it.ly -= over);
+        const over = y - this.gap - (H - this.margin - (left ? (this.bot || 0) : (this.brH || 0))); if(over > 0) col.forEach(it => it.ly -= over);
         for(const it of col){ const x = left ? this.margin : W - this.margin - it.w; it.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(it.ly)}px)`; it.el.style.textAlign = left ? 'left' : 'right';
           const ex = left ? x + it.w + 6 : x - 6, ey = it.ly + it.h/2, bend = left ? ex + 16 : ex - 16, d = `M${ex.toFixed(1)},${ey.toFixed(1)} L${bend.toFixed(1)},${ey.toFixed(1)} L${it.sx.toFixed(1)},${it.sy.toFixed(1)}`;
           it.halo.setAttribute('d', d); it.line.setAttribute('d', d); it.dot.setAttribute('cx', it.sx.toFixed(1)); it.dot.setAttribute('cy', it.sy.toFixed(1)); } } }
@@ -131,14 +131,34 @@ const INK3D = (() => {
     if(!o.fixed){ labs.brW = 86; labs.brH = 40; const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('aria-hidden', 'true');
       bd.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.2 6.2A5.4 5.4 0 0 0 3 5.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.6 2.4v3.1h3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.8 9.8A5.4 5.4 0 0 0 13 10.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13.4 13.6v-3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3D</span>';
       fig.insertBefore(bd, lb); }   /* 라벨 층 아래: 돌리다 라벨이 겹쳐도 글자가 위 */
+    /* 영상 막대 (o.player, 2026-12-03 업라이트 그림 2 전용): 그림 아래쪽에 재생 · 멈춤 + 위치 막대(단계 눈금) + 시간 + 속도(0.5 → 1 → 2×) 한 줄.
+       이 그림은 페이지 공통 시계 대신 자기 시계로 돎. 막대를 끄는 동안 멈추고, 놓으면 원래 재생 상태로 */
+    let clock = 0, speed = 1, plUI = null;
+    if(o.player && o.anim){ const P = o.anim.period, PH = 32; labs.bot = PH; labs.brH = (labs.brH || 0) + PH; const bd = fig.querySelector('.ink-3d'); if(bd) bd.style.bottom = (PH + 8) + 'px';
+      const el = document.createElement('div'); el.className = 'ink-player'; fig.appendChild(el);
+      const ic = { play:'<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></svg>', pause:'<svg viewBox="0 0 16 16" width="14" height="14"><rect x="3.6" y="2.8" width="3" height="10.4" rx=".6" fill="currentColor"/><rect x="9.4" y="2.8" width="3" height="10.4" rx=".6" fill="currentColor"/></svg>' };
+      el.innerHTML = `<button type="button" class="pl-btn" aria-label="멈춤"></button><div class="pl-track" role="slider" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="${P}" tabindex="0"><div class="pl-rail"></div><div class="pl-fill"></div>${(o.player.ticks || []).map(f => `<i class="pl-tick" style="left:${(f*100).toFixed(2)}%"></i>`).join('')}<div class="pl-thumb"></div></div><span class="pl-time"></span><button type="button" class="pl-spd" aria-label="재생 속도">1×</button>`;
+      const btn = el.querySelector('.pl-btn'), tr = el.querySelector('.pl-track'), fill = el.querySelector('.pl-fill'), th = el.querySelector('.pl-thumb'), tm = el.querySelector('.pl-time'), sp = el.querySelector('.pl-spd');
+      const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      const setBtn = () => { btn.innerHTML = play ? ic.pause : ic.play; btn.setAttribute('aria-label', play ? '멈춤' : '재생'); };
+      btn.addEventListener('click', () => { play = !play; setBtn(); });
+      sp.addEventListener('click', () => { speed = speed === 0.5 ? 1 : speed === 1 ? 2 : 0.5; sp.textContent = speed + '×'; });
+      const seek = e => { const r = tr.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left)/r.width)); clock = f*P*0.9999; u = clock/P; dirty = true; };
+      let was = null; tr.addEventListener('pointerdown', e => { was = play; play = false; setBtn(); tr.setPointerCapture(e.pointerId); seek(e); });
+      tr.addEventListener('pointermove', e => { if(was !== null) seek(e); });
+      const up = () => { if(was === null) return; play = was; was = null; setBtn(); }; tr.addEventListener('pointerup', up); tr.addEventListener('pointercancel', up);
+      tr.addEventListener('keydown', e => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!k) return; e.preventDefault(); clock = Math.min(P*0.9999, Math.max(0, clock + k*0.5)); u = clock/P; dirty = true; });
+      plUI = () => { const f = u; fill.style.width = th.style.left = (f*100).toFixed(2) + '%'; tm.textContent = `${mmss(f*P)} / ${mmss(P)}`; tr.setAttribute('aria-valuenow', (f*P).toFixed(1)); };
+      setBtn(); }
     let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     if(typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(fig);   /* 칸 높이가 글 높이를 따라 바뀌는 카드 */
     /* 화면 밖이면 그리지 않음 */
     let seen = true, raf = 0, dead = false; const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; if(seen) dirty = true; }) : null; if(io) io.observe(fig);
-    function frame(now){ if(dead) return; const dt = Math.min(0.05, (now - last)/1000); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
-      if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
-      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam);
+    function frame(now){ if(dead) return; const dt0 = (now - last)/1000, dt = Math.min(0.05, dt0); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
+      if(play && plUI){ clock = (clock + Math.min(0.25, dt0)*speed) % o.anim.period;   /* 그림이 무거워 초당 그림 수가 낮아도 실제 시간대로 (탭 전환 뒤 큰 건너뜀만 막음) */ u = clock/o.anim.period; dirty = true; }
+      else if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
+      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     raf = requestAnimationFrame(frame);
     function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
