@@ -16179,7 +16179,7 @@ const INK3D = (() => {
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
-    (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}));
+    (m.legends || []).forEach(l => { l.el = labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}).el; });   /* l.el: 그림 쪽에서 글을 바꿀 수 있게 (움직이는 숫자) */
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
     /* 단계 글 (m.stages = 글 목록, m.stage(u) = 지금 단계 번호): 그림 좌측 상단에 고정 (3D 물체를 따라다니지 않음) */
@@ -18226,7 +18226,8 @@ function TIRE_SLIP_BUILD(kit){
    「차체란?」 그림 (2026-12-03 시안 3, pilot/chassis.html)
    - 장면: 차가 달리며 앞 왼쪽 바퀴가 연석(사다리꼴)을 넘음. 카메라 · 차는 제자리, 땅 · 연석 · 점선이 뒤로 흐름, 바퀴가 돎.
      연석은 앞바퀴를 넘은 뒤 흐려지며 사라짐 (뒷바퀴는 안 밟음)
-   - 프레임 색 = 단계 (① 파랑 · ② 빨강). 하중 경로 = 주황: 바퀴 → 너클 → 어퍼 암 → 푸시로드 → 벨크랭크 → 스프링 · 댐퍼 → 프레임
+   - 프레임 색 = 단계 (① 짙은 남색 · ② 옅은 하늘색). 앞 끝 · 뒤 끝에 기울기 표시(수직 점선 + 프레임 축 실선 + 각도 숫자).
+     ① 앞 · 뒤 기울기 같음(한 덩어리로 기움) ② 앞만 크게 기울고 뒤는 거의 수평 = 비틀림. 하중 경로 = 주황: 바퀴 → 너클 → 어퍼 암 → 푸시로드 → 벨크랭크 → 스프링 · 댐퍼 → 프레임
    - 차체 자세 = 준정적 비틀림(warp) 모델: 네 바퀴 휠레이트 같음, 연석 높이 h 를 차체 강체 운동(롤 · 피치)과 스프링 변위와 프레임 비틀림이 나눠 받음
        스프링 변위 w = (1 - f)·h/4 : 앞 왼쪽 · 뒤 오른쪽 눌림, 앞 오른쪽 · 뒤 왼쪽 늘어남 (대각 하중 이동)
        f = 프레임이 받는 몫 (① 0 = 강성 충분, ② 0.8 = 강성 부족, 과장)
@@ -18236,7 +18237,7 @@ function TIRE_SLIP_BUILD(kit){
    - 동적 거동(댐퍼 속도 힘 · 튐)은 넣지 않음. 접지면 폭 = 그림용 값 (바퀴가 땅에 대해 기운 만큼 줄임)
    ============================================================ */
 const CH_T = { S:6.5, P:13, H:0.11, F:[0, 0.8], V:0.40,
-  ST:[[0, '① 강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄'], [6.5, '② 강성 부족 (변형 과장): 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺']] };
+  ST:[[0, '① 강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄'], [6.5, '② 강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺']] };
 function CHASSIS_BUILD(kit){
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
@@ -18263,8 +18264,8 @@ function CHASSIS_BUILD(kit){
       else { m = x.material.clone(); m.transparent = true; m.userData.o0 = x.material.opacity; }
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
-  /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 파랑, ② 강성 부족 빨강) */
-  const DEF = [], frameMat = kit.toon(0x6f9fe0), FCOL = [0x6f9fe0, 0xe0675a];
+  /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 짙게, ② 강성 부족 옅게) */
+  const DEF = [], frameMat = kit.toon(0x2f5aa8), FCOL = [0x2f5aa8, 0xbfd0ea];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
@@ -18350,7 +18351,12 @@ function CHASSIS_BUILD(kit){
   const placePatch = (m, c, c0) => { const r = cl(1 - KP*Math.abs(c.cam - c0), 0.25, 1); m.position.set(c.p.x, c.p.y + 0.002, c.p.z); m.scale.set(PL, 1, PW*r); m.material.color.copy(cFull).lerp(cLow, (1 - r)/0.75); };
   const aM = new T.MeshBasicMaterial({color:0xc0392b}), ar = new T.Group(); ar.add(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.20, 12).translate(0, 0.10, 0), aM), new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16).translate(0, 0.24, 0), aM)); root.add(ar);
   const tagC = new T.Object3D(); root.add(tagC);
+  /* 기울기 표시: 앞 끝(x 2.32) · 뒤 끝(x -0.26) 가운데에 수직 점선(땅 기준)과 프레임을 따라 도는 실선, 옆에 각도 숫자 */
+  const TL = [2.32, -0.26].map(x => { const ref = new T.Line(new T.BufferGeometry().setFromPoints([V(x, 0.04, 0), V(x, 0.66, 0)]), new T.LineDashedMaterial({color:0x5b6270, dashSize:0.02, gapSize:0.014}));
+      ref.computeLineDistances(); root.add(ref); const ax = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 8), new T.MeshBasicMaterial({color:0x1f2937})); root.add(ax);
+      const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag }; });
   const bb = 0.60, xFw = cx;   /* 반 윤거 · 앞 차축 위치 */
+  const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#1f2937', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
   const dbg = {};
   let last = null;
   function pose(u){ const t = u*CH_T.P, st = t >= CH_T.S ? 1 : 0, tau = t - st*CH_T.S, s = CH_T.V*t;   /* s = 달린 거리 */
@@ -18360,6 +18366,9 @@ function CHASSIS_BUILD(kit){
     if(key !== last){ last = key; DEF.forEach(o => { const arr = o.g.attributes.position.array, v = V(0, 0, 0); for(let i = 0; i < arr.length; i += 3){ v.set(o.P0[i], o.P0[i + 1], o.P0[i + 2]); tw(v, a).applyMatrix4(BM); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
       o.g.attributes.position.needsUpdate = true; o.g.computeVertexNormals(); o.g.computeBoundingSphere(); }); }
     frameMat.color.setHex(FCOL[st]);
+    TL.forEach((o, i) => { const A = tw(V(o.x, yA - 0.26, 0), a).applyMatrix4(BM), B = tw(V(o.x, yA + 0.36, 0), a).applyMatrix4(BM), d = B.clone().sub(A);
+      o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
+      const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
     rArm.forEach(o => { const A = tw(o.A.clone(), a).applyMatrix4(BM), d = o.B.clone().sub(A), Ln = d.length(); o.g.position.copy(A).add(o.B).multiplyScalar(0.5); o.g.quaternion.setFromUnitVectors(Y, d.normalize()); o.g.scale.set(1, Ln, 1); });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang);
     curb.position.x = xc; const op = cl((gx1 - cA - xc)/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
@@ -18374,10 +18383,10 @@ function CHASSIS_BUILD(kit){
       { name:'벨크랭크', obj:FL.bc, at:v => v.set(1.5997, 0.60, 0.275) },
       { name:'스프링 · 댐퍼', obj:FL.shU, at:v => v.set(1.5997, 0.66, 0.11) },
     ],
-    legends:[
+    legends:LG.concat([
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
-    ],
+    ]),
     stages:CH_T.ST.map(x => x[1]), stage:u => u*CH_T.P >= CH_T.S ? 1 : 0 };
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
