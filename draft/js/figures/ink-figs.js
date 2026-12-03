@@ -1931,7 +1931,7 @@ function TIRE_SLIP_BUILD(kit){
    - 장면: 차가 달리며 앞 왼쪽 바퀴가 연석(사다리꼴)을 넘음. 카메라 · 차는 제자리, 땅 · 연석 · 점선이 뒤로 흐름, 바퀴가 돎.
      연석은 앞바퀴를 넘은 뒤 흐려지며 사라짐 (뒷바퀴는 안 밟음)
    - 프레임 색 = 단계 (① 짙은 남색 · ② 옅은 하늘색). 앞 끝 · 뒤 끝에 기울기 표시(수직 점선 + 프레임 축 실선 + 각도 숫자).
-     ① 앞 · 뒤 기울기 같음(한 덩어리로 기움) ② 앞만 크게 기울고 뒤는 거의 수평 = 비틀림. 하중 경로 = 주황: 바퀴 → 너클 → 어퍼 암 → 푸시로드 → 벨크랭크 → 스프링 · 댐퍼 → 프레임
+     ① 앞 · 뒤 기울기 같음(한 덩어리로 기움) ② 앞만 크게 기울고 뒤는 거의 수평 = 비틀림. 쇽업소버(스프링 · 댐퍼) = 주황, 네 코너 모두
    - 차체 자세 = 준정적 비틀림(warp) 모델: 네 바퀴 휠레이트 같음, 연석 높이 h 를 차체 강체 운동(롤 · 피치)과 스프링 변위와 프레임 비틀림이 나눠 받음
        스프링 변위 w = (1 - f)·h/4 : 앞 왼쪽 · 뒤 오른쪽 눌림, 앞 오른쪽 · 뒤 왼쪽 늘어남 (대각 하중 이동)
        f = 프레임이 받는 몫 (① 0 = 강성 충분, ② 0.8 = 강성 부족, 과장)
@@ -2000,28 +2000,28 @@ function CHASSIS_BUILD(kit){
   const R0 = SUSP_W.R0, lift = dx => { let m = 0; for(let i = -40; i <= 40; i++){ const u = R0*i/40, p = prof(dx + u); if(p > 0) m = Math.max(m, p + Math.sqrt(R0*R0 - u*u) - R0); } return m; };
   const Y = V(0, 1, 0);
   /* 코너 (REF4): 왼쪽 좌표로 만들고, 오른쪽은 z 를 뒤집은 묶음. 코너 묶음 행렬 = 강체 운동 × 비틀림(코너 위치의 각) × 뒤집기
-     앞 = 푸시로드가 어퍼 암에, 뒤 = 로워 암에 붙음. 앞 왼쪽만 하중 경로(주황) */
+     앞 = 푸시로드가 어퍼 암에, 뒤 = 로워 암에 붙음. 쇽업소버만 주황 */
   const CAM = V(...SUSP_CAM).normalize();
   const CF = { H, W:SUSP_W.F, knu:() => [suspGeo(T, 'F_knu'), suspGeo(T, 'F_knb')], hubLocal:true, aU:'armU', aL:'armL', tie:'tie', rp:'rp', push:'pushF', bc:'bcF', shU:'shUF', shL:'shLF', coil:'coilF', CO:CO_F, pushOn:'U',
     PIV, DIN, PA0:V(1.5997, 0.3606, 0.4638), PB0:V(1.5997, 0.5680, 0.3141), DO0:V(1.6000, 0.6237, 0.2515) };
   const CR = { H:SUSP_HP_R, W:SUSP_W.R, knu:() => [r4Geo(T, 'knuR')], hubLocal:false, aU:'armUR', aL:'armLR', tie:'toeR', rp:null, push:'pushR', bc:'bcR', shU:'shUR', shL:'shLR', coil:'coilR', CO:CO_R, pushOn:'L',
     PIV:RS.PIV, DIN:RS.DIN, PA0:RS.PA0, PB0:RS.PB0, DO0:RS.DO0 };
   function corner(sg, path, C){ const H = C.H, CO = C.CO, PIV = C.PIV, DIN = C.DIN, [cx, cy, cz] = C.W, K = suspKin(T, H), G = new T.Group(); G.matrixAutoUpdate = false; root.add(G);
-    const mat = path ? orange : M.steel;
+    const mat = orange;   /* 노랑(주황) = 쇽업소버(스프링 · 댐퍼)만, 네 코너 모두 */
     const kn = new T.Group(); kn.matrixAutoUpdate = false; G.add(kn);
     C.knu().forEach(g => kn.add(part(g, M.dark, {edges:35})));
     const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(V(0, 0, 1), CAM); kn.add(cg);
     const spin = new T.Group(); cg.add(spin); spin.add(ghostF(r4Geo(T, 'rim'), 60), ghost(tireGeo(T, 48), 40));
     if(C.hubLocal) spin.add(ghostF(r4Geo(T, 'hub'), 0)); else kn.add(ghostF(r4Geo(T, 'hubR'), 0));
     const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, arm = {};
-    ['U', 'L'].forEach(k => { const g = part(r4Geo(T, C['a' + k]), k === C.pushOn ? mat : M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
+    ['U', 'L'].forEach(k => { const g = part(r4Geo(T, C['a' + k]), M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
     const hingeM = (k, q) => { const A = V(...H[k + 'If']), a = V(...H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
       v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
       return new T.Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); };
     const tie = ghostF(r4Geo(T, C.tie), 40); tie.matrixAutoUpdate = false; G.add(tie); if(C.rp) G.add(ghostF(r4Geo(T, C.rp), 40));
     /* 푸시로드 (어퍼 암 탭 → 벨크랭크) · 벨크랭크 (x 축 둘레) · 댐퍼 (몸통 = 안쪽 끝 중심으로 돎, 로드 쪽 = 벨크랭크 끝을 따라감) */
     const PA0 = C.PA0, PB0 = C.PB0, DO0 = C.DO0, Lp = PA0.distanceTo(PB0);
-    const push = part(r4Geo(T, C.push), mat, {edges:30}), bc = part(r4Geo(T, C.bc), mat, {edges:30}), shU = part(r4Geo(T, C.shU), mat, {edges:30}), shL = part(r4Geo(T, C.shL), mat, {edges:30});
+    const push = part(r4Geo(T, C.push), M.steel, {edges:30}), bc = part(r4Geo(T, C.bc), M.steel, {edges:30}), shU = part(r4Geo(T, C.shU), mat, {edges:30}), shL = part(r4Geo(T, C.shL), mat, {edges:30});
     [push, bc, shU, shL].forEach(g => { g.matrixAutoUpdate = false; G.add(g); });
     /* 코일: 몸통 쪽 끝은 몸통과 함께, 로드 쪽 끝은 댐퍼가 줄어든 만큼 내려옴. 감긴 선의 중심(나선)만 늘이고 줄여 선 굵기는 그대로 */
     const coilG = r4Geo(T, C.coil).clone(), coil = part(coilG, mat, {edges:0}); coil.matrixAutoUpdate = false; G.add(coil);
