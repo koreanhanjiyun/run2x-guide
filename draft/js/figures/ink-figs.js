@@ -2066,11 +2066,11 @@ function CHASSIS_BUILD(kit){
   const aM = new T.MeshBasicMaterial({color:0xc0392b}), ar = new T.Group(); ar.add(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.20, 12).translate(0, 0.10, 0), aM), new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16).translate(0, 0.24, 0), aM)); root.add(ar);
   const tagC = new T.Object3D(); root.add(tagC);
   /* 기울기 표시: 앞 끝(x 2.32) · 뒤 끝(x -0.26) 가운데에 수직 점선(땅 기준)과 프레임을 따라 도는 실선, 옆에 각도 숫자 */
-  const TL = [2.32, -0.26].map(x => { const ref = new T.Line(new T.BufferGeometry().setFromPoints([V(x, 0.04, 0), V(x, 0.66, 0)]), new T.LineDashedMaterial({color:0x5b6270, dashSize:0.02, gapSize:0.014}));
-      ref.computeLineDistances(); root.add(ref); const ax = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 8), new T.MeshBasicMaterial({color:0x1f2937})); root.add(ax);
+  const TL = [2.32, -0.26].map(x => { const ref = new T.Line(new T.BufferGeometry().setFromPoints([V(x, 0.04, 0), V(x, 0.66, 0)]), new T.LineDashedMaterial({color:0x7c3aed, transparent:true, opacity:0.6, dashSize:0.02, gapSize:0.014}));
+      ref.computeLineDistances(); root.add(ref); const ax = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 8), new T.MeshBasicMaterial({color:0x7c3aed})); root.add(ax);
       const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag }; });
   const bb = 0.60, xFw = SUSP_W.F[0], xRw = SUSP_W.R[0];   /* 반 윤거 · 앞 차축 위치 */
-  const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#1f2937', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
+  const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#7c3aed', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
   const dbg = {};
   let last = null;
   function pose(u){ const t = u*CH_T.P, st = t >= CH_T.S ? 1 : 0, tau = t - st*CH_T.S, s = CH_T.V*t;   /* s = 달린 거리 */
