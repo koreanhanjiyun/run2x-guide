@@ -1942,8 +1942,8 @@ function TIRE_SLIP_BUILD(kit){
    - 동적 거동(댐퍼 속도 힘 · 튐)은 넣지 않음. 접지면 폭 = 그림용 값 (바퀴가 땅에 대해 기운 만큼 줄임)
    ============================================================ */
 const CH_T = { S:6.5, P:13, H:0.11, F:[0, 0.8], V:0.40,
-  ST:[[0, '① 강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄'], [6.5, '② 강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺']] };
-function CHASSIS_BUILD(kit){
+  ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺'] };
+function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
   const V = (...a) => new T.Vector3(...a), cl = (t, a, b) => Math.min(b, Math.max(a, t));
@@ -1971,7 +1971,7 @@ function CHASSIS_BUILD(kit){
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
-  const DEF = [], frameMat = kit.toon(0xf4bdb6), FCOL = [0xf4bdb6, 0xb6cdef];   /* ① 강성 충분 = 연한 빨강 · ② 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
+  const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
@@ -2076,7 +2076,7 @@ function CHASSIS_BUILD(kit){
   const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#7c3aed', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
   const dbg = {};
   let last = null;
-  function pose(u){ const t = u*CH_T.P, st = t >= CH_T.S ? 1 : 0, tau = t - st*CH_T.S, s = CH_T.V*t;   /* s = 달린 거리 */
+  function pose(u){ const t = u*CH_T.S, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
     const xc = 3.0 - CH_T.V*tau, h = lift(xc - xFw), fr = CH_T.F[st], w = (1 - fr)*h/4;
     const ro = w/bb, pc = Math.atan2(h/2, xFw), aC = (h - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
     const BM = bodyM(pc, ro), key = h.toFixed(6) + st;
@@ -2099,12 +2099,13 @@ function CHASSIS_BUILD(kit){
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
     ]),
-    stages:CH_T.ST.map(x => x[1]), stage:u => u*CH_T.P >= CH_T.S ? 1 : 0 };
+    stages:[CH_T.ST[ST0]], stage:() => 0 };
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   chassis: () => [
-    { build:CHASSIS_BUILD, view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.P }, margin:10, px:0.75, controls:false, aria:'차가 달리며 앞 왼쪽 바퀴가 연석을 넘음: 푸시로드 · 벨크랭크 · 스프링 · 댐퍼를 거쳐 프레임으로 하중 전달. ① 강성 충분 = 연석 쪽 스프링 눌림 · 반대쪽 늘어남 ② 강성 부족 = 프레임이 비틀려 스프링은 덜 움직이고 바퀴가 더 기욺. 앞 · 뒤 끝 기울기 각도 표시, 변형은 과장 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 1), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, margin:10, px:0.75, controls:false, aria:'강성 부족: 차가 달리며 앞 왼쪽 바퀴가 연석을 넘을 때 프레임이 비틀려 앞만 크게 기울고, 스프링 · 댐퍼는 덜 움직이며 앞 접지면이 줄어듦. 변형과 접지면 %는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   upright: () => [
     { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
