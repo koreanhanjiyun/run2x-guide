@@ -114,7 +114,7 @@ const INK3D = (() => {
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
-    (m.legends || []).forEach(l => labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}));
+    (m.legends || []).forEach(l => { l.el = labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}).el; });   /* l.el: 그림 쪽에서 글을 바꿀 수 있게 (움직이는 숫자) */
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
     if(m.overlay) lb.insertAdjacentHTML('beforeend', m.overlay);   /* 색 막대 등 고정 글 */
     /* 단계 글 (m.stages = 글 목록, m.stage(u) = 지금 단계 번호): 그림 좌측 상단에 고정 (3D 물체를 따라다니지 않음) */
