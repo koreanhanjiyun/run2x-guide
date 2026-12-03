@@ -72,7 +72,7 @@ const INK3D = (() => {
     function outlinePx(cam, px){ const h = renderer.domElement.clientHeight || 400;
       if(cam.isOrthographicCamera){ outlineMat.uniforms.uOrtho.value = 1; outlineMat.uniforms.uPx.value = px*(cam.top - cam.bottom)/h; }
       else { outlineMat.uniforms.uOrtho.value = 0; outlineMat.uniforms.uPx.value = px*2*Math.tan(cam.fov*Math.PI/360)/h; } }
-    return { T, renderer, scene, INK, toon, M, lineMat, ghostLine, ghostFill, outlineMat, part, ghost, cylBetween, xCyl, springGeo, plate, outlinePx };
+    return { T, renderer, scene, INK, toon, M, lineMat, ghostLine, ghostFill, outlineMat, part, ghost, featEdges, cylBetween, xCyl, springGeo, plate, outlinePx };
   }
 
   /* 라벨: 기준점의 화면 위치에 따라 왼쪽 · 오른쪽 줄로 나누고, 줄 안에서는 위아래 순서를 지키며 겹침만 밀어냄 → 선이 엇갈리지 않음.

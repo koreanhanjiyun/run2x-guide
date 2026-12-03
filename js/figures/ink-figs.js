@@ -1927,7 +1927,7 @@ function TIRE_SLIP_BUILD(kit){
    「차체란?」 그림 (2026-12-03 시안 3, pilot/chassis.html)
    - 장면: 차가 달리며 앞 왼쪽 바퀴가 연석(사다리꼴)을 넘음. 카메라 · 차는 제자리, 땅 · 연석 · 점선이 뒤로 흐름, 바퀴가 돎.
      연석은 앞바퀴를 넘은 뒤 흐려지며 사라짐 (뒷바퀴는 안 밟음)
-   - 하중 경로 = 주황: 바퀴 → 너클 → 어퍼 암 → 푸시로드 → 벨크랭크 → 스프링 · 댐퍼 → 프레임
+   - 프레임 색 = 단계 (① 파랑 · ② 빨강). 하중 경로 = 주황: 바퀴 → 너클 → 어퍼 암 → 푸시로드 → 벨크랭크 → 스프링 · 댐퍼 → 프레임
    - 차체 자세 = 준정적 비틀림(warp) 모델: 네 바퀴 휠레이트 같음, 연석 높이 h 를 차체 강체 운동(롤 · 피치)과 스프링 변위와 프레임 비틀림이 나눠 받음
        스프링 변위 w = (1 - f)·h/4 : 앞 왼쪽 · 뒤 오른쪽 눌림, 앞 오른쪽 · 뒤 왼쪽 늘어남 (대각 하중 이동)
        f = 프레임이 받는 몫 (① 0 = 강성 충분, ② 0.8 = 강성 부족, 과장)
@@ -1950,6 +1950,13 @@ function CHASSIS_BUILD(kit){
   /* 차체 강체 운동: 피치 pc(앞 올라감 +, 뒤 차축 x = 0 둘레) · 롤 ro(왼쪽 올라감 +) */
   const bodyM = (pc, ro) => new T.Matrix4().makeTranslation(0, yA, 0).multiply(new T.Matrix4().makeRotationZ(pc)).multiply(new T.Matrix4().makeRotationX(-ro)).multiply(new T.Matrix4().makeTranslation(0, -yA, 0));
   const orange = kit.toon(0xf2a65a);
+  /* 고스트 (REF4 메시): 모서리를 면 번호로 셈 → 단순화 메시의 잔선 없음 */
+  const gLine = new T.LineBasicMaterial({color:kit.INK, transparent:true, opacity:0.26});   /* 짧은 모서리가 많은 부품은 점선이 점 가루처럼 보여 얇은 실선 */
+  const ghostF = (geo, th) => { const g = new T.Group(); g.add(new T.Mesh(geo, kit.ghostFill));
+    if(th) g.add(new T.LineSegments(geo.userData.inkPI && kit.featEdges ? kit.featEdges(geo, th) : new T.EdgesGeometry(geo, th), gLine)); return g; };
+  /* 스프링 코일 (REF4, ch_enc2.py 에서 잰 값): 축 · 기준 방향 · 몸통 쪽 끝 s0 · 로드 쪽 끝 s1 · 나선 피치 p · 위상 a */
+  const CO = { c:V(1.5994, 0.61715, 0.16878), ax:V(0.00512, 0.01999, 0.99979).normalize(), b1:V(0, 0.9998, -0.01999), s0:-0.0645, s1:0.0567, p:-0.0197, a:-0.00002 };
+  CO.b2 = CO.ax.clone().cross(CO.b1);
   /* 흐려지게 할 수 있는 재질 (연석이 사라질 때) */
   const fadeable = obj => { const ms = []; obj.traverse(x => { if(!x.material) return; let m;
       if(x.material.isShaderMaterial){ const u0 = x.material.uniforms; m = new T.ShaderMaterial({ uniforms:{ uColor:u0.uColor, uPx:u0.uPx, uOrtho:u0.uOrtho, uOp:{value:1} }, vertexShader:x.material.vertexShader,
@@ -1957,16 +1964,10 @@ function CHASSIS_BUILD(kit){
       else { m = x.material.clone(); m.transparent = true; m.userData.o0 = x.material.opacity; }
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
-  /* 프레임 + 드라이버 보호 구조(겹쳐 색만) + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형 */
-  const DEF = [];
+  /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 파랑, ② 강성 부족 빨강) */
+  const DEF = [], frameMat = kit.toon(0x6f9fe0), FCOL = [0x6f9fe0, 0xe0675a];
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
-  defPart(weld('frame_all', tubes, ['M', 'F']).clone(), M.steel);
-  const PR = [], both = (a, b) => PR.push(cylBetweenG(T, L(a), L(b), r2*1.25, 16), cylBetweenG(T, Rr(a), Rr(b), r2*1.25, 16));
-  ['Mt-Rt', 'Ft-Ut', 'Ut-Bt', 'Ms-Fs', 'Mb-Fb', 'Mb-Fs', 'Ms-Ft', 'Bb-Bt'].forEach(k => both(...k.split('-')));
-  ['Bb', 'Bt'].forEach(k => PR.push(cylBetweenG(T, L(k), Rr(k), r2*1.25, 16)));
-  [['Mb', 'Ms', 'Mt', V(0.67, 1.135, 0)], ['Fb', 'Fs', 'Ft', V(1.42, 0.625, 0)]].forEach(([a, b, c, apex]) => {
-    const pts = [a, b, c].map(L).concat([apex], [c, b, a].map(Rr)); PR.push(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.15), 200, r1*1.2, 16)); });
-  defPart(mergeGeo(T, PR), M.hero); const tagP = new T.Object3D(); root.add(tagP);
+  defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
   const PIV = V(1.5997, 0.5525, 0.2526), DIN = V(1.5997, 0.6312, 0.0485);   /* REF4 벨크랭크 축 구멍 · 댐퍼 안쪽 눈 (ref4car.glb 에서 잰 값) */
   const BR = [];
@@ -1997,17 +1998,25 @@ function CHASSIS_BUILD(kit){
     const kn = new T.Group(); kn.matrixAutoUpdate = false; G.add(kn);
     kn.add(part(suspGeo(T, 'F_knu'), M.dark, {edges:35}), part(suspGeo(T, 'F_knb'), M.dark, {edges:35}));
     const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(V(0, 0, 1), CAM); kn.add(cg);
-    const spin = new T.Group(); cg.add(spin); spin.add(ghost(r4Geo(T, 'hub'), 55), ghost(r4Geo(T, 'rim'), 40), ghost(tireGeo(T, 48), 40));
+    const spin = new T.Group(); cg.add(spin); spin.add(ghostF(r4Geo(T, 'hub'), 0), ghostF(r4Geo(T, 'rim'), 60), ghost(tireGeo(T, 48), 40));
     const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, arm = {};
     ['U', 'L'].forEach(k => { const g = part(r4Geo(T, 'arm' + k), k === 'U' ? mat : M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
     const hingeM = (k, q) => { const A = V(...H[k + 'If']), a = V(...H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
       v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
       return new T.Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); };
-    const tie = ghost(r4Geo(T, 'tie'), 30); tie.matrixAutoUpdate = false; G.add(tie); G.add(ghost(r4Geo(T, 'rp'), 30));
+    const tie = ghostF(r4Geo(T, 'tie'), 40); tie.matrixAutoUpdate = false; G.add(tie); G.add(ghostF(r4Geo(T, 'rp'), 40));
     /* 푸시로드 (어퍼 암 탭 → 벨크랭크) · 벨크랭크 (x 축 둘레) · 댐퍼 (몸통 = 안쪽 끝 중심으로 돎, 로드 쪽 = 벨크랭크 끝을 따라감) */
     const PA0 = V(1.5997, 0.3606, 0.4638), PB0 = V(1.5997, 0.5680, 0.3141), DO0 = V(1.6000, 0.6237, 0.2515), Lp = PA0.distanceTo(PB0);
     const push = part(r4Geo(T, 'pushF'), mat, {edges:30}), bc = part(r4Geo(T, 'bcF'), mat, {edges:30}), shU = part(r4Geo(T, 'shUF'), mat, {edges:30}), shL = part(r4Geo(T, 'shLF'), mat, {edges:30});
     [push, bc, shU, shL].forEach(g => { g.matrixAutoUpdate = false; G.add(g); });
+    /* 코일: 몸통 쪽 끝은 몸통과 함께, 로드 쪽 끝은 댐퍼가 줄어든 만큼 내려옴. 감긴 선의 중심(나선)만 늘이고 줄여 선 굵기는 그대로 */
+    const coilG = r4Geo(T, 'coilF').clone(), coil = part(coilG, mat, {edges:0}); coil.matrixAutoUpdate = false; G.add(coil);
+    const cP0 = Float32Array.from(coilG.attributes.position.array), nV = cP0.length/3, cS = new Float32Array(nV), cD = new Float32Array(nV), cv = V(0, 0, 0);
+    for(let i = 0; i < nV; i++){ cv.set(cP0[3*i], cP0[3*i + 1], cP0[3*i + 2]).sub(CO.c); const s = cv.dot(CO.ax), th = Math.atan2(cv.dot(CO.b2), cv.dot(CO.b1)), x = s - CO.a - CO.p*th/(2*Math.PI);
+      cD[i] = x - CO.p*Math.round(x/CO.p); cS[i] = s; }   /* cD = 선 중심(나선)에서 축 방향으로 벗어난 양 */
+    const coilSet = tr => { const k = (CO.s1 - CO.s0 - tr)/(CO.s1 - CO.s0), A = coilG.attributes.position.array;
+      for(let i = 0; i < nV; i++){ const sc = cS[i] - cD[i], d = CO.s0 + k*(sc - CO.s0) + cD[i] - cS[i]; A[3*i] = cP0[3*i] + d*CO.ax.x; A[3*i + 1] = cP0[3*i + 1] + d*CO.ax.y; A[3*i + 2] = cP0[3*i + 2] + d*CO.ax.z; }
+      coilG.attributes.position.needsUpdate = true; coilG.computeBoundingSphere(); };
     const rotYZ = (p, c, f) => { const y = p.y - c.y, z = p.z - c.z, C = Math.cos(f), S = Math.sin(f); return V(p.x, c.y + C*y - S*z, c.z + S*y + C*z); };
     let phi = 0; const link = (A, B, A0, B0) => new T.Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(B0.clone().sub(A0).normalize(), B.clone().sub(A).normalize()))).multiply(new T.Matrix4().makeTranslation(-A0.x, -A0.y, -A0.z));
     const up = V(0, -1, 0);
@@ -2025,11 +2034,12 @@ function CHASSIS_BUILD(kit){
       push.matrix.copy(link(PA, PB, PA0, PB0)); bc.matrix.copy(new T.Matrix4().makeTranslation(0, PIV.y, PIV.z).multiply(new T.Matrix4().makeRotationX(phi)).multiply(new T.Matrix4().makeTranslation(0, -PIV.y, -PIV.z)));
       shU.matrix.copy(link(DIN, DO, DIN, DO0)); const q = new T.Quaternion().setFromUnitVectors(DO0.clone().sub(DIN).normalize(), DO.clone().sub(DIN).normalize());
       shL.matrix.copy(new T.Matrix4().makeTranslation(DO.x, DO.y, DO.z).multiply(new T.Matrix4().makeRotationFromQuaternion(q)).multiply(new T.Matrix4().makeTranslation(-DO0.x, -DO0.y, -DO0.z)));
-      [push, bc, shU, shL].forEach(g => g.matrixWorldNeedsUpdate = true);
+      const tr = DO0.distanceTo(DIN) - DO.distanceTo(DIN); coilSet(tr); coil.matrix.copy(shU.matrix);
+      [push, bc, shU, shL, coil].forEach(g => g.matrixWorldNeedsUpdate = true);
       G.matrix.copy(bodyM(pc, ro).multiply(twM(aC))); if(sg < 0) G.matrix.multiply(new T.Matrix4().makeScale(1, 1, -1)); G.matrixWorldNeedsUpdate = true;
       const ct = contact(BM.clone().multiply(r.M));
       /* travel = 댐퍼 눌림(+) · 늘어남(-), cam = 바퀴의 땅 기준 캠버 각(rad, 왼쪽 좌표: + = 위가 바깥) */
-      return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:DO0.distanceTo(DIN) - DO.distanceTo(DIN) }; }
+      return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:tr }; }
     const c00 = set(0, 0, 0, 0, 0);
     return { set, push, bc, shU, cam0:c00.cam }; }
   const FL = corner(1, true), FR = corner(-1, false);
@@ -2050,7 +2060,7 @@ function CHASSIS_BUILD(kit){
     const BM = bodyM(pc, ro), key = h.toFixed(6) + st;
     if(key !== last){ last = key; DEF.forEach(o => { const arr = o.g.attributes.position.array, v = V(0, 0, 0); for(let i = 0; i < arr.length; i += 3){ v.set(o.P0[i], o.P0[i + 1], o.P0[i + 2]); tw(v, a).applyMatrix4(BM); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
       o.g.attributes.position.needsUpdate = true; o.g.computeVertexNormals(); o.g.computeBoundingSphere(); }); }
-    tagP.position.copy(tw(V(0.40, 0.69, 0.19), a).applyMatrix4(BM));
+    frameMat.color.setHex(FCOL[st]);
     rArm.forEach(o => { const A = tw(o.A.clone(), a).applyMatrix4(BM), d = o.B.clone().sub(A), Ln = d.length(); o.g.position.copy(A).add(o.B).multiplyScalar(0.5); o.g.quaternion.setFromUnitVectors(Y, d.normalize()); o.g.scale.set(1, Ln, 1); });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang);
     curb.position.x = xc; const op = cl((gx1 - cA - xc)/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
@@ -2061,7 +2071,6 @@ function CHASSIS_BUILD(kit){
   pose(0);
   return { root, pose,
     callouts:[
-      { name:'드라이버 보호 구조', obj:tagP, anchor:[0, 0, 0], side:'R' },
       { name:'푸시로드', obj:FL.push, at:v => v.set(1.5997, 0.47, 0.385) },
       { name:'벨크랭크', obj:FL.bc, at:v => v.set(1.5997, 0.60, 0.275) },
       { name:'스프링 · 댐퍼', obj:FL.shU, at:v => v.set(1.5997, 0.66, 0.11) },
