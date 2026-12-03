@@ -1611,6 +1611,7 @@ function UPRIGHT_KP_BUILD(kit){
     ] };
 }
 const INK_FIGS = {
+  chassis: () => INK_PILOT.chassis(),   /* 「차체란?」 (2026-12-03 시안 확정, 그림은 INK_PILOT 과 같이 씀) */
   spaceframe: () => [
     { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false, aria:'강관 스페이스 프레임 전체 (끌면 회전)' },
     { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'사각형 칸과 대각 부재를 넣은 칸에 같은 옆 하중' },
@@ -1970,7 +1971,7 @@ function CHASSIS_BUILD(kit){
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 짙게, ② 강성 부족 옅게) */
-  const DEF = [], frameMat = kit.toon(0x4f7cc4), FCOL = [0x4f7cc4, 0xbfd0ea];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
+  const DEF = [], frameMat = kit.toon(0x77a0dc), FCOL = [0x77a0dc, 0xc9d8ee];   /* 진하기 대비: ① 짙은 남색(단단) · ② 옅은 하늘색(무름) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
@@ -2105,7 +2106,7 @@ function CHASSIS_BUILD(kit){
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   chassis: () => [
-    { build:CHASSIS_BUILD, view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.P }, margin:10, px:0.75, controls:false, aria:'차가 달리며 앞 왼쪽 바퀴가 연석을 넘음: 푸시로드 · 벨크랭크 · 스프링 · 댐퍼를 거쳐 프레임으로 하중 전달. ① 강성 충분 = 연석 쪽 스프링 눌림 · 반대쪽 늘어남 ② 강성 부족 = 프레임이 비틀려 스프링은 덜 움직이고 바퀴가 더 기욺 (끌면 회전)' },
+    { build:CHASSIS_BUILD, view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.P }, margin:10, px:0.75, controls:false, aria:'차가 달리며 앞 왼쪽 바퀴가 연석을 넘음: 푸시로드 · 벨크랭크 · 스프링 · 댐퍼를 거쳐 프레임으로 하중 전달. ① 강성 충분 = 연석 쪽 스프링 눌림 · 반대쪽 늘어남 ② 강성 부족 = 프레임이 비틀려 스프링은 덜 움직이고 바퀴가 더 기욺. 앞 · 뒤 끝 기울기 각도 표시, 변형은 과장 (끌면 회전)' },
   ],
   upright: () => [
     { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
