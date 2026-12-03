@@ -110,6 +110,7 @@ const INK3D = (() => {
   /* 그림 하나 띄우기: box 안에 캔버스 · 라벨 · 조작 줄.
      o = { build(kit) → {root, callouts:[{name, at(v) | anchor, side}], legends:[{obj, text, color, dx, dy}], pose(u)},
            view:{target, th, ph, r, half, mode}, anim:{period}, real, px } */
+  const VSYNC = {};   /* 시점 묶음: 이름 → 붙어 있는 그림들 */
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
@@ -150,7 +151,11 @@ const INK3D = (() => {
       tr.addEventListener('keydown', e => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!k) return; e.preventDefault(); clock = Math.min(P*0.9999, Math.max(0, clock + k*0.5)); u = clock/P; dirty = true; });
       plUI = () => { const f = u; fill.style.width = th.style.left = (f*100).toFixed(2) + '%'; tm.textContent = `${mmss(f*P)} / ${mmss(P)}`; tr.setAttribute('aria-valuenow', (f*P).toFixed(1)); };
       setBtn(); }
-    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
+    /* 시점 묶음 (o.syncView = 묶음 이름, 2026-12-03 「차체란?」 두 그림): 한 그림을 돌리 · 옮기 · 확대하면 같은 묶음 그림도 같은 시점. 새로 붙는 그림은 묶음의 지금 시점을 따름 */
+    const vg = o.syncView ? (VSYNC[o.syncView] = VSYNC[o.syncView] || []) : null, me = { orb, poke:() => { dirty = true; } };
+    if(vg){ if(vg.length){ Object.assign(orb.st, vg[0].orb.st); orb.pv.copy(vg[0].orb.pv); } vg.push(me); }
+    const share = () => { if(vg) vg.forEach(x => { if(x === me) return; Object.assign(x.orb.st, orb.st); x.orb.pv.copy(orb.pv); x.poke(); }); };
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     if(typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(fig);   /* 칸 높이가 글 높이를 따라 바뀌는 카드 */
     /* 화면 밖이면 그리지 않음 */
@@ -161,7 +166,7 @@ const INK3D = (() => {
       if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     raf = requestAnimationFrame(frame);
-    function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
+    function destroy(){ if(dead) return; dead = true; if(vg){ const i = vg.indexOf(me); if(i >= 0) vg.splice(i, 1); } cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
       kit.scene.traverse(x => { if(x.geometry) x.geometry.dispose(); });
       kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); }
     return { kit, orb, m, set(v){ play = false; u = v; dirty = true; }, destroy }; }

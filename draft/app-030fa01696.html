@@ -15789,7 +15789,7 @@ const V3D = (() => {
         pc.position.set(t.x + st.r*Math.sin(st.ph)*Math.cos(st.th), t.y + st.r*Math.cos(st.ph), t.z + st.r*Math.sin(st.ph)*Math.sin(st.th)); pc.up.set(0, 1, 0); pc.lookAt(t); return pc; }
       const [d, up] = VIEWS[st.mode], hh = st.half*st.zoom; oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.updateProjectionMatrix();
       oc.up.copy(up); oc.position.copy(t.clone().add(d.clone().multiplyScalar(50))); oc.lookAt(t); return oc; }
-    return { st, cam, set(v){ st.mode = v; pan.set(0, 0, 0); if(v==='iso'){ st.th = o.th != null ? o.th : 0.75; st.ph = o.ph != null ? o.ph : 1.05; st.r = o.r || 6; } else st.zoom = 1; },
+    return { st, pv:pan, cam, set(v){ st.mode = v; pan.set(0, 0, 0); if(v==='iso'){ st.th = o.th != null ? o.th : 0.75; st.ph = o.ph != null ? o.ph : 1.05; st.r = o.r || 6; } else st.zoom = 1; },
       target(v){ tgt.copy(v); if(o.real) tgt.z = -tgt.z; },
       rot(dx, dy){ if(st.mode!=='iso'){ /* 정투영에서 끌면 3D 시점으로: 지금 보는 방향에서 시작 */
           const d = VIEWS[st.mode][0]; st.th = Math.atan2(d.z, d.x); st.ph = Math.min(Math.PI-0.02, Math.max(0.02, Math.acos(Math.max(-1, Math.min(1, d.y))))); st.mode = 'iso'; }
@@ -16175,6 +16175,7 @@ const INK3D = (() => {
   /* 그림 하나 띄우기: box 안에 캔버스 · 라벨 · 조작 줄.
      o = { build(kit) → {root, callouts:[{name, at(v) | anchor, side}], legends:[{obj, text, color, dx, dy}], pose(u)},
            view:{target, th, ph, r, half, mode}, anim:{period}, real, px } */
+  const VSYNC = {};   /* 시점 묶음: 이름 → 붙어 있는 그림들 */
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
     const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
@@ -16215,7 +16216,11 @@ const INK3D = (() => {
       tr.addEventListener('keydown', e => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!k) return; e.preventDefault(); clock = Math.min(P*0.9999, Math.max(0, clock + k*0.5)); u = clock/P; dirty = true; });
       plUI = () => { const f = u; fill.style.width = th.style.left = (f*100).toFixed(2) + '%'; tm.textContent = `${mmss(f*P)} / ${mmss(P)}`; tr.setAttribute('aria-valuenow', (f*P).toFixed(1)); };
       setBtn(); }
-    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; }, zoom:f => { orb.zoom(f); dirty = true; } });
+    /* 시점 묶음 (o.syncView = 묶음 이름, 2026-12-03 「차체란?」 두 그림): 한 그림을 돌리 · 옮기 · 확대하면 같은 묶음 그림도 같은 시점. 새로 붙는 그림은 묶음의 지금 시점을 따름 */
+    const vg = o.syncView ? (VSYNC[o.syncView] = VSYNC[o.syncView] || []) : null, me = { orb, poke:() => { dirty = true; } };
+    if(vg){ if(vg.length){ Object.assign(orb.st, vg[0].orb.st); orb.pv.copy(vg[0].orb.pv); } vg.push(me); }
+    const share = () => { if(vg) vg.forEach(x => { if(x === me) return; Object.assign(x.orb.st, orb.st); x.orb.pv.copy(orb.pv); x.poke(); }); };
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     if(typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(fig);   /* 칸 높이가 글 높이를 따라 바뀌는 카드 */
     /* 화면 밖이면 그리지 않음 */
@@ -16226,7 +16231,7 @@ const INK3D = (() => {
       if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     raf = requestAnimationFrame(frame);
-    function destroy(){ if(dead) return; dead = true; cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
+    function destroy(){ if(dead) return; dead = true; if(vg){ const i = vg.indexOf(me); if(i >= 0) vg.splice(i, 1); } cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
       kit.scene.traverse(x => { if(x.geometry) x.geometry.dispose(); });
       kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); }
     return { kit, orb, m, set(v){ play = false; u = v; dirty = true; }, destroy }; }
@@ -18405,8 +18410,8 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
 const INK_PILOT = {
   chassis: () => [
-    { build:kit => CHASSIS_BUILD(kit, 1), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, margin:10, px:0.75, controls:false, aria:'강성 부족: 차가 달리며 앞 왼쪽 바퀴가 연석을 넘을 때 프레임이 비틀려 앞만 크게 기울고, 스프링 · 댐퍼는 덜 움직이며 앞 접지면이 줄어듦. 변형과 접지면 %는 그림용 과장 값 (끌면 회전)' },
-    { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 1), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 부족: 차가 달리며 앞 왼쪽 바퀴가 연석을 넘을 때 프레임이 비틀려 앞만 크게 기울고, 스프링 · 댐퍼는 덜 움직이며 앞 접지면이 줄어듦. 변형과 접지면 %는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   upright: () => [
     { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
