@@ -1474,7 +1474,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
    너클 카드 그림 2 (2026-12-03): 조립. 그림 1 부품 그대로(UPRIGHT_BUILD asm).
    - 시작 = 패스너를 뺀 핵심 부품을 축을 따라 띄운 분해도 + 점선(들어갈 길). 차체 쪽(프레임 · 어퍼 · 로워 암 · 볼조인트 · 타이로드)은 기준으로 고정
    - 부품이 점선을 따라 하나씩 들어가 앉으면, 그 체결 구멍 양쪽(볼트는 꽂는 쪽, 너트는 반대쪽)에서 패스너가 서서히 나타나 돌며 체결 (다른 부품을 지나가도 됨)
-   - 순서: 너클 브래킷 → 너클, 너클 → 볼조인트, 휠 베어링 → 너클, 디스크 → 허브(보빈), 허브 → 베어링(로크 와셔 · 로크 너트), 캘리퍼 → 너클, 휠 → 허브(휠 볼트 · 너트)
+   - 순서: 너클 브래킷 → 너클, 너클 → 볼조인트, 휠 베어링 → 너클, 디스크 → 허브(보빈), 허브(휠 볼트가 박힌 채) → 베어링(로크 와셔 · 로크 너트), 캘리퍼 → 너클, 휠 → 허브(휠 너트)
    - 끝나면 머문 뒤 패스너가 사라지고 분해도로 되돌아가 반복. 시간 = 초
    ============================================================ */
 const ASM_T = { P:15.5, HOLD:2.0, RF:[13.6, 14.0], RC:[13.9, 15.2],
@@ -1494,7 +1494,7 @@ function UPRIGHT_ASM_BUILD(kit){
   const knu = node([A.knu], cam, 0.13, 3.5, 4.5, null);
   const brk = node([A.knb], nKB.clone().negate(), 0.05, 2.0, 2.8, knu);
   const bI = node([A.brg[0]], cam.clone().negate(), 0.06, 5.2, 6.0, knu), bO = node([A.brg[1]], cam, 0.06, 5.4, 6.2, knu);
-  const hub = node(tag('hub'), cam, 0.15, 7.1, 8.0, knu);
+  const hub = node(tag('hub').concat(tag('wbolt')), cam, 0.15, 7.1, 8.0, knu);   /* 휠 볼트는 허브에 처음부터 박혀 있음 (허브와 한 묶음) */
   const disc = node(tag('disc'), cam.clone().negate(), 0.045, 6.1, 6.8, hub);
   const calN = node([A.calG], cgR([-1, 0, 0]), 0.09, 8.8, 9.6, knu);
   const rim = node(tag('rim'), cam, 0.32, 10.3, 11.2, knu);
@@ -1521,8 +1521,7 @@ function UPRIGHT_ASM_BUILD(kit){
   tag('locknut').forEach(g => fast(g, V(0, 0, 0), Z, 0.035, 8.1, 8.9, 2, hub));
   ctag('cbolt').forEach(g => { g.children[0].geometry.computeBoundingBox(); const b = g.children[0].geometry.boundingBox; fast(g, V((b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2, 0), Z, 0.035, 9.4, 10.1, 3, null); });
   ctag('cnut').forEach(g => { g.children[0].geometry.computeBoundingBox(); const b = g.children[0].geometry.boundingBox; fast(g, V((b.min.x + b.max.x)/2, (b.min.y + b.max.y)/2, 0), Zn, 0.03, 9.7, 10.4, 2, null); });
-  tag('wbolt').forEach((g, i) => { const q = SUSP_REF4.wpos[i]; fast(g, V(q[0], q[1], 0), Zn, 0.045, 11.0, 11.7, 3, rim); });
-  tag('wnut').forEach((g, i) => { const q = SUSP_REF4.wpos[i]; fast(g, V(q[0], q[1], 0), Zn, 0.035, 11.4, 12.1, 2, rim); });
+  tag('wnut').forEach((g, i) => { const q = SUSP_REF4.wpos[i]; fast(g, V(q[0], q[1], 0), Zn, 0.035, 11.0, 11.8, 2, rim); });
   /* 라벨 점: 움직이는 부품에 붙임 (분해도에서만 보임) */
   const ext = (obj, d) => { let best = -1e9; const p = V(0, 0, 0), v = V(0, 0, 0); obj.traverse(x => { if(!x.isMesh || x.material.isShaderMaterial) return; const a = x.geometry.attributes.position;
       for(let i = 0; i < a.count; i++){ v.fromBufferAttribute(a, i); const s2 = v.dot(d); if(s2 > best){ best = s2; p.copy(v); } } }); return p; };
@@ -1649,6 +1648,7 @@ const INK_FIGS = {
     { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
     { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
   ],
+  upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1, firewall:1, seat:1, headrest:1 };
