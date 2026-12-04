@@ -17442,12 +17442,12 @@ function seatParts(kit, root){ const { T } = kit;
   seat.add(new T.LineSegments(new T.EdgesGeometry(g0, 25), kit.lineMat), new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(SEAT_HL.map((v, i) => i % 3 === 0 ? v + SEAT_DX : v), 3)), kit.lineMat));
   const drv = DRIVER(kit, SEAT_POSE); root.add(drv); return { seat, drv }; }
 /* 벨트 띠: 점들을 이은 곡선을 따라 폭 w 의 납작한 띠. 폭 방향 = 곡선 방향 × up */
-function strapGeo(T, pts, w, up, caps){ const c = new T.CatmullRomCurve3(pts, false, 'centripetal'), N = Math.max(80, (pts.length - 1)*12), pos = [], idx = [], q = new T.Vector3(), seg = new T.Line3();   /* 제어점 구간마다 12칸 이상: 몇 mm 짜리 감기 구간도 매끈하게 */
+function strapGeo(T, pts, w, up, caps, o){ const GAP = o && o.gap != null ? o.gap : 0.004, SNAP = o && o.snap != null ? o.snap : GAP;   /* o: { gap 몸과 띠 중심선 사이, snap 이 거리 안이면 표면으로 붙임 } (랩 벨트만 줌, 12-04) */ const c = new T.CatmullRomCurve3(pts, false, 'centripetal'), N = Math.max(80, (pts.length - 1)*12), pos = [], idx = [], q = new T.Vector3(), seg = new T.Line3();   /* 제어점 구간마다 12칸 이상: 몇 mm 짜리 감기 구간도 매끈하게 */
   /* up: 띠 면의 법선. 벡터 하나 또는 점마다 하나(배열: 점 사이는 섞음, 이웃과 부호를 맞춰 뒤집힘 없이) */
   let ups = null, wd = null; if(Array.isArray(up)){ wd = up.map(v => v.w || null); ups = up.map(v => v.clone().normalize());   /* v.w: 그 점의 띠 폭 방향을 고정 (고리 감기 구간) */ for(let k = 1; k < ups.length; k++) if(ups[k].dot(ups[k - 1]) < 0) ups[k].negate(); }
   const upAt = u => { if(!ups) return up; const t = u*(ups.length - 1), k = Math.min(ups.length - 2, Math.floor(t)), f = t - k; return ups[k].clone().lerp(ups[k + 1], f).normalize(); };
   /* caps: 몸 캡슐 [a, b, r] 목록. 띠의 점이 몸 안에 들어가면 가장 가까운 표면 + 4 mm 로 밀어냄 (벨트가 몸을 뚫지 않게) */
-  const out = p => { let dn = null; if(caps) for(let k = 0; k < 2; k++) caps.forEach(([a, b, r]) => { seg.set(a, b).closestPointToPoint(p, true, q); const d = p.distanceTo(q); if(d < r + 0.004){ const dir = p.clone().sub(q).normalize(); p.copy(q).addScaledVector(dir, r + 0.004); dn = dir; } }); return dn; };   /* 민 방향(몸 표면 법선)을 돌려줌 → 띠 폭을 표면에 눕힘 */
+  const out = p => { let dn = null; if(caps) for(let k = 0; k < 2; k++) caps.forEach(([a, b, r]) => { seg.set(a, b).closestPointToPoint(p, true, q); const d = p.distanceTo(q); if(d < r + SNAP){ const dir = p.clone().sub(q).normalize(); p.copy(q).addScaledVector(dir, r + GAP); dn = dir; } }); return dn; };   /* 민 방향(몸 표면 법선)을 돌려줌 → 띠 폭을 표면에 눕힘 */
   /* 1) 중심선 · 폭 벡터 샘플 → 2) 몸 밖으로 밀고 고르게 다듬기를 되풀이(밀린 곳과 안 밀린 곳 사이 계단 없앰) → 3) 밀린 곳은 폭을 몸 표면에 눕힘 (12-04) */
   let prevS = null; const PS = [], SS = [], FX = [];
   for(let i = 0; i <= N; i++){ const p = c.getPoint(i/N), t = c.getTangent(i/N), kk = wd ? Math.min(wd.length - 2, Math.floor(i/N*(wd.length - 1))) : 0, fw = wd && wd[kk] && wd[kk + 1] ? wd[kk].clone().lerp(wd[kk + 1].dot(wd[kk]) < 0 ? wd[kk + 1].clone().negate() : wd[kk + 1], i/N*(wd.length - 1) - kk) : null,   /* 고정 폭 방향끼리는 사이를 섞음 (고리 → 구멍) */
@@ -17588,7 +17588,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     root.add(part(strapGeo(T, pts, 0.04, nr, caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
   const setE = e => { if(Math.abs(e - lastE) < 1e-4) return; lastE = e; BK.slots.forEach((sl, i) => { const end = tPose(i, e);
-      straps[i].geometry.dispose(); const D0 = stDef(i, end, e); straps[i].geometry = strapGeo(T, D0.pts, D0.w, D0.nrm, caps); }); };
+      straps[i].geometry.dispose(); const D0 = stDef(i, end, e); straps[i].geometry = strapGeo(T, D0.pts, D0.w, D0.nrm, caps, sl.k === 'lap' ? { gap:0.002, snap:0.012 } : null); }); };
   const relTag = new T.Object3D(); relTag.position.copy(L(0, 0, 0.02)); root.add(relTag);
   const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2, cl = q => Math.min(1, Math.max(0, q)), Q = BK.t;
   /* 한 바퀴 8 s: 잠김 → 손잡이 90° (1.5 → 2.1 s) → 텅 4개 튀어나옴 (2.1 → 2.45 s) → 풀린 채 머묾 → 손잡이 제자리 (5.0 → 5.5 s) → 텅 다시 꽂음 (5.7 → 6.5 s) */
