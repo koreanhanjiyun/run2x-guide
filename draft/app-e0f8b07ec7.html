@@ -18303,7 +18303,7 @@ function TIRE_SLIP_BUILD(kit){
    - 앞 두 코너 = REF4 부품 · 하드포인트 기구학(suspKin), 접지점 높이를 연석 윤곽(바퀴 반지름으로 굴린 값)에 맞춰 풂. 오른쪽 = 왼쪽을 z 로 뒤집음
    - 동적 거동(댐퍼 속도 힘 · 튐)은 넣지 않음. 접지면 폭 = 그림용 값 (바퀴가 땅에 대해 기운 만큼 줄임)
    ============================================================ */
-const CH_T = { S:6.5, P:13, H:0.11, F:[0, 0.8], V:0.40,
+const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.9], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 (더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺'] };
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
@@ -18334,7 +18334,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
           fragmentShader:'uniform vec3 uColor; uniform float uOp; void main(){ gl_FragColor = vec4(uColor, uOp); }', side:T.BackSide, transparent:true }); m.userData.sh = 1; }
       else { m = x.material.clone(); m.transparent = true; m.userData.o0 = x.material.opacity; }
       x.material = m; ms.push(m); });
-    return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = op; else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };
+    return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = Math.pow(op, 6); else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };   /* 윤곽선(짙은 뒷면)은 늦게 진해짐: 같이 흐려지면 반투명 면 뒤로 비쳐 연석이 검게 보임 (12-04) */
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
   const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
@@ -18442,7 +18442,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const dbg = {};
   let last = null;
   function pose(u){ const t = u*CH_T.S, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
-    const xc = 3.0 - CH_T.V*tau, h = lift(xc - xFw), fr = CH_T.F[st], w = (1 - fr)*h/4;
+    const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), fr = CH_T.F[st], w = (1 - fr)*h/4;
     const ro = w/bb, pc = Math.atan2(h/2, xFw), aC = (h - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
     const BM = bodyM(pc, ro), key = h.toFixed(6) + st;
     if(key !== last){ last = key; DEF.forEach(o => { const arr = o.g.attributes.position.array, v = V(0, 0, 0); for(let i = 0; i < arr.length; i += 3){ v.set(o.P0[i], o.P0[i + 1], o.P0[i + 2]); tw(v, a).applyMatrix4(BM); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
@@ -18452,7 +18452,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
       const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
-    curb.position.x = xc; const op = cl((gx1 - cA - xc)/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
+    curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
     [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const r = placePatch(m, c, K.cam0), e = PG[i].el; if(e){ e.textContent = Math.round(r*100) + '%'; e.style.color = '#' + m.material.color.getHexString(); } });
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
