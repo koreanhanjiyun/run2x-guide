@@ -1250,36 +1250,27 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const r0 = BK.R - 0.016, pts = TLOOP.map(([y, b], k) => k === TLOOP.length - 1 ? L(Math.sin(a)*(r0 + y), Math.cos(a)*(r0 + y), b) : L(Math.sin(a)*(rr + y), Math.cos(a)*(rr + y), pz + b));
     const nrm = pts.map((p, k) => { const n = pts[Math.min(pts.length - 1, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).cross(wv).normalize(); n.w = wv; return n; });
     return { pts, nrm }; };
-  /* 랩 벨트 경로 (12-04 다시): 고정부 고리 → 허벅지 단면 원에 접하는 점(외접점)까지 직선 (이 직선이 시트 옆벽 구멍을 지남)
-     → 허벅지를 위로 감아 → 텅 앞 곧은 끝(E)으로 나가는 접점에서 떠나 E 까지 직선. 허벅지 단면 = 허벅지 축(엉덩이 → 무릎)에 수직, x 1.12 에서 반지름 0.065 + 6 mm.
-     띠 폭 방향: 고리(tw) → 구멍(x, 구멍 긴 방향) → 허벅지(축 방향) → 텅(버클 면 안 접선)으로 고정해 사이를 섞음 → 버클에서 거의 세워져 나와 서서히 눕으며 허벅지를 감음 */
+  /* 랩 벨트 경로: 아래 lapPath (옆에서 본 직선 + 몸 표면으로 밀림) */
   const LAPW = {};
   const lapPath = (i, sd) => { if(LAPW[sd]) return LAPW[sd];
-    const A = lapA[i - 2], E = tLoop(i, 0).pts[TLOOP.length - 1], xh = new T.Vector3(1, 0, 0);
-    const X0 = thru(A)[LOOP.length - 1];   /* 고정부 고리에서 나가는 점. 여기서 허벅지 접점까지 직선이 시트 옆벽 구멍(y 0.206, x 1.089)을 지남 */
-    const hip = new T.Vector3(SEAT_POSE.hip[0], SEAT_POSE.hip[1], sd*0.1), ax = new T.Vector3(1.45, 0.34, sd*0.11).sub(hip).normalize(), C = hip.clone().addScaledVector(ax, (1.12 - hip.x)/ax.x), R = 0.071;
-    const e1 = new T.Vector3(0, 1, 0).addScaledVector(ax, -ax.y).normalize(), e2 = ax.clone().cross(e1).normalize(); if(e2.z*sd < 0) e2.negate();   /* 단면 좌표: u = 바깥(e2), v = 위(e1) */
-    const pr = Q => { const d = Q.clone().sub(C); return [d.dot(e2), d.dot(e1), d.dot(ax)]; }, at = (th, s) => C.clone().addScaledVector(e2, R*Math.cos(th)).addScaledVector(e1, R*Math.sin(th)).addScaledVector(ax, s);
-    const tang = (q, sg) => { const d = Math.hypot(q[0], q[1]), th = Math.atan2(q[1], q[0]), al = Math.acos(Math.min(1, R/d));   /* 바깥 → 위(반시계)로 감는 쪽 접점 */
-      for(const t of [th + al, th - al]){ const vx = q[0] - R*Math.cos(t), vy = q[1] - R*Math.sin(t); if(sg*(-vx*Math.sin(t) + vy*Math.cos(t)) > 0) return t; } return th; };
-    const qH = pr(X0), qE = pr(E), tH = tang(qH, -1); let tE = tang(qE, 1); while(tE < tH) tE += 2*Math.PI;
-    const n = Math.max(3, Math.ceil((tE - tH)/0.15)), arc = [], arcN = [];
-    for(let k = 0; k <= n; k++){ const f = k/n, th = tH + (tE - tH)*f, P = at(th, qE[2]);   /* 허벅지를 감는 곳은 텅 바로 옆 한 단면 (축 방향으로 미끄러지며 감지 않음) */ arc.push(P); const m = e2.clone().multiplyScalar(Math.cos(th)).addScaledVector(e1, Math.sin(th)); m.w = ax; arcN.push(m); }
-    const wv = tLoop(i, 0).nrm[TLOOP.length - 1].w, nE = new T.Vector3(); nE.w = wv;
-    /* 직선 구간(고리 → 구멍 → 허벅지 접점, 허벅지 → E)은 1 cm 마다 점을 채움: 점 간격이 고르지 않으면 곡선 보간이 직선을 구불거리게 함 */
-    const K = [...thru(A).map((p, k) => [p, thruN(A)[k]]), ...arc.map((p, k) => [p, arcN[k]]), [E, nE]], pre = [], preN = [];
-    K.forEach(([p, n], k) => { if(k){ const [q, m] = K[k - 1], d = p.distanceTo(q), nn = Math.floor(d/0.01);
-        for(let j = 1; j < nn; j++){ const f = j/nn, w0 = m.w, w1 = n.w.dot(w0) < 0 ? n.w.clone().negate() : n.w, x = q.clone().lerp(p, f), mm = new T.Vector3(); mm.w = w0.clone().lerp(w1, f).normalize(); pre.push(x); preN.push(mm); } }
-      pre.push(p); preN.push(n); });
-    preN.forEach((n, k) => { const dv = pre[Math.min(pre.length - 1, k + 1)].clone().sub(pre[Math.max(0, k - 1)]), w = n.w; n.copy(dv.cross(w).normalize()); n.w = w; });   /* 면 법선 = 진행 방향 × 폭 방향 */
-    return (LAPW[sd] = { pre, preN }); };
+    /* 12-04 다시: 고정부 고리 끝(X0) → 텅 앞 곧은 끝(E) 직선 (옆에서 보면 한 줄, 시트 옆벽 구멍 y 0.200 · x 1.086 을 지남).
+       1 cm 마다 점을 두고 폭 방향은 고리(tw) → 텅(wv)으로 섞음. 몸통 · 허벅지와 겹치는 점은 strapGeo 가 몸 표면 위로 밀고(폭은 표면에 눕힘) 고르게 다듬음 */
+    const A = lapA[i - 2], E = tLoop(i, 0).pts[TLOOP.length - 1], wv = tLoop(i, 0).nrm[TLOOP.length - 1].w, TH = thru(A), THN = thruN(A), X0 = TH[TH.length - 1], tw0 = THN[THN.length - 1].w;
+    /* 끝 6 cm 는 텅 방향으로 휘어 들어감: 2차 베지어 X0 → Q(E 에서 텅 바깥쪽 6 cm) → E. 폭도 이 구간에서 W → TW */
+    const tD = E.clone().sub(tLoop(i, 0).pts[TLOOP.length - 2]).normalize(), Q = E.clone().addScaledVector(tD, 0.06);
+    const bz = f => X0.clone().multiplyScalar((1 - f)*(1 - f)).addScaledVector(Q, 2*f*(1 - f)).addScaledVector(E, f*f);
+    const pre = [...TH], preN = [...THN], wl = TH.map(() => W), Lb = X0.distanceTo(Q) + Q.distanceTo(E), nn = Math.floor(Lb/0.01), w1 = wv.dot(tw0) < 0 ? wv.clone().negate() : wv;
+    for(let k = 1; k < nn; k++){ const f = k/nn, P = bz(f), dv = bz(Math.min(1, f + 0.01)).sub(bz(Math.max(0, f - 0.01))), w = tw0.clone().lerp(w1, f).normalize();
+      pre.push(P); preN.push(dv.cross(w).normalize()); wl.push(TW + (W - TW)*Math.min(1, P.distanceTo(E)/0.06)); }   /* 폭 고정 안 함 → 몸에 밀리면 표면에 눕음 */
+    const nE = E.clone().sub(Q).cross(wv).normalize(); nE.w = wv; pre.push(E); preN.push(nE); wl.push(TW);
+    return (LAPW[sd] = { pre, preN, wl }); };
   /* 한 벨트의 점 · 면 법선 · 폭 (텅 감기 = TW, 나머지 W) */
   const stDef = (i, end, e) => { const sl = BK.slots[i], sd = sl.sd;
     if(Z){ const d = radW(sl.a*Math.PI/180); return { pts:[end, end.clone().addScaledVector(d, 0.05), end.clone().addScaledVector(d, 0.1)], nrm:Nb, w:W }; }   /* 확대 그림: 짧은 벨트 끝 */
     const TL0 = tLoop(i, e), nL = TLOOP.length;
     if(sl.k === 'sh') return { pts:[...TL0.pts, ...sp[i].pts], nrm:[...TL0.nrm, ...sp[i].nrm], w:[...Array(nL).fill(TW), ...sp[i].pts.map(() => W)] };
     const LP = lapPath(i, sd);
-    return { pts:[...LP.pre, ...TL0.pts.reverse().slice(1)], nrm:[...LP.preN, ...TL0.nrm.reverse().slice(1)], w:[...LP.pre.slice(0, -1).map(() => W), ...Array(nL).fill(TW)] }; };   /* E 는 LP 끝에 들어 있음 */
+    return { pts:[...LP.pre, ...TL0.pts.reverse().slice(1)], nrm:[...LP.preN, ...TL0.nrm.reverse().slice(1)], w:[...LP.wl, ...Array(nL - 1).fill(TW)] }; };   /* E 는 LP 끝에 들어 있음 */
   /* 안티서브 벨트 2: 몸체 아래 고리 → 다리 사이 → 앉는 판의 사각 구멍(REF4: x 1.254 ~ 1.314, z ±0.06) → 판 아래에서 양쪽으로 갈라져 아래 옆 관(Mb → Fb)의 탭에 고정 (풀리지 않음) */
   const xa = 1.30, [yaT, zaT] = sideAt(xa);
   /* 띠 면: 고리에서는 버클 면(Nb), 다리 사이로 내려가며 허벅지 안쪽을 보도록(±z) 돌아 허벅지를 감고, 구멍 옆 모서리(z ±0.06)를 감아 꺾인 뒤 판 아래에서는 바닥을 봄(y) */
