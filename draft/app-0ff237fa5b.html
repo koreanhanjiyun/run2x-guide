@@ -17345,6 +17345,10 @@ function FW_BUILD(kit){
   for(let i = 0; i < nv*3; i++) FW_V[i] = dv.getInt16(8 + 2*i, true)/80000 + FW_MESH.o[i % 3];
   let fo = 8 + nv*6; fo += (4 - fo % 4) % 4; const FW_F = Array.from({length:nf*3}, (_, i) => nv > 65535 ? dv.getUint32(fo + 4*i, true) : dv.getUint16(fo + 2*i, true));
   const ib = b8(FW_MESH.in), idv = new DataView(ib.buffer), FW_IN = Array.from({length:ib.length/(nf > 65535 ? 4 : 2)}, (_, i) => nf > 65535 ? idv.getUint32(4*i, true) : idv.getUint16(2*i, true));
+  /* 어깨 뒤 위쪽 세로 테두리 판(가운데 x 0.53 + 양옆 비스듬한 두 장)의 드라이버 쪽 면이 FW_IN 에 빠져 있어 더함 (12-04): 바깥 법선이 앞(+x)을 보는 y 0.62 위 · x 0.57 앞 면 */
+  { const has = new Set(FW_IN), Q = i => new T.Vector3(FW_V[3*i], FW_V[3*i + 1], FW_V[3*i + 2]);
+    for(let f = 0; f < nf; f++){ if(has.has(f)) continue; const A = Q(FW_F[3*f]), B = Q(FW_F[3*f + 1]), C = Q(FW_F[3*f + 2]), n = B.clone().sub(A).cross(C.clone().sub(A)).normalize(), cy = (A.y + B.y + C.y)/3, cx = (A.x + B.x + C.x)/3;
+      if(n.x > 0.85 && cy > 0.62 && cx < 0.57) FW_IN.push(f); } }
   /* 알루미늄층: 꼭짓점 공유 + 면 번호 → 모서리 선은 면 이웃으로 셈(가는 삼각형 · 반올림으로 생기던 깨진 선 없음), 음영은 모서리 각으로 나눔 */
   const shell = creasedGeo(T, FW_V, FW_F, 30); shell.userData.inkPI = FW_F;
   root.add(part(shell, kit.toon(0x9aa3b0, {side:T.DoubleSide}), {edges:25}));
@@ -18306,7 +18310,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const root = new T.Group(); scene.add(root);
   const V = (...a) => new T.Vector3(...a), cl = (t, a, b) => Math.min(b, Math.max(a, t));
   const { L, Rr, tubes, weld, r1, r2 } = FRAME_GEO(T), H = SUSP_HP.F;
-  const xR = -0.10, xF = 2.18, yA = 0.30, frac = x => cl((x - xR)/(xF - xR), 0, 1);
+  /* 프레임 비틀림 분포 (12-04): 강성이 약한 곳에 몰림. 프론트 롤후프(x 1.42) ~ 앞 서스 받침(Ab x 1.77) 칸 = 1, 그 뒤(메인 롤후프 포함) = 0.12 (길이당 비틀림 비).
+     비트는 힘은 앞 서스 받침에서 들어오므로 그 앞(벌크헤드까지)은 비틀림이 더 늘지 않음 → 약한 차체는 앞 칸만 비틀리고 메인 롤후프는 거의 그대로. 강한 차체는 비틀림 0 */
+  const xR = -0.10, xF = 2.18, xH = 1.42, xS = 1.77, KR = 0.12, yA = 0.30;
+  const cum = x => { x = cl(x, xR, xF); return KR*(Math.min(x, xH) - xR) + cl(x - xH, 0, xS - xH); }, frac = x => cum(x)/cum(xF);
   /* 프레임 비틀림: 뒤 끝 0, 앞으로 갈수록 큼, 축 = 높이 yA 의 차 중심선, + = 왼쪽(+z)이 올라감 */
   const tw = (v, th) => { const a = th*frac(v.x), c = Math.cos(a), s = Math.sin(a), y = v.y - yA, z = v.z; v.y = yA + c*y + s*z; v.z = -s*y + c*z; return v; };
   const twM = a => new T.Matrix4().makeTranslation(0, yA, 0).multiply(new T.Matrix4().makeRotationX(-a)).multiply(new T.Matrix4().makeTranslation(0, -yA, 0));
