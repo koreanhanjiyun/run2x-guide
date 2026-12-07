@@ -741,15 +741,18 @@ const DRV = (() => { const k = 1740/1741, L = { hn:0.2429*k, tr:0.6033*k, ua:0.2
   const at = (t, nc) => { const F = fr(t); return [F.p[0] + F.n[0]*nc, F.p[1] + F.n[1]*nc]; };
   /* 몸통 단면 [t(등 따라 m), 반폭 a, 반두께 b]: 골반 → 허리 → 가슴 → 어깨선 → 승모(낮게) → 목 밑 */
   const SEC = [[-0.06, 0.15, 0.095], [0, 0.168, 0.108], [0.12, 0.152, 0.098], [0.25, 0.160, 0.104], [0.36, 0.170, 0.114], [0.45, 0.176, 0.110], [0.50, 0.174, 0.100], [tC7 - 0.05, 0.150, 0.082], [tC7 - 0.02, 0.10, 0.066], [tC7, 0.07, 0.056], [tC7 + 0.012, 0.0, 0.03]];
-  const sec = t => { if(t <= SEC[0][0]) return SEC[0]; for(let i = 1; i < SEC.length; i++) if(t <= SEC[i][0]){ const a = SEC[i - 1], b = SEC[i], f = (t - a[0])/(b[0] - a[0]), s = f*f*(3 - 2*f); return [t, a[1] + (b[1] - a[1])*s, a[2] + (b[2] - a[2])*s]; } return SEC[SEC.length - 1]; };
+  const sec = t => { if(t <= SEC[0][0]) return SEC[0]; const n = SEC.length; if(t >= SEC[n - 1][0]) return SEC[n - 1];   /* 3차 에르미트 (마디에서 기울기 이어짐 → 가슴 면이 울퉁불퉁하지 않음) */
+    let i = 1; while(t > SEC[i][0]) i++; const a = SEC[i - 1], b = SEC[i], h = b[0] - a[0], f = (t - a[0])/h, m = (k, c) => { const p = SEC[Math.max(0, k - 1)], q = SEC[Math.min(n - 1, k + 1)]; return (q[c] - p[c])/(q[0] - p[0]); };
+    const h00 = 2*f*f*f - 3*f*f + 1, h10 = f*f*f - 2*f*f + f, h01 = -2*f*f*f + 3*f*f, h11 = f*f*f - f*f, v = c => Math.max(0, h00*a[c] + h10*h*m(i - 1, c) + h01*b[c] + h11*h*m(i, c)); return [t, v(1), v(2)]; };
   /* 점 p(옆 좌표) → 등뼈 좌표 (t, nc): 등 곡선의 가장 가까운 법선 단면 */
-  const loc = (x, y) => { let best = null, bd = 1e9; for(let i = 0; i <= NB; i++){ const t = T0 + i*DT, F = fr(t), vx = x - F.p[0], vy = y - F.p[1], dd = vx*vx + vy*vy; if(dd < bd){ bd = dd; best = { t:t + vx*F.d[0] + vy*F.d[1], nc:vx*F.n[0] + vy*F.n[1] }; } } return best; };
+  const loc = (x, y) => { const tryI = (i0, i1, st, bb) => { for(let i = Math.max(0, i0); i <= Math.min(NB, i1); i += st){ const q = BB[i], dd = (x - q[0])*(x - q[0]) + (y - q[1])*(y - q[1]); if(dd < bb.d){ bb.d = dd; bb.i = i; } } return bb; };   /* 거칠게(10칸) → 가까운 곳만 촘촘히: 벨트 다시 그릴 때 버벅임 없게 */
+    const b0 = tryI(0, NB, 10, { d:1e9, i:0 }), b1 = tryI(b0.i - 10, b0.i + 10, 1, { d:1e9, i:b0.i }), t = T0 + b1.i*DT, F = fr(t), vx = x - F.p[0], vy = y - F.p[1]; return { t:t + vx*F.d[0] + vy*F.d[1], nc:vx*F.n[0] + vy*F.n[1] }; };
   const TB = 0.003, F0 = fr(0), H = [F0.p[0] + F0.n[0]*0.115, F0.p[1] + F0.n[1]*0.115];   /* 등과 등받이 사이 · 엉덩이 관절 (등 표면에서 115 mm) */
   const N0 = at(tC7 - 0.012, TB + 0.06), NA = 10*Math.PI/180, nu = [Math.sin(NA), Math.cos(NA)];   /* 목 밑 · 목 방향(수직에서 앞으로 10°: 노면을 봄) */
   const PITCH = -0.10, vx = [N0[0] + nu[0]*L.hn, N0[1] + nu[1]*L.hn], HC = [vx[0] - nu[0]*0.085 + Math.cos(PITCH)*0.02, vx[1] - nu[1]*0.085 + Math.sin(PITCH)*0.02];   /* 정수리 → 머리 가운데, 얼굴은 앞 아래로 약 6° */
   const SH = at(tC7 - 0.07, 0.075), SHZ = 0.175;   /* 어깨 관절 (어깨 너비 약 400 mm) */
   const sb = sec(0.03), BKp = at(0.03, TB + 2*sb[2] + 0.024), BKn = fr(0.03).n;   /* 버클: 아랫배 앞 */
-  return { L, tC7, SEC, sec, fr, at, loc, TB, C7, H, N0, nu, HC, PITCH, HELM:{ rx:0.148, ry:0.132, rz:0.128 }, SH, SHZ, HIPZ:0.10, ANK:[1.95, 0.25], ANKZ:0.09, BK:BKp, BKN:BKn }; })();
+  return { L, tC7, SEC, sec, fr, at, loc, TB, C7, H, N0, NP:[N0[0] - nu[0]*0.04, N0[1] - nu[1]*0.04], nu, HC, PITCH, HELM:{ rx:0.148, ry:0.132, rz:0.128 }, SH, SHZ, HIPZ:0.10, ANK:[1.95, 0.25], ANKZ:0.09, BK:BKp, BKN:BKn }; })();
 const HELM = { x:DRV.HC[0], y:DRV.HC[1], r:0.14 };
 /* 드라이버 (실선): 헬멧(바이저) · 몸통 · 팔 · 다리 · 핸들. turned = 핸들을 90° 돌려 왼손이 핸들 맨 위, 오른손이 맨 아래 */
 const WHEEL = { x:1.27, y:0.53, r:0.13, tilt:0.35 };   /* 핸들 가운데 · 반지름 · 뒤로 기운 각(rad) */
@@ -759,7 +762,7 @@ function drvKnee(T, A, B, l1, l2, hint){ const ab = B.clone().sub(A), r = ab.len
   const x = (l1*l1 - l2*l2 + r*r)/(2*r), h = Math.sqrt(Math.max(0, l1*l1 - x*x)), w = hint.clone().addScaledVector(u, -hint.dot(u)).normalize(); return A.clone().addScaledVector(u, x).addScaledVector(w, h); }
 /* 관절 위치 (세계): 팔(손 자리 turned 따라) · 다리. 손목은 꺾지 않음: 손 = 하완 연장선 위 (손바닥 가운데 = 핸들 테) */
 function drvJoints(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0), D = DRV, J = { arm:[], leg:[] };
-  [1, -1].forEach(sd => { const S = P(D.SH[0], D.SH[1], sd*D.SHZ), G = P(...(turned ? (sd > 0 ? wheelPt(0) : wheelPt(Math.PI)) : wheelPt(sd*Math.PI/2))), hint = P(-0.1, -1, sd*0.32);
+  [1, -1].forEach(sd => { const S = P(D.SH[0], D.SH[1], sd*D.SHZ), G = P(...(turned ? (sd > 0 ? wheelPt(0) : wheelPt(Math.PI)) : wheelPt(sd*Math.PI/2))), hint = turned ? P(-0.3, -0.3, sd*1) : P(-0.1, -1, sd*0.32);
     let W = G.clone().addScaledVector(G.clone().sub(S).normalize(), -0.05), E = null;
     for(let it = 0; it < 8; it++){ E = drvKnee(T, S, W, D.L.ua, D.L.fa, hint); W = G.clone().addScaledVector(W.clone().sub(E).normalize(), -0.05); }
     J.arm.push({ sd, S, E, W, G });
@@ -774,11 +777,11 @@ function drvBody(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0),
   J.arm.forEach(a => { cap.push({ k:'shoulder', a:a.S, b:a.S, r1:0.056, r2:0.056 }, { k:'uarm', a:a.S, b:a.E, r1:0.049, r2:0.040 }, { k:'farm', a:a.E, b:a.W, r1:0.040, r2:0.028 }); });
   J.leg.forEach(l => { cap.push({ k:'thigh', a:l.H, b:l.K, r1:0.080, r2:0.056 }, { k:'shank', a:l.K, b:l.K.clone().lerp(l.A, 0.3), r1:0.054, r2:0.058 }, { k:'shank', a:l.K.clone().lerp(l.A, 0.3), b:l.A, r1:0.058, r2:0.036 }); });
   const N0 = P(D.N0[0], D.N0[1]), nu = P(D.nu[0], D.nu[1]), HC = P(D.HC[0], D.HC[1]);
-  cap.push({ k:'neck', a:N0.clone().addScaledVector(nu, -0.04), b:N0.clone().addScaledVector(nu, 0.12), r1:0.058, r2:0.050 });   /* 목: 승모 위로 보이게 */
+  cap.push({ k:'neck', a:N0.clone().addScaledVector(nu, -0.04), b:N0.clone().addScaledVector(nu, 0.12), r1:0.058, r2:0.050 });   /* 목: 승모 위로 보이게. 아래 끝 구의 가운데(NP) = 머리를 돌리는 축 → 돌아도 목 아래가 튀어나오지 않음 */
   return { J, cap, ell, N0, HC }; }
 /* 몸통 덩어리: 등뼈 곡선을 따라 단면 고리를 이어 붙인 매끈한 면 */
-function drvTorsoGeo(T){ const D = DRV, NA = 40, ts = [], pos = [], idx = [];
-  for(let t = D.SEC[0][0]; t < D.SEC[D.SEC.length - 1][0] - 1e-6; t += 0.008) ts.push(t); ts.push(D.SEC[D.SEC.length - 1][0] - 0.0005);
+function drvTorsoGeo(T){ const D = DRV, NA = 56, ts = [], pos = [], idx = [];
+  for(let t = D.SEC[0][0]; t < D.SEC[D.SEC.length - 1][0] - 1e-6; t += 0.005) ts.push(t); ts.push(D.SEC[D.SEC.length - 1][0] - 0.0005);
   ts.forEach(t => { const [, a, b] = D.sec(t); for(let j = 0; j < NA; j++){ const q = j/NA*Math.PI*2, p = D.at(t, D.TB + b - b*Math.cos(q)); pos.push(p[0], p[1], a*Math.sin(q)); } });
   for(let i = 0; i < ts.length - 1; i++) for(let j = 0; j < NA; j++){ const a = i*NA + j, b = i*NA + (j + 1)%NA, c = a + NA, e = b + NA; idx.push(a, b, c, b, e, c); }
   const c0 = D.at(ts[0], D.TB + D.sec(ts[0])[2]); pos.push(c0[0], c0[1], 0); const i0 = pos.length/3 - 1; for(let j = 0; j < NA; j++) idx.push(i0, (j + 1)%NA, j);   /* 아래 마개 (골반 안) */
@@ -1180,7 +1183,7 @@ const SEAT0_V = [0.6188,0.5693,0.16,0.6519,0.5795,0.18,0.6642,0.5808,0.187,0.678
 const SEAT0_F = [5,6,7,3,4,5,1,2,3,1,3,5,0,5,7,0,1,5,13,15,14,11,13,12,10,13,11,8,10,9,8,13,10,16,15,13,16,13,8,14,15,7,6,14,7,15,17,18,15,18,7,7,18,19,7,19,0,20,21,22,24,22,23,24,20,22,25,20,24,17,24,26,17,25,24,26,27,18,17,26,18,30,32,31,29,32,30,29,28,32,19,28,29,18,27,28,18,28,19,25,17,33,34,25,33,35,17,15,35,33,17,16,36,35,16,34,36,16,35,15,16,25,34,0,7,37,38,0,37,38,39,1,38,1,0,5,43,40,4,42,43,4,43,5,3,42,4,2,41,42,2,42,3,2,39,41,1,39,2,40,44,6,5,40,6,6,37,7,44,37,6,40,37,44,39,42,41,39,43,42,39,40,43,38,37,40,38,40,39,9,45,8,10,46,45,10,45,9,11,47,46,11,46,10,12,48,47,12,47,11,13,48,12,49,16,8,49,8,45,16,50,15,49,50,16,14,15,50,51,14,50,13,51,48,13,14,51,48,51,50,46,47,48,45,46,48,49,48,50,49,45,48,14,52,53,14,53,15,54,15,53,54,7,15,54,55,6,54,6,7,6,55,52,6,52,14,52,54,53,55,54,52,18,17,56,18,56,57,7,58,59,7,59,15,56,58,57,59,58,56,58,7,18,58,18,57,15,59,56,15,56,17,0,19,60,0,60,61,0,61,62,0,62,7,19,18,63,19,63,60,61,60,63,62,61,63,7,62,63,7,63,18,23,67,24,23,66,67,22,65,66,22,66,23,21,64,65,21,65,22,20,64,21,68,64,20,25,68,20,69,25,17,69,68,25,26,69,17,26,70,69,70,24,67,26,24,70,64,66,65,64,67,66,68,67,64,69,70,67,69,67,68,17,71,72,17,72,26,17,18,73,71,17,73,73,27,74,18,27,73,26,72,74,26,74,27,72,73,74,71,73,72,76,19,75,76,18,19,75,29,77,19,29,75,30,78,77,30,77,29,31,79,78,31,78,30,32,79,31,32,80,79,28,81,80,28,80,32,27,82,81,27,81,28,27,18,76,27,76,82,77,78,79,77,80,81,77,79,80,75,77,81,76,81,82,76,75,81,84,83,25,84,25,16,83,90,86,89,90,83,87,85,86,87,86,90,84,87,88,84,88,89,84,85,87,84,89,83,84,15,85,16,15,84,83,86,17,25,83,17,85,15,17,85,17,86,89,33,90,34,33,89,35,90,33,35,87,90,35,36,88,35,88,87,88,36,34,88,34,89];
 /* 시트 · 드라이버를 이 프레임의 메인 롤후프(x 0.67)에 맞추려고 REF4 시트를 앞으로 옮긴 양. 드라이버 자세는 등받이 · 앉는 판에 몸통(반지름 0.11)이 닿게 계산 */
 const SEAT_DX = 0.065;
-const SEAT_POSE = { hip:DRV.H, sh:DRV.N0, helm:{ x:HELM.x, y:HELM.y, r:Math.hypot(DRV.HELM.rx*Math.cos(DRV.PITCH), DRV.HELM.ry*Math.sin(DRV.PITCH)) } };   /* 12-07: 드라이버 모델(DRV)에서 — hip 엉덩이 관절, sh 머리를 돌리는 목 밑, helm.r 헬멧 가장 뒤까지 */
+const SEAT_POSE = { hip:DRV.H, sh:DRV.NP, helm:{ x:HELM.x, y:HELM.y, r:Math.hypot(DRV.HELM.rx*Math.cos(DRV.PITCH), DRV.HELM.ry*Math.sin(DRV.PITCH)) } };   /* 12-07: 드라이버 모델(DRV)에서 — hip 엉덩이 관절, sh 머리를 돌리는 목 밑, helm.r 헬멧 가장 뒤까지 */
 const SEAT_BAR_X = 0.605, SEAT_BAR_Y = 0.566, SEAT_BAR_Z = 0.265;   /* 숄더 하니스 바 (12-07, REF4 프레임에서 잰 값): 메인 롤후프(x 0.67) 뒤 6.5 cm, 높이 0.566, 길이 ±0.265 — 양 끝은 짧은 관으로 롤후프 다리에 이음 */
 /* 시트 자세 드라이버의 몸 캡슐 (DRIVER 와 같은 치수): 몸통 · 목 · 헬멧 · 팔 · 다리 */
 function seatBodyCaps(T){ const D = DRV, BD = drvBody(T), caps = BD.cap.map(c => [c.a, c.b, c.r1, c.r2]);
@@ -1216,16 +1219,17 @@ function strapGeo(T, pts, w, up, caps, o){ const GAP = o && o.gap != null ? o.ga
     const a = p.clone().add(s), b = p.clone().sub(s); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); if(i < N) idx.push(2*i, 2*i + 1, 2*i + 2, 2*i + 1, 2*i + 3, 2*i + 2); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* 어깨(몸통 끝 구 S, 반지름 r) 위를 넘어 바 B 로 가는 벨트의 옆 단면: 가슴 앞에서 올라와 구를 감고, 접점 Q 에서 바까지 곧게 */
-function shoulderPath(T, B, z){ const D = DRV, rb = 0.0125 + 0.006,   /* 바 위 ㄷ자 가이드 바닥판(3 mm) 위로 감김 */ IN = 0.008, front = [], back = [];
+function shoulderPath(T, B, z, E2){ const D = DRV, rb = 0.0125 + 0.006,   /* 바 위 ㄷ자 가이드 바닥판(3 mm) 위로 감김 */ IN = 0.008, front = [], back = [];
   /* 12-07 다시: 드라이버 몸통 덩어리의 z 단면(벨트 두께만큼 부풀림)을 가슴 앞 → 어깨 위 → 바까지 팽팽하게 = 단면 + 바 원의 볼록 껍질을 따라감 */
   for(let t = 0.25; t <= D.SEC[D.SEC.length - 1][0]; t += 0.005){ const [, a, b] = D.sec(t), A = a + IN, Bh = b + IN; if(Math.abs(z) >= A) break; const kq = Math.sqrt(1 - (z/A)*(z/A)); front.push(D.at(t, D.TB + b + Bh*kq)); if(t > 0.45) back.push(D.at(t, D.TB + b - Bh*kq)); }
-  const cl = [...front, ...back.reverse()]; for(let k = 0; k < 48; k++){ const q = k/48*Math.PI*2; cl.push([B.x + rb*Math.cos(q), B.y + rb*Math.sin(q)]); }
+  const cl = [...front, ...back.reverse()]; if(E2) cl.push(E2); for(let k = 0; k < 48; k++){ const q = k/48*Math.PI*2; cl.push([B.x + rb*Math.cos(q), B.y + rb*Math.sin(q)]); }
   const srt = cl.slice().sort((u, v) => u[0] - v[0] || u[1] - v[1]), cr = (o, a, b) => (a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]), lo = [], up = [];
   srt.forEach(p => { while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
   srt.slice().reverse().forEach(p => { while(up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); });
   const hull = lo.slice(0, -1).concat(up.slice(0, -1)), onBar = p => Math.abs(Math.hypot(p[0] - B.x, p[1] - B.y) - rb) < 1e-6;   /* 반시계 방향 */
-  let k0 = hull.indexOf(front[0]); if(k0 < 0) k0 = 0; const path = [];
+  let k0 = hull.indexOf(E2 || front[0]); if(k0 < 0) k0 = 0; const path = [];   /* 12-07: 텅 앞 끝(E2)에서 어깨 단면에 접하는 직선으로 곧장 → 어깨 위를 타고 → 바 */
   for(let k = 0; k < hull.length; k++){ const p = hull[(k0 + k)%hull.length]; path.push(p); if(onBar(p)) break; }
+  if(E2 && path[0] === E2) path.shift();
   const pts = path.map(p => new T.Vector3(p[0], p[1], z)), nrm = path.map((p, k) => { const a = path[Math.max(0, k - 1)], b = path[Math.min(path.length - 1, k + 1)]; return new T.Vector3(b[1] - a[1], -(b[0] - a[0]), 0).normalize(); });
   /* 숄더 하니스 바(반지름 0.0125)를 위 → 뒤 → 아래 → 앞으로 한 바퀴 감고 들어온 벨트 아래에서 끝남 */
   const Tb = path[path.length - 1], at0 = Math.atan2(Tb[1] - B.y, Tb[0] - B.x);
@@ -1315,7 +1319,8 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   /* 벨트 띠 (텅이 움직이면 다시 만듦) */
   const mk = () => { const m = new T.Mesh(new T.BufferGeometry(), belt); root.add(m); return m; };
   const sp = [], lapA = [], asb = [], straps = BK.slots.map(() => mk());
-  BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, z), z)); }
+  const spAt = i => { if(sp[i]) return sp[i]; const z = BK.slots[i].sd*0.09, tp = tLoop(i, 0).pts, E = tp[tp.length - 1]; return (sp[i] = shoulderPath(T, new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, z), z, [E.x, E.y])); };   /* 텅 감기(tLoop)가 정해진 뒤 계산 */
+  BK.slots.forEach(sl => {
     });
   const radW = a => X.clone().multiplyScalar(Math.sin(a)).addScaledVector(Y, Math.cos(a));   /* 버클 면 안 바깥 방향 (세계) */
   /* 텅 감기 (12-04): 벨트 쪽에서 온 띠가 텅 막대(구멍 위 끝 y 0.033 ~ 텅 끝 0.038) 앞면을 지나 구멍 쪽 막대 모서리를 반 바퀴 돌아 구멍으로 빠지고,
@@ -1331,7 +1336,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     /* 띠가 허벅지(캡슐 축 a → b)에 처음 닿는 곳에서 표면에 납작하게 놓이는 폭 방향 = 진행 방향 × 표면 법선 → 고리 창 폭을 이 방향으로 (12-07) */
     const LG = drvJoints(T).leg.find(l => l.sd === sl.sd), ta = LG.H, tb = LG.K, t0 = Q.clone().sub(Tc).normalize(), sg = new T.Line3(ta, tb), cp = new T.Vector3();
     let best = 1e9, nC = null; for(let k = 0; k <= 200; k++){ const q = Tc.clone().addScaledVector(t0, Tc.distanceTo(Q)*k/200); sg.closestPointToPoint(q, true, cp); const d = q.distanceTo(cp); if(d < best){ best = d; nC = q.clone().sub(cp).normalize(); } }
-    lapA.push(tab(Tc, t0, tubeAx(sl.sd), Q, t0.clone().cross(nC))); });
+    lapA.push(tab(Tc, t0, tubeAx(sl.sd), Q, tLoop(i, 0).nrm[nT - 1].w)); });   /* 12-07: 고리 창 폭 = 텅 폭 방향 → 직선 구간에서 띠가 꼬이지 않음 */
   /* 랩 벨트 경로: 아래 lapPath (옆에서 본 직선 + 몸 표면으로 밀림) */
   const LAPW = {};
   const lapPath = (i, sd) => { if(LAPW[sd]) return LAPW[sd];
@@ -1354,7 +1359,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const stDef = (i, end, e) => { const sl = BK.slots[i], sd = sl.sd;
     if(Z){ const d = radW(sl.a*Math.PI/180); return { pts:[end, end.clone().addScaledVector(d, 0.05), end.clone().addScaledVector(d, 0.1)], nrm:Nb, w:W }; }   /* 확대 그림: 짧은 벨트 끝 */
     const TL0 = tLoop(i, e), nL = TLOOP.length;
-    if(sl.k === 'sh') return { pts:[...TL0.pts, ...sp[i].pts], nrm:[...TL0.nrm, ...sp[i].nrm], w:[...Array(nL).fill(TW), ...sp[i].pts.map(() => W)] };
+    if(sl.k === 'sh') return { pts:[...TL0.pts, ...spAt(i).pts], nrm:[...TL0.nrm, ...spAt(i).nrm], w:[...Array(nL).fill(TW), ...spAt(i).pts.map(() => W)] };
     const LP = lapPath(i, sd);
     return { pts:[...LP.pre, ...TL0.pts.reverse().slice(1)], nrm:[...LP.preN, ...TL0.nrm.reverse().slice(1)], w:[...LP.wl, ...Array(nL - 1).fill(TW)] }; };   /* E 는 LP 끝에 들어 있음 */
   /* 안티서브 벨트 2: 몸체 아래 고리 → 다리 사이 → 앉는 판의 사각 구멍(REF4: x 1.254 ~ 1.314, z ±0.06) → 판 아래에서 양쪽으로 갈라져 아래 옆 관(Mb → Fb)의 탭에 고정 (풀리지 않음) */
@@ -1366,8 +1371,12 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const nr = Z ? Nb : [Nb, new T.Vector3(0.4, 0, sd).normalize(), new T.Vector3(0, 0, sd), new T.Vector3(0, 0, sd), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), ...thruN(end).reverse()];
     root.add(part(strapGeo(T, pts, 0.04, nr, caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
-  const setE = e => { if(Math.abs(e - lastE) < 1e-4) return; lastE = e; BK.slots.forEach((sl, i) => { const end = tPose(i, e);
-      straps[i].geometry.dispose(); const D0 = stDef(i, end, e); straps[i].geometry = strapGeo(T, D0.pts, D0.w, D0.nrm, caps, sl.k === 'lap' ? { gap:0.002, snap:0.012 } : null); }); };
+  /* 12-07: 띠는 잠김(e 0) · 풀림(e 1) 두 모양만 몸에 맞춰 한 번 계산해 두고, 그 사이는 꼭짓점을 섞음 (매 프레임 다시 계산하면 버벅임) */
+  const GE = [], mkG = (i, e) => { const sl = BK.slots[i], D0 = stDef(i, tPose(i, e), e); return strapGeo(T, D0.pts, D0.w, D0.nrm, caps, sl.k === 'lap' ? { gap:0.002, snap:0.012 } : null); };
+  const setE = e => { if(Math.abs(e - lastE) < 1e-4) return; lastE = e; BK.slots.forEach((sl, i) => { const ge = GE[i] || (GE[i] = [mkG(i, 0), mkG(i, 1)]); tPose(i, e);
+      const A = ge[0].attributes.position.array, B = ge[1].attributes.position.array, m = straps[i];
+      if(!m.geometry.userData.mix){ m.geometry.dispose(); m.geometry = ge[0].clone(); m.geometry.userData.mix = 1; }
+      const P = m.geometry.attributes.position, Q = P.array; for(let k = 0; k < Q.length; k++) Q[k] = A[k] + (B[k] - A[k])*e; P.needsUpdate = true; m.geometry.computeVertexNormals(); }); };
   const relTag = new T.Object3D(); relTag.position.copy(L(0, 0, 0.02)); root.add(relTag);
   const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2, cl = q => Math.min(1, Math.max(0, q)), Q = BK.t;
   /* 한 바퀴 8 s: 잠김 → 손잡이 90° (1.5 → 2.1 s) → 텅 4개 튀어나옴 (2.1 → 2.45 s) → 풀린 채 머묾 → 손잡이 제자리 (5.0 → 5.5 s) → 텅 다시 꽂음 (5.7 → 6.5 s) */
@@ -1385,7 +1394,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'랩 벨트', at:v => v.copy(stDef(3, tPose(3, Math.max(0, lastE)), Math.max(0, lastE)).pts[1]), side:'B' },
     ] : [
       { name:'숄더 하니스 바 (어깨 높이)', at:v => v.set(SEAT_BAR_X, SEAT_BAR_Y + 0.012, -0.2), side:'T' },
-      { name:'숄더 벨트', at:v => v.copy(sp[1].pts[1]), side:'T' },
+      { name:'숄더 벨트', at:v => v.copy(spAt(1).pts[2]), side:'T' },
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
       { name:'랩 벨트 (골반)', at:v => { const q = lapPath(3, -1).pre; return v.copy(q[q.length - 2]); }, side:'B' },   /* 허벅지를 감는 곳 */
       { name:'퀵 릴리즈 버클', at:v => v.copy(L(0, 0.02, 0.02)), side:'T' },
