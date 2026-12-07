@@ -1028,7 +1028,10 @@ function FW_BUILD(kit){
   F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
   root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.2; g.position.set(x, 0.262, z); root.add(g); });
-  const drv = DRIVER(kit); drv.position.x = 0.10; root.add(drv);
+  /* 시트(반투명) + 시트에 앉은 드라이버 (12-07: 안전벨트 카드와 같은 자세 SEAT_POSE, 시트 위치 SEAT_DX) */
+  { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(SEAT0_V.map((v, i) => i % 3 === 0 ? v + SEAT_DX : v), 3)); g.setIndex(SEAT0_F); g.computeVertexNormals();
+    root.add(part(g, kit.toon(0x59606c, {side:T.DoubleSide, transparent:true, opacity:0.35, depthWrite:false}), {edges:25, outline:false})); }
+  root.add(DRIVER(kit, SEAT_POSE));
   const xb = y => y < 0.403 ? 0.832 - 1.088*(y - 0.25) : 0.59 - 0.575*(y - 0.534);   /* 등 뒤 판 배터리 쪽 면의 x: REF4 아래 판(법선 0.68, 0.74) · 위 판(0.87, 0.50), y 0.403 에서 꺾임 */
   /* 방화벽: 알루미늄층(REF4 셸) + 절연층(드라이버 쪽으로 옮긴 복사) */
   /* REF4 방화벽 셸 풀기: FW_V 꼭짓점(m) · FW_F 면 · FW_IN 드라이버 쪽 면 번호 */
@@ -1187,16 +1190,20 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const sideAt = x => { const t = (x - N.Mb[0])/(N.Fb[0] - N.Mb[0]); return [N.Mb[1] + (N.Fb[1] - N.Mb[1])*t, N.Mb[2] + (N.Fb[2] - N.Mb[2])*t]; };
   /* 벨트 고정점: 관(중심 Tc, 축 ax)에 용접한 탭(끝이 둥근 판, 구멍) + 벨트 끝 금속 고리(구멍 쪽이 둥글고 벨트 쪽으로 넓어지는 판)를 볼트 하나로 겹쳐 고정.
      탭은 관에 수직으로 서고(u), 고리는 볼트 축(b)을 중심으로 돌아 벨트가 당기는 방향 t 를 향함. 벨트 시작점(고리의 벨트 구멍)을 돌려줌 */
-  const tab = (Tc, t, ax, tgt) => { t = t.clone().normalize(); ax = ax.clone().normalize(); const rT = 0.0125, H = 0.03;
-    if(tgt) for(let k = 0; k < 4; k++){ const u0 = t.clone().addScaledVector(ax, -t.dot(ax)).normalize(); t = tgt.clone().sub(Tc.clone().addScaledVector(u0, rT + H)).normalize(); }   /* tgt: 볼트에서 그 점을 곧게 향하도록 (관 중심 기준이면 고리 끝에서 띠가 꺾임) */
-    const u = t.clone().addScaledVector(ax, -t.dot(ax)).normalize(), bA = u.clone().cross(ax).normalize(), tw = t.clone().cross(bA).normalize();
+  const tab = (Tc, t, ax, tgt, wd) => { t = t.clone().normalize(); ax = ax.clone().normalize(); const rT = 0.0125, H = 0.03;
+    /* 판 방향: 기본은 관에 수직(판 = 관 축 · u 면). wd(띠 폭 방향)를 주면 판을 비스듬히 세워 고리 창 폭 = wd 가 되게 함 → 고리에서 나온 띠가 꼬이지 않음 (12-07, 랩 벨트) */
+    const frame = t => { if(!wd){ const u = t.clone().addScaledVector(ax, -t.dot(ax)).normalize(); return { u, xa:ax, bA:u.clone().cross(ax).normalize() }; }
+      const w = wd.clone().addScaledVector(t, -wd.dot(t)).normalize(), bA = w.clone().cross(t).normalize(); let xa = ax.clone().addScaledVector(bA, -ax.dot(bA)).normalize(), u = bA.clone().cross(xa);
+      if(u.dot(t) < 0){ xa.negate(); u.negate(); } return { u, xa, bA }; };
+    if(tgt) for(let k = 0; k < 6; k++){ const u0 = frame(t).u; t = tgt.clone().sub(Tc.clone().addScaledVector(u0, rT + H)).normalize(); }   /* tgt: 볼트에서 그 점을 곧게 향하도록 (관 중심 기준이면 고리 끝에서 띠가 꺾임) */
+    const FR = frame(t), u = FR.u, bA = FR.bA, tw = t.clone().cross(bA).normalize(), xa = FR.xa;
     const P = Tc.clone().addScaledVector(u, rT + H);
     const ts = new T.Shape(); ts.moveTo(-0.022, -(rT - 0.002)); ts.lineTo(0.022, -(rT - 0.002)); for(let k = 0; k <= 24; k++){ const q = Math.PI*k/24; ts.lineTo(0.022*Math.cos(q), H + 0.022*Math.sin(q)); }   /* 같은 점을 두 번 넣지 않음 */
     const th = new T.Path(); th.absarc(0, H, 0.0055, 0, Math.PI*2, true); ts.holes.push(th);
     const fs = new T.Shape(); fs.absarc(0, 0, 0.013, Math.PI*0.5, Math.PI*1.5, false); fs.lineTo(0.05, -0.031); fs.lineTo(0.058, -0.031); fs.lineTo(0.058, 0.031); fs.lineTo(0.05, 0.031); fs.lineTo(0, 0.013);
     const fh = new T.Path(); fh.absarc(0, 0, 0.0055, 0, Math.PI*2, true); fs.holes.push(fh);
     const fw = new T.Path(); fw.moveTo(0.04, -0.0245); fw.lineTo(0.047, -0.0245); fw.lineTo(0.047, 0.0245); fw.lineTo(0.04, 0.0245); fw.lineTo(0.04, -0.0245);   /* 벨트 창: 벨트 폭(45 mm)보다 조금 넓게 */ fs.holes.push(fw);
-    if(!Z){ [-rT, rT - 0.004].forEach(o => SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, o).applyMatrix4(new T.Matrix4().makeBasis(ax, u, bA)).translate(Tc.x, Tc.y, Tc.z)));   /* 브래킷 두 장 (관에 용접, 이중 전단): 두 장 바깥면 = 관 바깥지름, 관 중심에 맞춤. 고리는 가운데 */
+    if(!Z){ [-rT, rT - 0.004].forEach(o => SW.push(new T.ExtrudeGeometry(ts, {depth:0.004, bevelEnabled:false}).translate(0, rT - 0.002, o).applyMatrix4(new T.Matrix4().makeBasis(xa, u, bA)).translate(Tc.x, Tc.y, Tc.z)));   /* 브래킷 두 장 (관에 용접, 이중 전단): 두 장 바깥면 = 관 바깥지름, 관 중심에 맞춤. 고리는 가운데 */
       root.add(part(new T.ExtrudeGeometry(fs, {depth:0.003, bevelEnabled:false, curveSegments:16}).translate(0, 0, -0.0015).applyMatrix4(new T.Matrix4().makeBasis(t, tw.clone().negate(), bA)).translate(P.x, P.y, P.z), metal, {edges:30}));   /* 벨트 끝 고리 */
       root.add(part(new T.CylinderGeometry(0.0048, 0.0048, 0.036, 12).translate(0, -0.0005, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), bA)).translate(P.x, P.y, P.z), M.dark, {edges:0}));   /* 볼트 (두 장 · 스페이서 · 고리를 지남) */
       [[-rT + 0.004, -0.0015], [0.0015, rT - 0.004]].forEach(([a0, a1]) => { const sh = new T.Shape(); sh.absarc(0, 0, 0.0075, 0, Math.PI*2, false); const h = new T.Path(); h.absarc(0, 0, 0.005, 0, Math.PI*2, true); sh.holes.push(h);
@@ -1248,7 +1255,10 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     return { pts, nrm }; };
   /* 랩 벨트 탭: 볼트에서 띠 직선 방향(텅 앞 6 cm 점 Q)을 곧게 향함 → 고리에서 나온 띠가 꺾이지 않음 (12-07) */
   BK.slots.forEach((sl, i) => { if(sl.k !== 'lap') return; const [ya, za] = sideAt(LAP.x), Tc = new T.Vector3(LAP.x, ya, sl.sd*za), tp = tLoop(i, 0).pts, nT = TLOOP.length, E = tp[nT - 1], Q = E.clone().addScaledVector(E.clone().sub(tp[nT - 2]).normalize(), 0.06);
-    lapA.push(tab(Tc, Q.clone().sub(Tc), tubeAx(sl.sd), Q)); });
+    /* 띠가 허벅지(캡슐 축 a → b)에 처음 닿는 곳에서 표면에 납작하게 놓이는 폭 방향 = 진행 방향 × 표면 법선 → 고리 창 폭을 이 방향으로 (12-07) */
+    const ta = new T.Vector3(SEAT_POSE.hip[0], SEAT_POSE.hip[1], sl.sd*0.1), tb = new T.Vector3(1.45, 0.34, sl.sd*0.11), t0 = Q.clone().sub(Tc).normalize(), sg = new T.Line3(ta, tb), cp = new T.Vector3();
+    let best = 1e9, nC = null; for(let k = 0; k <= 200; k++){ const q = Tc.clone().addScaledVector(t0, Tc.distanceTo(Q)*k/200); sg.closestPointToPoint(q, true, cp); const d = q.distanceTo(cp); if(d < best){ best = d; nC = q.clone().sub(cp).normalize(); } }
+    lapA.push(tab(Tc, t0, tubeAx(sl.sd), Q, t0.clone().cross(nC))); });
   /* 랩 벨트 경로: 아래 lapPath (옆에서 본 직선 + 몸 표면으로 밀림) */
   const LAPW = {};
   const lapPath = (i, sd) => { if(LAPW[sd]) return LAPW[sd];
@@ -1260,7 +1270,10 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const bz = f => X0.clone().multiplyScalar((1 - f)*(1 - f)).addScaledVector(Q, 2*f*(1 - f)).addScaledVector(E, f*f);
     const w1 = wv.dot(tw0) < 0 ? wv.clone().negate() : wv, wE = tw0;
     const pre = [...TH], preN = [...THN], wl = TH.map(() => W), Lb = X0.distanceTo(Q) + Q.distanceTo(E), nn = Math.floor(Lb/0.01);
-    for(let k = 1; k < nn; k++){ const f = k/nn, P = bz(f), dv = bz(Math.min(1, f + 0.01)).sub(bz(Math.max(0, f - 0.01))), w = wE.clone().lerp(w1, f).normalize();
+    /* 폭 방향: 허벅지에 닿기 전까지는 고리 창 폭(tw0) 그대로 → 닿은 뒤 텅 폭으로 (12-07) */
+    const ta = new T.Vector3(SEAT_POSE.hip[0], SEAT_POSE.hip[1], sd*0.1), tb = new T.Vector3(1.45, 0.34, sd*0.11), sg = new T.Line3(ta, tb), cp = new T.Vector3();
+    let fc = 1; for(let k = 1; k < nn; k++){ const q = bz(k/nn); sg.closestPointToPoint(q, true, cp); if(q.distanceTo(cp) < 0.065 + 0.012){ fc = k/nn; break; } }
+    for(let k = 1; k < nn; k++){ const f = k/nn, P = bz(f), dv = bz(Math.min(1, f + 0.01)).sub(bz(Math.max(0, f - 0.01))), w = wE.clone().lerp(w1, Math.max(0, (f - fc)/(1 - fc + 1e-6))).normalize();
       pre.push(P); preN.push(dv.cross(w).normalize()); wl.push(TW + (W - TW)*Math.min(1, P.distanceTo(E)/0.06)); }   /* 폭 고정 안 함 → 몸에 밀리면 표면에 눕음 */
     const nE = E.clone().sub(Q).cross(wv).normalize(); nE.w = wv; pre.push(E); preN.push(nE); wl.push(TW);
     return (LAPW[sd] = { pre, preN, wl }); };
