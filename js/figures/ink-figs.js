@@ -1166,7 +1166,7 @@ function shoulderPath(T, S, r, B, z){ const n = new T.Vector2(0.788, 0.616), H =
    버클 면: 골반 앞(B), 면 법선 Nb = 골반 중심 → B 방향. 면 안 좌표: X = −z(세계), Y = 몸통 위쪽, 각도 a 는 +Y 에서 잼 */
 /* 랩 벨트 (상반신이 지면에서 60° 이하로 누운 자세 → 옆에서 본 벨트가 지면과 60 ~ 80°): 아래 옆 관 x 1.065 의 탭 → 시트 옆벽 구멍(slot) → 엉덩이뼈를 감아 버클.
    탭 끝 → 골반 (1.13, 0.30): 옆에서 본 각 약 67° (계산 확인) */
-const LAP = { x:1.02, slot:[1.085, 0.2252], zs:0.201 };   /* slot = 띠가 넘어가는 시트 옆벽 윗모서리 점(시트를 SEAT_DX 만큼 옮긴 자리, 모서리 y 0.2222 + 3 mm). 12-04: 옆벽 구멍 없앰 → 벨트가 옆벽 위로 넘어감. 12-04: 고정점 x 1.075 → 1.02 (볼트 → 구멍 6.3 → 9.0 cm, 고리 감기 6.8 cm 보다 길게), 옆에서 본 각 54° */
+const LAP = { x:1.02 };   /* 고정점 x. 12-07: 옆벽 구멍은 없앴지만 경로는 일직선 유지 (옆벽과 겹치는 것은 지윤 확인 후 허용). 12-04: 고정점 x 1.075 → 1.02 (볼트 → 구멍 6.3 → 9.0 cm, 고리 감기 6.8 cm 보다 길게), 옆에서 본 각 54° */
 const BK = { B:[1.183, 0.334], n:[0.762, 0.648], R:0.043,
   slots:[ { a:-22, sd:1, k:'sh' }, { a:22, sd:-1, k:'sh' }, { a:-72, sd:1, k:'lap' }, { a:72, sd:-1, k:'lap' } ],   /* 12-04: 숄더는 가운데로(±30 → ±22, 텅 폭 32 mm 가 안 겹치는 만큼), 랩은 수평선 위로(±100 → ±72) */   /* sd: 벨트가 있는 쪽 (세계 z 부호) */
   t:{ turn0:1.5, turn1:2.1, out0:2.1, out1:2.45, back0:5.0, back1:5.5, in0:5.7, in1:6.5, P:8 } };
@@ -1236,8 +1236,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const mk = () => { const m = new T.Mesh(new T.BufferGeometry(), belt); root.add(m); return m; };
   const sp = [], lapA = [], asb = [], straps = BK.slots.map(() => mk());
   BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, S, r, new T.Vector3(0.67, SEAT_BAR_Y, z), z)); }
-    else { const [ya, za] = sideAt(LAP.x), Tc = new T.Vector3(LAP.x, ya, sl.sd*za); const Wp = new T.Vector3(...LAP.slot, sl.sd*LAP.zs); lapA.push(tab(Tc, Wp.clone().sub(Tc), tubeAx(sl.sd), Wp));   /* 랩 벨트 탭: 벨트가 당기는 방향으로 섬 */
-      } });
+    });
   const radW = a => X.clone().multiplyScalar(Math.sin(a)).addScaledVector(Y, Math.cos(a));   /* 버클 면 안 바깥 방향 (세계) */
   /* 텅 감기 (12-04): 벨트 쪽에서 온 띠가 텅 막대(구멍 위 끝 y 0.033 ~ 텅 끝 0.038) 앞면을 지나 구멍 쪽 막대 모서리를 반 바퀴 돌아 구멍으로 빠지고,
      막대 뒷면을 따라 다시 바깥으로 나가 텅 끝 밖에서 처음 띠 뒤에 겹쳐 끝남 (고정부 고리 감기와 같은 꼴). 점 (y, b) = 텅 중심선 거리 · 버클 면 법선 거리.
@@ -1247,22 +1246,20 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     const r0 = BK.R - 0.016, pts = TLOOP.map(([y, b], k) => k === TLOOP.length - 1 ? L(Math.sin(a)*(r0 + y), Math.cos(a)*(r0 + y), b) : L(Math.sin(a)*(rr + y), Math.cos(a)*(rr + y), pz + b));
     const nrm = pts.map((p, k) => { const n = pts[Math.min(pts.length - 1, k + 1)].clone().sub(pts[Math.max(0, k - 1)]).cross(wv).normalize(); n.w = wv; return n; });
     return { pts, nrm }; };
+  /* 랩 벨트 탭: 볼트에서 띠 직선 방향(텅 앞 6 cm 점 Q)을 곧게 향함 → 고리에서 나온 띠가 꺾이지 않음 (12-07) */
+  BK.slots.forEach((sl, i) => { if(sl.k !== 'lap') return; const [ya, za] = sideAt(LAP.x), Tc = new T.Vector3(LAP.x, ya, sl.sd*za), tp = tLoop(i, 0).pts, nT = TLOOP.length, E = tp[nT - 1], Q = E.clone().addScaledVector(E.clone().sub(tp[nT - 2]).normalize(), 0.06);
+    lapA.push(tab(Tc, Q.clone().sub(Tc), tubeAx(sl.sd), Q)); });
   /* 랩 벨트 경로: 아래 lapPath (옆에서 본 직선 + 몸 표면으로 밀림) */
   const LAPW = {};
   const lapPath = (i, sd) => { if(LAPW[sd]) return LAPW[sd];
-    /* 12-04 다시: 고정부 고리 끝(X0) → 텅 앞 곧은 끝(E) (12-04 구멍 없앤 뒤: 시트 옆벽 윗모서리를 넘어감).
+    /* 12-04 다시: 고정부 고리 끝(X0) → 텅 앞 곧은 끝(E) 직선 (옆에서 보면 한 줄. 12-07: 옆벽 구멍은 없앴고 옆벽과 겹침은 허용).
        1 cm 마다 점을 두고 폭 방향은 고리(tw) → 텅(wv)으로 섞음. 몸통 · 허벅지와 겹치는 점은 strapGeo 가 몸 표면 위로 밀고(폭은 표면에 눕힘) 고르게 다듬음 */
     const A = lapA[i - 2], E = tLoop(i, 0).pts[TLOOP.length - 1], wv = tLoop(i, 0).nrm[TLOOP.length - 1].w, TH = thru(A), THN = thruN(A), X0 = TH[TH.length - 1], tw0 = THN[THN.length - 1].w;
     /* 끝 6 cm 는 텅 방향으로 휘어 들어감: 2차 베지어 X0 → Q(E 에서 텅 바깥쪽 6 cm) → E. 폭도 이 구간에서 W → TW */
     const tD = E.clone().sub(tLoop(i, 0).pts[TLOOP.length - 2]).normalize(), Q = E.clone().addScaledVector(tD, 0.06);
-    /* 12-04: 고리 끝(X0) → 옆벽 윗모서리(Wp) 곧게, 모서리 위에서는 띠 폭이 모서리를 따라 눕고, 그다음 Wp → 텅 쪽으로 휨 */
-    const Wp = new T.Vector3(LAP.slot[0], LAP.slot[1], sd*LAP.zs), eD = new T.Vector3(1, 0.158, 0).normalize();
-    const bz = f => Wp.clone().multiplyScalar((1 - f)*(1 - f)).addScaledVector(Q, 2*f*(1 - f)).addScaledVector(E, f*f);
-    const w1 = wv.dot(tw0) < 0 ? wv.clone().negate() : wv, wE = eD.dot(tw0) < 0 ? eD.clone().negate() : eD.clone();
-    const pre = [...TH], preN = [...THN], wl = TH.map(() => W), n1 = Math.max(1, Math.floor(X0.distanceTo(Wp)/0.01)), d1 = Wp.clone().sub(X0);
-    for(let k = 1; k < n1; k++){ const f = k/n1, w = tw0.clone().lerp(wE, f).normalize(); pre.push(X0.clone().addScaledVector(d1, f)); preN.push(d1.clone().cross(w).normalize()); wl.push(W); }
-    { const tg = bz(0.02).sub(X0), wn = wE.clone().addScaledVector(tg.clone().normalize(), -wE.dot(tg.clone().normalize())).normalize(), n = tg.cross(wn).normalize(); n.w = wn; pre.push(Wp); preN.push(n); wl.push(W); }   /* 모서리 점: 폭 방향 고정 */
-    const Lb = Wp.distanceTo(Q) + Q.distanceTo(E), nn = Math.floor(Lb/0.01);
+    const bz = f => X0.clone().multiplyScalar((1 - f)*(1 - f)).addScaledVector(Q, 2*f*(1 - f)).addScaledVector(E, f*f);
+    const w1 = wv.dot(tw0) < 0 ? wv.clone().negate() : wv, wE = tw0;
+    const pre = [...TH], preN = [...THN], wl = TH.map(() => W), Lb = X0.distanceTo(Q) + Q.distanceTo(E), nn = Math.floor(Lb/0.01);
     for(let k = 1; k < nn; k++){ const f = k/nn, P = bz(f), dv = bz(Math.min(1, f + 0.01)).sub(bz(Math.max(0, f - 0.01))), w = wE.clone().lerp(w1, f).normalize();
       pre.push(P); preN.push(dv.cross(w).normalize()); wl.push(TW + (W - TW)*Math.min(1, P.distanceTo(E)/0.06)); }   /* 폭 고정 안 함 → 몸에 밀리면 표면에 눕음 */
     const nE = E.clone().sub(Q).cross(wv).normalize(); nE.w = wv; pre.push(E); preN.push(nE); wl.push(TW);
