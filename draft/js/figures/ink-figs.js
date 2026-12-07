@@ -748,11 +748,11 @@ const DRV = (() => { const k = 1740/1741, L = { hn:0.2429*k, tr:0.6033*k, ua:0.2
   const loc = (x, y) => { const tryI = (i0, i1, st, bb) => { for(let i = Math.max(0, i0); i <= Math.min(NB, i1); i += st){ const q = BB[i], dd = (x - q[0])*(x - q[0]) + (y - q[1])*(y - q[1]); if(dd < bb.d){ bb.d = dd; bb.i = i; } } return bb; };   /* 거칠게(10칸) → 가까운 곳만 촘촘히: 벨트 다시 그릴 때 버벅임 없게 */
     const b0 = tryI(0, NB, 10, { d:1e9, i:0 }), b1 = tryI(b0.i - 10, b0.i + 10, 1, { d:1e9, i:b0.i }), t = T0 + b1.i*DT, F = fr(t), vx = x - F.p[0], vy = y - F.p[1]; return { t:t + vx*F.d[0] + vy*F.d[1], nc:vx*F.n[0] + vy*F.n[1] }; };
   const TB = 0.003, F0 = fr(0), H = [F0.p[0] + F0.n[0]*0.115, F0.p[1] + F0.n[1]*0.115];   /* 등과 등받이 사이 · 엉덩이 관절 (등 표면에서 115 mm) */
-  const N0 = at(tC7 - 0.012, TB + 0.06), NA = 10*Math.PI/180, nu = [Math.sin(NA), Math.cos(NA)];   /* 목 밑 · 목 방향(수직에서 앞으로 10°: 노면을 봄) */
-  const PITCH = -0.10, vx = [N0[0] + nu[0]*L.hn, N0[1] + nu[1]*L.hn], HC = [vx[0] - nu[0]*0.085 + Math.cos(PITCH)*0.02, vx[1] - nu[1]*0.085 + Math.sin(PITCH)*0.02];   /* 정수리 → 머리 가운데, 얼굴은 앞 아래로 약 6° */
+  const NP = at(tC7 - 0.03, TB + 0.06), nu = [0, 1], N0 = NP;   /* 12-08: 목 밑 구 가운데(= 머리를 돌리는 축)를 몸통 안(등 표면에서 60 mm)에 둠 → 목 아래가 등 뒤로 튀어나오지 않음. 목은 곧게 세움 */
+  const PITCH = -0.10, HC = [NP[0] + 0.015, C7[1] + 0.184];   /* 머리 가운데 = 목 바로 위(15 mm 앞): 턱을 내밀지 않음. 높이는 승모 · 숄더 벨트와 여유를 둔 이전 값. 얼굴은 앞 아래로 약 6° (노면을 봄) */
   const SH = at(tC7 - 0.07, 0.075), SHZ = 0.175;   /* 어깨 관절 (어깨 너비 약 400 mm) */
   const sb = sec(0.03), BKp = at(0.03, TB + 2*sb[2] + 0.024), BKn = fr(0.03).n;   /* 버클: 아랫배 앞 */
-  return { L, tC7, SEC, sec, fr, at, loc, TB, C7, H, N0, NP:[N0[0] - nu[0]*0.04, N0[1] - nu[1]*0.04], nu, HC, PITCH, HELM:{ rx:0.148, ry:0.132, rz:0.128 }, SH, SHZ, HIPZ:0.10, ANK:[1.95, 0.25], ANKZ:0.09, BK:BKp, BKN:BKn }; })();
+  return { L, tC7, SEC, sec, fr, at, loc, TB, C7, H, N0, NP, nu, HC, PITCH, HELM:{ rx:0.148, ry:0.132, rz:0.128 }, SH, SHZ, HIPZ:0.10, ANK:[1.95, 0.25], ANKZ:0.09, BK:BKp, BKN:BKn }; })();
 const HELM = { x:DRV.HC[0], y:DRV.HC[1], r:0.14 };
 /* 드라이버 (실선): 헬멧(바이저) · 몸통 · 팔 · 다리 · 핸들. turned = 핸들을 90° 돌려 왼손이 핸들 맨 위, 오른손이 맨 아래 */
 const WHEEL = { x:1.27, y:0.53, r:0.13, tilt:0.35 };   /* 핸들 가운데 · 반지름 · 뒤로 기운 각(rad) */
@@ -777,7 +777,7 @@ function drvBody(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0),
   J.arm.forEach(a => { cap.push({ k:'shoulder', a:a.S, b:a.S, r1:0.056, r2:0.056 }, { k:'uarm', a:a.S, b:a.E, r1:0.049, r2:0.040 }, { k:'farm', a:a.E, b:a.W, r1:0.040, r2:0.028 }); });
   J.leg.forEach(l => { cap.push({ k:'thigh', a:l.H, b:l.K, r1:0.080, r2:0.056 }, { k:'shank', a:l.K, b:l.K.clone().lerp(l.A, 0.3), r1:0.054, r2:0.058 }, { k:'shank', a:l.K.clone().lerp(l.A, 0.3), b:l.A, r1:0.058, r2:0.036 }); });
   const N0 = P(D.N0[0], D.N0[1]), nu = P(D.nu[0], D.nu[1]), HC = P(D.HC[0], D.HC[1]);
-  cap.push({ k:'neck', a:N0.clone().addScaledVector(nu, -0.04), b:N0.clone().addScaledVector(nu, 0.12), r1:0.058, r2:0.050 });   /* 목: 승모 위로 보이게. 아래 끝 구의 가운데(NP) = 머리를 돌리는 축 → 돌아도 목 아래가 튀어나오지 않음 */
+  cap.push({ k:'neck', a:N0.clone(), b:N0.clone().addScaledVector(nu, 0.15), r1:0.056, r2:0.050 });   /* 목: 아래 끝 구의 가운데(NP) = 머리를 돌리는 축 → 돌아도 목 아래가 그 구 밖으로 나가지 않음 */
   return { J, cap, ell, N0, HC }; }
 /* 몸통 덩어리: 등뼈 곡선을 따라 단면 고리를 이어 붙인 매끈한 면 */
 function drvTorsoGeo(T){ const D = DRV, NA = 56, ts = [], pos = [], idx = [];
@@ -1443,7 +1443,7 @@ function HEAD_BUILD(kit){
     plates[i] = plates[i] || part(bakeGeo(T, 'head_plate' + i, () => ({ add:[pad.userData.plateGeo()].concat(brk.map(b => bar(new T.Vector3(xb + 0.002, b.y, Math.sign(b.z)*(HR.w/2 - 0.01)), b).translate(-x1, -HR.yc, 0))) })), M.steel, {edges:30});
     brG.add(plates[i]); };
   pad.add(brG); if(typeof window !== 'undefined' && window.__BAKE) setPad(HR.x1);   /* 굽기 때 두 경우 모두 기록 */
-  /* 뒤 충격 때 머리: 어깨(SEAT_POSE.sh)를 축으로 뒤로 돎. 같은 각가속도 α 로 돌다가 패드 앞면에 닿으면 폼이 눌리며 멈추고 되돌아옴.
+  /* 뒤 충격 때 머리: 목 밑(SEAT_POSE.sh)을 축으로 뒤로 돎. 같은 각가속도 α 로 돌다가 패드 앞면에 닿으면 폼이 눌리며 멈추고 되돌아옴.
      닿는 순간 머리 각속도 ω = √(2 α θc) 이므로 패드가 멀수록(θc 큼) 더 빠르게 부딪힘 */
   const S = new T.Vector3(...SEAT_POSE.sh, 0), C0 = new T.Vector3(SEAT_POSE.helm.x, SEAT_POSE.helm.y, 0), Rh = SEAT_POSE.helm.r;
   const back = th => { const c = Math.cos(th), s = Math.sin(th), dx = C0.x - S.x, dy = C0.y - S.y; return S.x + dx*c - dy*s - Rh; };   /* 돌린 헬멧의 가장 뒤 x */
