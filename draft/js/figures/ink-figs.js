@@ -1121,7 +1121,7 @@ const SEAT0_F = [5,6,7,3,4,5,1,2,3,1,3,5,0,5,7,0,1,5,13,15,14,11,13,12,10,13,11,
 /* 시트 · 드라이버를 이 프레임의 메인 롤후프(x 0.67)에 맞추려고 REF4 시트를 앞으로 옮긴 양. 드라이버 자세는 등받이 · 앉는 판에 몸통(반지름 0.11)이 닿게 계산 */
 const SEAT_DX = 0.065;
 const SEAT_POSE = { hip:[1.083, 0.249], sh:[0.824, 0.580], neck:[0.80, 0.70], helm:{ x:0.80, y:0.81, r:0.13 } };
-const SEAT_BAR_Y = 0.68;   /* 숄더 하니스 바 높이: 어깨에서 벨트가 거의 수평으로 뒤로 가는 높이 */
+const SEAT_BAR_X = 0.605, SEAT_BAR_Y = 0.566, SEAT_BAR_Z = 0.265;   /* 숄더 하니스 바 (12-07, REF4 프레임에서 잰 값): 메인 롤후프(x 0.67) 뒤 6.5 cm, 높이 0.566, 길이 ±0.265 — 양 끝은 짧은 관으로 롤후프 다리에 이음 */
 /* 시트 자세 드라이버의 몸 캡슐 (DRIVER 와 같은 치수): 몸통 · 목 · 헬멧 · 팔 · 다리 */
 function seatBodyCaps(T){ const P = (x, y, z) => new T.Vector3(x, y, z || 0), o = SEAT_POSE, hip = P(...o.hip), sh = P(...o.sh), neck = P(...o.neck), hm = P(o.helm.x, o.helm.y), caps = [[hip, sh, 0.11], [sh, neck, 0.045], [hm, hm, o.helm.r]];
   [1, -1].forEach(sd => { const s0 = P(sh.x, sh.y - 0.02, sd*0.17), hd = P(...wheelPt(sd*Math.PI/2)), el = s0.clone().lerp(hd, 0.5).add(P(0.02, -0.09, sd*0.05));
@@ -1186,7 +1186,14 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
     seatParts(kit, root); }
   /* 벨트 고정점 (프레임 주 구조물): 숄더 하니스 바(메인 롤후프 다리 사이), 아래 옆 관(Mb → Fb), 바닥 가로 관(REF4 위치를 시트와 같이 옮김) */
   const zHoop = y => N.Ms[2] + (N.Mt[2] - N.Ms[2])*(y - N.Ms[1])/(N.Mt[1] - N.Ms[1]);
-  const zb = zHoop(SEAT_BAR_Y); if(!Z) SW.push(cylBetween(new T.Vector3(0.67, SEAT_BAR_Y, -zb), new T.Vector3(0.67, SEAT_BAR_Y, zb), 0.0125, 16));
+  const zb = zHoop(SEAT_BAR_Y); if(!Z){ SW.push(cylBetween(new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, -SEAT_BAR_Z), new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, SEAT_BAR_Z), 0.0125, 16));
+    [1, -1].forEach(sd => SW.push(cylBetween(new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, sd*SEAT_BAR_Z), new T.Vector3(0.67, SEAT_BAR_Y, sd*zb), 0.0125, 16), new T.SphereGeometry(0.0125, 16, 12).translate(SEAT_BAR_X, SEAT_BAR_Y, sd*SEAT_BAR_Z)));   /* 바 끝 → 롤후프 다리 (REF4), 꺾인 곳은 구로 메움 */
+    /* ㄷ자 벨트 가이드 (벨트마다): 바에 용접한 옆판 두 장(벨트 폭 45 mm + 양쪽 4 mm) + 뒤 연결판 → 감긴 벨트가 바를 따라 옆으로 미끄러지지 않음 */
+    const fin = new T.Shape(), x0 = -0.036, x1 = 0.022, y0 = -0.022, y1 = 0.022, rc = 0.008;
+    fin.moveTo(x0, y0); fin.lineTo(x1 - rc, y0); fin.absarc(x1 - rc, y0 + rc, rc, -Math.PI/2, 0, false); fin.lineTo(x1, y1 - rc); fin.absarc(x1 - rc, y1 - rc, rc, 0, Math.PI/2, false); fin.lineTo(x0, y1); fin.lineTo(x0, y0);
+    [1, -1].forEach(sd => { const zc = sd*0.09, gi = 0.0225 + 0.004, TF = 0.003;
+      [-1, 1].forEach(e => SW.push(new T.ExtrudeGeometry(fin, {depth:TF, bevelEnabled:false, curveSegments:6}).translate(SEAT_BAR_X, SEAT_BAR_Y, zc + e*gi + (e > 0 ? 0 : -TF))));
+      SW.push(new T.BoxGeometry(TF, y1 - y0, 2*(gi + TF)).translate(SEAT_BAR_X + x0 + TF/2, SEAT_BAR_Y, zc)); }); }
   const sideAt = x => { const t = (x - N.Mb[0])/(N.Fb[0] - N.Mb[0]); return [N.Mb[1] + (N.Fb[1] - N.Mb[1])*t, N.Mb[2] + (N.Fb[2] - N.Mb[2])*t]; };
   /* 벨트 고정점: 관(중심 Tc, 축 ax)에 용접한 탭(끝이 둥근 판, 구멍) + 벨트 끝 금속 고리(구멍 쪽이 둥글고 벨트 쪽으로 넓어지는 판)를 볼트 하나로 겹쳐 고정.
      탭은 관에 수직으로 서고(u), 고리는 볼트 축(b)을 중심으로 돌아 벨트가 당기는 방향 t 를 향함. 벨트 시작점(고리의 벨트 구멍)을 돌려줌 */
@@ -1242,7 +1249,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   /* 벨트 띠 (텅이 움직이면 다시 만듦) */
   const mk = () => { const m = new T.Mesh(new T.BufferGeometry(), belt); root.add(m); return m; };
   const sp = [], lapA = [], asb = [], straps = BK.slots.map(() => mk());
-  BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, S, r, new T.Vector3(0.67, SEAT_BAR_Y, z), z)); }
+  BK.slots.forEach(sl => { if(sl.k === 'sh'){ const z = sl.sd*0.09; sp.push(shoulderPath(T, S, r, new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, z), z)); }
     });
   const radW = a => X.clone().multiplyScalar(Math.sin(a)).addScaledVector(Y, Math.cos(a));   /* 버클 면 안 바깥 방향 (세계) */
   /* 텅 감기 (12-04): 벨트 쪽에서 온 띠가 텅 막대(구멍 위 끝 y 0.033 ~ 텅 끝 0.038) 앞면을 지나 구멍 쪽 막대 모서리를 반 바퀴 돌아 구멍으로 빠지고,
@@ -1311,7 +1318,7 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
       { name:'숄더 벨트', at:v => v.copy(stDef(0, tPose(0, Math.max(0, lastE)), Math.max(0, lastE)).pts[1]), side:'T' },
       { name:'랩 벨트', at:v => v.copy(stDef(3, tPose(3, Math.max(0, lastE)), Math.max(0, lastE)).pts[1]), side:'B' },
     ] : [
-      { name:'숄더 하니스 바 (어깨 높이)', at:v => v.set(0.67, SEAT_BAR_Y + 0.012, -0.2), side:'T' },
+      { name:'숄더 하니스 바 (어깨 높이)', at:v => v.set(SEAT_BAR_X, SEAT_BAR_Y + 0.012, -0.2), side:'T' },
       { name:'숄더 벨트', at:v => v.copy(sp[1].pts[1]), side:'T' },
       { name:'시트 (성형 셸)', at:v => v.set(0.80 + SEAT_DX, 0.36, -0.19), side:'T' },
       { name:'랩 벨트 (골반)', at:v => { const q = lapPath(3, -1).pre; return v.copy(q[q.length - 2]); }, side:'B' },   /* 허벅지를 감는 곳 */
