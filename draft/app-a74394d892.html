@@ -17602,6 +17602,29 @@ const LAP = { x:1.02 };   /* 고정점 x. 12-07: 옆벽 구멍은 없앴지만 �
 const BK = { B:DRV.BK, n:DRV.BKN, R:0.043,   /* 12-07: 버클 = 드라이버 아랫배 앞 (DRV) */
   slots:[ { a:-22, sd:1, k:'sh' }, { a:22, sd:-1, k:'sh' }, { a:-72, sd:1, k:'lap' }, { a:72, sd:-1, k:'lap' } ],   /* 12-04: 숄더는 가운데로(±30 → ±22, 텅 폭 32 mm 가 안 겹치는 만큼), 랩은 수평선 위로(±100 → ±72) */   /* sd: 벨트가 있는 쪽 (세계 z 부호) */
   t:{ turn0:1.5, turn1:2.1, out0:2.1, out1:2.45, back0:5.0, back1:5.5, in0:5.7, in1:6.5, P:8 } };
+/* 안티서브 띠 경로 (12-08): 버클 아래 고리 st → 골반 · 아랫배 앞을 감고 → 앉는 판 구멍 Ph. 띠 가운데 z = sd·0.022 (두 띠가 겹치지 않음),
+   띠 폭(40 mm)이 덮는 z 구간의 몸통 · 골반 단면(4 mm 부풀림)과 st · Ph 의 볼록 껍질 중 앞쪽 사슬을 따라감 (허벅지 사이로 지나므로 허벅지는 넣지 않음).
+   돌려줌: 점 목록 · 점마다 띠 면 법선(몸 표면 바깥) */
+function antiSubPath(T, st, sd, Ph){ const D = DRV, ZC = sd*0.022, z0 = Math.abs(ZC) - 0.02, z1 = Math.abs(ZC) + 0.02, IN = 0.004, cl = [];
+  const keep = (x, y, z) => { const az = Math.abs(z); if(az >= z0 && az <= z1 && Math.sign(z || sd) === sd) cl.push([x, y]); };
+  for(let t = -0.025; t <= 0.30; t += 0.005){ const [, a, b] = D.sec(t); for(let j = 0; j < 96; j++){ const q = j/96*Math.PI*2, p = D.at(t, D.TB + b - (b + IN)*Math.cos(q)); keep(p[0], p[1], (a + IN)*Math.sin(q)); } }
+  const E = drvBody(T).ell[0]; for(let i = 1; i < 40; i++) for(let j = 0; j < 96; j++){ const u = i/40*Math.PI, v = j/96*Math.PI*2, c = [Math.sin(u)*Math.cos(v), Math.sin(u)*Math.sin(v), Math.cos(u)];
+    const p = E.c.clone(); E.basis.forEach((b, k) => p.addScaledVector(b, c[k]*(E.r[k] + IN))); keep(p.x, p.y, p.z); }
+  const S0 = [st.x, st.y], S1 = [Ph.x, Ph.y]; cl.push(S0, S1);
+  const srt = cl.slice().sort((u, v) => u[0] - v[0] || u[1] - v[1]), cr = (o, a, b) => (a[0] - o[0])*(b[1] - o[1]) - (a[1] - o[1])*(b[0] - o[0]), lo = [], up = [];
+  srt.forEach(p => { while(lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+  srt.slice().reverse().forEach(p => { while(up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); });
+  const hull = lo.slice(0, -1).concat(up.slice(0, -1)), i0 = hull.indexOf(S0), i1 = hull.indexOf(S1), n = hull.length, A = [], B = [];
+  for(let k = i0; ; k = (k + 1)%n){ A.push(hull[k]); if(k === i1) break; } for(let k = i0; ; k = (k - 1 + n)%n){ B.push(hull[k]); if(k === i1) break; }
+  const mx = P => P.reduce((s, p) => s + p[0], 0)/P.length, ch = mx(A) > mx(B) ? A : B;   /* 앞쪽(x 큰) 사슬 */
+  /* 고르게: 길이를 따라 10 mm 간격으로 다시 뽑음 */
+  const L = [0]; for(let k = 1; k < ch.length; k++) L.push(L[k - 1] + Math.hypot(ch[k][0] - ch[k - 1][0], ch[k][1] - ch[k - 1][1]));
+  const NS = Math.max(4, Math.round(L[L.length - 1]/0.012)), pts = [];
+  for(let m = 0; m <= NS; m++){ const s = m/NS*L[L.length - 1]; let k = 1; while(k < L.length - 1 && L[k] < s) k++; const f = (s - L[k - 1])/Math.max(1e-9, L[k] - L[k - 1]); pts.push([ch[k - 1][0] + (ch[k][0] - ch[k - 1][0])*f, ch[k - 1][1] + (ch[k][1] - ch[k - 1][1])*f]); }
+  const cx = mx(cl), cy = cl.reduce((s, p) => s + p[1], 0)/cl.length;
+  const P3 = pts.map((p, m) => new T.Vector3(p[0], p[1], m === 0 ? st.z : ZC)), N3 = pts.map((p, m) => { const a = pts[Math.max(0, m - 1)], b = pts[Math.min(pts.length - 1, m + 1)], tx = b[0] - a[0], ty = b[1] - a[1];
+    const nn = new T.Vector3(ty, -tx, 0).normalize(); if(nn.x*(p[0] - cx) + nn.y*(p[1] - cy) < 0) nn.negate(); return nn; });
+  return { pts:P3, nrm:N3 }; }
 function SEAT_BUILD(kit, opt){ opt = opt || {};
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
@@ -17723,8 +17746,9 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   /* 띠 면: 고리에서는 버클 면(Nb), 다리 사이로 내려가며 허벅지 안쪽을 보도록(±z) 돌아 허벅지를 감고, 구멍 옆 모서리(z ±0.06)를 감아 꺾인 뒤 판 아래에서는 바닥을 봄(y) */
   [1, -1].forEach(sd => { const a = (180 + sd*14)*Math.PI/180, st = L(Math.sin(a)*(BK.R + 0.012), Math.cos(a)*(BK.R + 0.012), 0);   /* 왼쪽 띠는 왼쪽 고리에서 */
     const Tc = new T.Vector3(xa, yaT, sd*zaT), end = Z ? null : tab(Tc, new T.Vector3(1.285, 0.137, sd*0.075).sub(Tc), tubeAx(sd));   /* 탭은 판 아래 꺾이는 점을 향함 (볼트 구멍 → 9.6 cm) */
-    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, st.clone().lerp(new T.Vector3(1.284, 0.168, sd*0.05), 0.4).setZ(sd*0.035), st.clone().lerp(new T.Vector3(1.284, 0.168, sd*0.05), 0.72).setZ(sd*0.045), new T.Vector3(1.284, 0.168, sd*0.05), new T.Vector3(1.284, 0.146, sd*0.054), new T.Vector3(1.285, 0.137, sd*0.075), ...thru(end).reverse()]; asb.push(pts);
-    const nr = Z ? Nb : [Nb, new T.Vector3(0.4, 0, sd).normalize(), new T.Vector3(0, 0, sd), new T.Vector3(0, 0, sd), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), ...thruN(end).reverse()];
+    const AP = Z ? null : antiSubPath(T, st, sd, new T.Vector3(1.284, 0.171, sd*0.022));   /* 12-08: 몸 기준 경로 (자세가 바뀌어도 따라감). 고리에서 15 mm 는 버클 면 방향으로 나온 뒤 30 mm 밖부터 몸 경로를 탐 (급히 꺾이며 띠가 접히지 않게) */
+    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, st.clone().addScaledVector(radW(a), 0.015), ...AP.pts.filter(q => q.distanceTo(st) > 0.03), new T.Vector3(1.284, 0.150, sd*0.04), new T.Vector3(1.285, 0.137, sd*0.075), ...thru(end).reverse()]; asb.push(pts);
+    const nr = Z ? Nb : [Nb, Nb, ...AP.nrm.filter((q, m) => AP.pts[m].distanceTo(st) > 0.03), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), ...thruN(end).reverse()];
     root.add(part(strapGeo(T, pts, 0.04, nr, caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
   /* 12-07: 띠는 잠김(e 0) · 풀림(e 1) 두 모양만 몸에 맞춰 한 번 계산해 두고, 그 사이는 꼭짓점을 섞음 (매 프레임 다시 계산하면 버벅임) */
