@@ -17395,8 +17395,11 @@ function FW_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
   const F = FRAME_GEO(T);
-  F.tubes.forEach(([a, b, r]) => { const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
-  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}));
+  /* 12-08: 왼쪽(+z) 옆면 부재는 실선 + 왼쪽 사이드 카울 → 방화벽이 관 · 카울에 맞게 깎여 빈틈없이 막는 것을 보임. 오른쪽은 고스트로 두어 방화벽 모양이 보임 */
+  const leftSide = (a, b) => a.z > 0.1 && b.z > 0.1;
+  F.tubes.forEach(([a, b, r]) => { if(leftSide(a, b)){ root.add(part(cylBetween(a, b, r, 16), M.steel, {edges:0})); return; } const g = ghost(cylBetween(a, b, r, 10), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.25; root.add(g); });
+  root.add(part(F.hoop(['Mb', 'Ms', 'Mt'], F.P(0.67, 1.135, 0)), M.steel, {edges:0}), part(F.hoop(['Fb', 'Fs', 'Ft'], F.P(1.42, 0.625, 0)), M.steel, {edges:0}));   /* 메인 · 프론트 롤후프 */
+  root.add(part(sideGeo(T, 1), kit.toon(0x93a6d6, {side:T.DoubleSide}), {edges:0}));   /* 왼쪽 사이드 카울 (카울 카드와 같은 모양 · 색) */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.2; g.position.set(x, 0.262, z); root.add(g); });
   /* 시트(반투명) + 시트에 앉은 드라이버 (12-07: 안전벨트 카드와 같은 자세 SEAT_POSE, 시트 위치 SEAT_DX) */
   { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(SEAT0_V.map((v, i) => i % 3 === 0 ? v + SEAT_DX : v), 3)); g.setIndex(SEAT0_F); g.computeVertexNormals();
