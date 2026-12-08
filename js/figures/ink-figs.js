@@ -2281,7 +2281,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const nearAny = p => { let best = null, bd = 1e9; tubes.forEach(([A, B]) => { const d = B.clone().sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1), q = A.clone().addScaledVector(d, t), e = q.distanceTo(p); if(e < bd){ bd = e; best = q; } }); return best; };
   [1, -1].forEach(sg => { const m = p => V(p.x, p.y, sg*p.z);
     ['UIf', 'UIr', 'LIf', 'LIr', 'TRI'].map(k => V(...SUSP_HP_R[k])).concat([RS.PIV, RS.DIN]).forEach(p => { const q = nearAny(m(p)); if(q.distanceTo(m(p)) > 0.004) BR.push(cylBetweenG(T, m(p), q, 0.006, 10)); }); });
-  defPart(mergeGeo(T, BR), M.dark);
+  if(!RIG) defPart(mergeGeo(T, BR), M.dark);   /* 서스펜션 없음: A암 · 벨크랭크 · 댐퍼 브래킷 막대도 없음 (12-08) */
   /* 땅 (고스트) + 흐르는 점선 3줄 */
   root.add(ghost(new T.PlaneGeometry(3.95, 1.9).rotateX(-Math.PI/2).translate(1.225, 0, 0), 20));
   const gx0 = -0.75, gx1 = 3.20, dSp = 0.25, dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
