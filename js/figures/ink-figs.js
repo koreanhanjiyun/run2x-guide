@@ -2367,6 +2367,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const placePatch = (m, c, c0) => { const r = cl(1 - KP*Math.abs(c.cam - c0), 0.25, 1); m.position.set(c.p.x, c.p.y + 0.002, c.p.z); m.scale.set(PL, 1, PW*r); m.material.color.copy(cFull).lerp(cLow, (1 - r)/0.75); return r; };
   /* 접지면 % (폭 비율, 그림용 값): 접지면 옆에 같은 색 숫자 */
   const PG = [[pL, 12, 0, false], [pR, -12, 0, true], [pRL, 12, 0, false], [pRR, -10, -16, true]].map(([m, dx, dy, end]) => ({ obj:m, text:'100%', color:'#2f6fd0', anchor:[0, 0, 0], dx, dy, end }));   /* 선 · 라벨과 안 겹치게 자리 따로 */
+  /* 바퀴 그림자 (「서스펜션이란?」, 12-08): 바로 위 빛의 흐린 타원. 땅(연석 바퀴는 연석 위)에 붙고, 바퀴가 뜨면 그대로 남고 옅어져 틈이 보임 */
+  const shT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.55, 'rgba(0,0,0,0.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+  const SH = SUS ? [0, 1, 2, 3].map(() => { const m = new T.Mesh(new T.PlaneGeometry(0.62, 0.34).rotateX(-Math.PI/2), new T.MeshBasicMaterial({map:shT, color:0x1f2530, transparent:true, opacity:0.4, depthWrite:false})); m.renderOrder = 2; root.add(m); return m; }) : [];
   const aM = new T.MeshBasicMaterial({color:0xc0392b}), ar = new T.Group(); ar.add(new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.20, 12).translate(0, 0.10, 0), aM), new T.Mesh(new T.ConeGeometry(0.035, 0.08, 16).translate(0, 0.24, 0), aM)); root.add(ar);
   const tagC = new T.Object3D(); root.add(tagC);
   /* 기울기 표시: 앞 끝(x 2.32) · 뒤 끝(x -0.26) 가운데에 수직 점선(땅 기준)과 프레임을 따라 도는 실선, 옆에 각도 숫자 */
@@ -2397,6 +2401,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = 0; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
       if(up){ m.position.set(c.p.x, 0.002, c.p.z); m.material.color.copy(cLow); } m.material.opacity = up ? 0 : 0.85;
       if(e){ e.textContent = Math.round(r*100) + '%'; e.style.color = '#' + m.material.color.getHexString(); } });
+    SH.forEach((m, i) => { const c = [cL, cR, cRL, cRR][i], gy = i ? 0 : h, gap = Math.max(0, c.p.y - gy); m.position.set(c.p.x, gy + 0.003, c.p.z); m.material.opacity = 0.4*cl(1 - gap/0.12, 0.35, 1); m.scale.setScalar(1 + gap*1.5); });
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = !SUS && k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
@@ -2419,8 +2424,8 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
-    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
-    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.392, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.392, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
