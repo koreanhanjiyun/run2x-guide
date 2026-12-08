@@ -165,10 +165,16 @@ const INK3D = (() => {
       else if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
       if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
+    /* 시점 값 줄 (2026-12-08): 시범 페이지(pilot/)에서만 그림 아래에 지금 시점을 view 설정 그대로 보여 줌. 돌려 보고 첫 시점을 정할 때 씀 (누르면 복사) */
+    let vi = null; if(/\/pilot\//.test(location.pathname)){ vi = document.createElement('code'); vi.className = 'ink-viewinfo'; vi.title = '누르면 복사'; box.appendChild(vi);
+      const f = x => (+x.toFixed(3)).toString(), txt = () => { const st = orb.st, q = orb.tg.clone().add(orb.pv), sz = orb.real ? -1 : 1;
+        return st.mode === 'iso' ? `view:{ target:new THREE.Vector3(${f(q.x)}, ${f(q.y)}, ${f(sz*q.z)}), th:${f(sz*st.th)}, ph:${f(st.ph)}, r:${f(st.r)}, ortho:true }` : `${st.mode} · zoom ${f(st.zoom)}`; };
+      let prev = ''; const tick = () => { if(dead) return; const s = txt(); if(s !== prev){ prev = s; vi.textContent = s; } setTimeout(tick, 150); }; tick();
+      vi.addEventListener('click', () => { if(navigator.clipboard) navigator.clipboard.writeText(vi.textContent); vi.classList.add('ok'); setTimeout(() => vi.classList.remove('ok'), 600); }); }
     raf = requestAnimationFrame(frame);
     function destroy(){ if(dead) return; dead = true; if(vg){ const i = vg.indexOf(me); if(i >= 0) vg.splice(i, 1); } cancelAnimationFrame(raf); if(io) io.disconnect(); if(unbind) unbind(); removeEventListener('resize', size);
       kit.scene.traverse(x => { if(x.geometry) x.geometry.dispose(); });
-      kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); }
+      kit.renderer.dispose(); try{ kit.renderer.forceContextLoss(); }catch(e){} fig.remove(); ctl.remove(); if(vi) vi.remove(); }
     return { kit, orb, m, set(v){ play = false; u = v; dirty = true; }, destroy }; }
   return { makeKit, Labels, mount };
 })();
