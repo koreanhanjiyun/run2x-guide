@@ -17745,10 +17745,20 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const xa = 1.30, [yaT, zaT] = sideAt(xa);
   /* 띠 면: 고리에서는 버클 면(Nb), 다리 사이로 내려가며 허벅지 안쪽을 보도록(±z) 돌아 허벅지를 감고, 구멍 옆 모서리(z ±0.06)를 감아 꺾인 뒤 판 아래에서는 바닥을 봄(y) */
   [1, -1].forEach(sd => { const a = (180 + sd*14)*Math.PI/180, st = L(Math.sin(a)*(BK.R + 0.012), Math.cos(a)*(BK.R + 0.012), 0);   /* 왼쪽 띠는 왼쪽 고리에서 */
-    const Tc = new T.Vector3(xa, yaT, sd*zaT), end = Z ? null : tab(Tc, new T.Vector3(1.285, 0.137, sd*0.075).sub(Tc), tubeAx(sd));   /* 탭은 판 아래 꺾이는 점을 향함 (볼트 구멍 → 9.6 cm) */
-    const AP = Z ? null : antiSubPath(T, st, sd, new T.Vector3(1.284, 0.171, sd*0.022));   /* 12-08: 몸 기준 경로 (자세가 바뀌어도 따라감). 고리에서 15 mm 는 버클 면 방향으로 나온 뒤 30 mm 밖부터 몸 경로를 탐 (급히 꺾이며 띠가 접히지 않게) */
-    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, st.clone().addScaledVector(radW(a), 0.015), ...AP.pts.filter(q => q.distanceTo(st) > 0.03), new T.Vector3(1.284, 0.150, sd*0.04), new T.Vector3(1.285, 0.137, sd*0.075), ...thru(end).reverse()]; asb.push(pts);
-    const nr = Z ? Nb : [Nb, Nb, ...AP.nrm.filter((q, m) => AP.pts[m].distanceTo(st) > 0.03), new T.Vector3(0, 0.7, sd*0.7), new T.Vector3(0, 1, 0), ...thruN(end).reverse()];
+    const Tc = new T.Vector3(xa, yaT, sd*zaT), HX = 1.284, HYb = 0.153, HZ = 0.060, CR = 0.005;   /* 12-08: 구멍 옆 모서리 = 앉는 판 아랫면(y 0.153) · z ±0.06. 띠가 구멍 안쪽 벽을 타고 내려와 이 모서리를 감고 탭으로 */
+    const dY = Tc.y - HYb, dZ = (Tc.z - sd*HZ)*sd, th = Math.atan2(dZ, -dY), arc = [], arcN = [];   /* 감는 각 = 아래 방향 → 탭 방향 */
+    for(let k = 0; k <= 6; k++){ const q = th*k/6, ry = -Math.sin(q), rz = -Math.cos(q); arc.push(new T.Vector3(HX, HYb + CR*ry, sd*(HZ + CR*rz))); arcN.push(new T.Vector3(0, -ry, -sd*rz)); }   /* 면 법선 = 모서리 쪽 */
+    const end = Z ? null : tab(Tc, arc[6].clone().sub(Tc), tubeAx(sd));   /* 탭은 모서리를 감고 나온 점을 향함 */
+    /* 12-08 다시: 고리에서 나오자마자 띠를 돌려(면이 버클 면 → 허벅지 안쪽 ±z) 허벅지 안쪽 면을 감싸며 내려와 구멍으로. 옆에서 본 경로는 몸 기준(antiSubPath),
+       띠 폭이 옆에서 보이는 면에 눕는 만큼(20 mm) 몸 밖으로 내고, z 는 허벅지 캡슐(+3 mm)을 넘지 않게 줄임 */
+    const AP = Z ? null : antiSubPath(T, st, sd, new T.Vector3(HX - 0.02, 0.172, sd*0.05)), bodyP = [], bodyN = [];
+    if(!Z){ const TH = drvBody(T).cap.filter(c => c.k === 'thigh' && Math.sign(c.a.z) === sd)[0], K = AP.pts.map((q, m) => m).filter(m => AP.pts[m].distanceTo(st) > 0.03), nK = K.length, sm = u => u*u*(3 - 2*u);
+      const inTh = q => { const ab = TH.b.clone().sub(TH.a), L2 = ab.dot(ab), u = Math.min(1, Math.max(0, q.clone().sub(TH.a).dot(ab)/L2)), c = TH.a.clone().addScaledVector(ab, u); return q.distanceTo(c) < TH.r1 + (TH.r2 - TH.r1)*u + 0.003; };
+      K.forEach((m, j) => { const s = j/Math.max(1, nK - 1), f = sm(Math.min(1, s/0.4)), w = AP.nrm[m], q = AP.pts[m].clone().addScaledVector(w, 0.02*f);
+        let z = 0.013 + (0.05 - 0.013)*s; const hit = zz => [0, 1, -1].some(e => inTh(new T.Vector3(q.x + w.x*0.02*e*f, q.y + w.y*0.02*e*f, sd*zz)));
+        while(z > 0.006 && hit(z)) z -= 0.001; q.z = sd*z; bodyP.push(q); bodyN.push(Nb.clone().multiplyScalar(1 - f).add(new T.Vector3(0, 0, sd*f)).normalize()); }); }
+    const pts = Z ? [st, st.clone().addScaledVector(radW(a), 0.05), st.clone().addScaledVector(radW(a), 0.1)] : [st, st.clone().addScaledVector(radW(a), 0.015), ...bodyP, ...arc, ...thru(end).reverse()]; asb.push(pts);
+    const nr = Z ? Nb : [Nb, Nb, ...bodyN, ...arcN, ...thruN(end).reverse()];
     root.add(part(strapGeo(T, pts, 0.04, nr, caps), belt, {edges:0, outline:false})); });
   let lastE = -1;
   /* 12-07: 띠는 잠김(e 0) · 풀림(e 1) 두 모양만 몸에 맞춰 한 번 계산해 두고, 그 사이는 꼭짓점을 섞음 (매 프레임 다시 계산하면 버벅임) */
