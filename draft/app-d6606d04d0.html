@@ -18621,7 +18621,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     const hingeM = (k, q) => { const A = V(...H[k + 'If']), a = V(...H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
       v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
       return new T.Matrix4().makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); };
-    const tie = ghostF(r4Geo(T, C.tie), 40); tie.matrixAutoUpdate = false; G.add(tie); if(C.rp) G.add(ghostF(r4Geo(T, C.rp), 40));
+    const tie = ghostF(r4Geo(T, C.tie), 40); tie.matrixAutoUpdate = false; G.add(tie); const rpG = C.rp ? ghostF(r4Geo(T, C.rp), 40) : null; if(rpG) G.add(rpG);
     /* 푸시로드 (어퍼 암 탭 → 벨크랭크) · 벨크랭크 (x 축 둘레) · 댐퍼 (몸통 = 안쪽 끝 중심으로 돎, 로드 쪽 = 벨크랭크 끝을 따라감) */
     const PA0 = C.PA0, PB0 = C.PB0, DO0 = C.DO0, Lp = PA0.distanceTo(PB0);
     const push = part(r4Geo(T, C.push), M.steel, {edges:30}), bc = part(r4Geo(T, C.bc), M.steel, {edges:30}), shU = part(r4Geo(T, C.shU), mat, {edges:30}), shL = part(r4Geo(T, C.shL), mat, {edges:30});
@@ -18640,7 +18640,11 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     function contact(M4){ const c = V(cx, cy, cz).applyMatrix4(M4), n = CAM.clone().transformDirection(M4), d = up.clone().addScaledVector(n, -up.dot(n)).normalize(); return { c, n, p:c.clone().addScaledVector(d, R0) }; }
     let thL = 0; const h0 = contact(r0.M).p.y;
     /* aC = 코너 위치의 프레임 비틀림 각, pc · ro = 차체 강체 피치 · 롤 (세계 기준), hT = 이 바퀴 밑 땅 높이, ang = 바퀴 회전각 */
-    if(RIG) [push, bc, shU, shL, coil].forEach(g => g.visible = false);   /* 서스펜션 없음: 스프링 · 댐퍼 · 푸시로드 · 벨크랭크 없이 바퀴가 차체에 고정 */
+    if(RIG){ [push, bc, shU, shL, coil, arm.U, arm.L, tie, rpG].forEach(g => { if(g) g.visible = false; });   /* 서스펜션 없음 (12-08 A안): A암 · 스프링 · 댐퍼 · 타이로드 없이 */
+      /* 너클을 프레임에 용접된 짧은 관 3개(위 · 아래 볼조인트 → 가장 가까운 프레임 관, 대각 1개)로 고정 → 바퀴가 프레임의 일부로 보임 */
+      const UB = r0.UBJ, LB = r0.LBJ, fU = nearAny(UB), fL = nearAny(LB), SG = [[UB, fU], [LB, fL], [UB, fL]].map(([a, b]) => kit.cylBetween(a, b, 0.011, 16));
+      [UB, LB, fU, fL].forEach(q => SG.push(new T.SphereGeometry(0.014, 16, 12).translate(q.x, q.y, q.z)));
+      G.add(part(mergeGeo(T, SG), frameMat, {edges:0})); }
     function set(aC, pc, ro, hT, ang){ const BM = bodyM(pc, sg*ro).multiply(twM(sg*aC)), f = th => contact(BM.clone().multiply(K.solve(th, 0).M)).p.y - (h0 + hT);
       if(!RIG) for(let i = 0; i < 12; i++){ const e = 1e-4, d = (f(thL + e) - f(thL - e))/(2*e), s = f(thL)/d; thL -= s; if(Math.abs(s) < 1e-7) break; }
       const r = K.solve(thL, 0); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; spin.rotation.z = ang;
