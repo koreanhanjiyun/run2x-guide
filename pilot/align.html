@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 얼라이먼트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1204a">
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스펜션 › <b>얼라이먼트 (캠버 · 토)</b></p>
+  <h1>시범: 얼라이먼트 (그림 1장)</h1>
+  <p class="sub">실제 카드 그림 크기(526 × 329 px)로 띄웠습니다. 끌면 회전, 휠 굴리면 확대.</p>
+  <div class="pair">
+    <section class="card"><h2>그림 · 토 (위에서 봄)</h2><div id="f1"></div></section>
+  </div>
+  <p class="note">REF4 앞 왼쪽 코너 · 하드포인트 기구학. 타이로드 길이 ±5 mm (그림용 과장).</p>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1204a"></script>
+<script src="../js/figures/ink3d.js?v=1204a"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1208b"></script>
+<script>
+  const F = INK_PILOT.align(); window.__f1 = INK3D.mount(document.getElementById("f1"), F[0]);
+</script>
+</body>
+</html>

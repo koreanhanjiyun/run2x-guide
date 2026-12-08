@@ -1614,7 +1614,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const H = SUSP_HP.F, K = suspKin(T, H), [cx, cy, cz] = SUSP_W.F;
   /* 너클 (주인공) + 어퍼 볼조인트 브래킷: 너클 변환 M 을 그대로 행렬로 */
   const kn = new T.Group(); kn.matrixAutoUpdate = false; root.add(kn);
-  { const a = part(suspGeo(T, 'F_knu'), M.hero, {edges:35}), b = part(suspGeo(T, 'F_knb'), M.hero, {edges:35}); kn.add(a, b); if(A){ A.knu = a; A.knb = b; } }
+  { const km = o.toe ? M.dark : M.hero, a = part(suspGeo(T, 'F_knu'), km, {edges:35}), b = part(suspGeo(T, 'F_knb'), km, {edges:35});   /* o.toe: 얼라이먼트(토) 시안 = 타이로드가 주인공 */ kn.add(a, b); if(A){ A.knu = a; A.knb = b; } }
   /* 바퀴 쪽: 허브 · 휠 · 디스크는 너클에 달려 돎, 캘리퍼는 너클에 고정, 타이어는 고스트 */
   /* 바퀴 묶음 축 = REF4 베어링 축 (위가 안쪽으로 약 3° 기울어진 정적 캠버, SUSP_CAM). 너클 · 베어링 · 허브 · 휠이 한 축 */
   const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...SUSP_CAM)); kn.add(cg);
@@ -1700,7 +1700,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const setRod = (g, a, b) => { const d = b.clone().sub(a), L = d.length(); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(Y, d.normalize()); g.scale.set(g.userData.r, L, g.userData.r); };
   const rack = rod(0.010, M.dark);
   /* 타이로드 = REF4 (관 + 양 끝 로드엔드 하우징 + 고정 너트): 두 볼(랙 쪽 · 너클 쪽) 사이 길이가 일정한 링크 → 매 장면 처음 방향을 지금 방향으로 돌려 놓음 */
-  const tie = part(r4Geo(T, 'tie'), M.steel, {edges:30}); tie.matrixAutoUpdate = false; root.add(tie);
+  const tie = part(r4Geo(T, 'tie'), o.toe ? M.hero : M.steel, {edges:30}); tie.matrixAutoUpdate = false; root.add(tie);
   /* A암 = REF4 (관 용접 본체 + 안쪽 로드엔드 하우징 2 · 고정 너트 2 + 바깥 구면 베어링 통 · 베어링 + 푸시로드 탭). 안쪽 두 볼을 잇는 축으로만 도는 강체 → 매 장면 그 축 둘레 회전 하나로 놓음 */
   const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, armM = {};
   ['U', 'L'].forEach(k => { const g = part(r4Geo(T, 'arm' + k), M.steel, {edges:30}); g.matrixAutoUpdate = false; root.add(g); armM[k] = g; });
@@ -1721,6 +1721,28 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
     const k = r.UBJ.clone().sub(r.LBJ).normalize(); kp.geometry.dispose(); kp.geometry = new T.BufferGeometry().setFromPoints([r.UBJ.clone().addScaledVector(k, 0.10), r.LBJ.clone().addScaledVector(k, -0.12)]); kp.computeLineDistances();
     kpTag.position.copy(r.LBJ.clone().addScaledVector(k, -0.12)); }
   if(A){ kp.visible = false; Object.assign(A, { root, pose, tie, arm:armM, H }); pose(0); return A; }
+  if(o.toe){   /* 얼라이먼트(토) 시안 12-08: 랙은 그대로, 타이로드 길이만 늘고 줄어 너클이 킹핀축 둘레로 돎 (위에서 봄, 길이 ±5 mm = 그림용 과장) */
+    const TRI0 = r0.TRI.clone(), L0 = r0.TRO.distanceTo(TRI0), CW = new T.Vector3(cx, cy, cz), yT = cy + 0.27;
+    const lineOf = (col, dash) => { const l = new T.Line(new T.BufferGeometry(), dash ? new T.LineDashedMaterial({color:col, dashSize:0.014, gapSize:0.01}) : new T.LineBasicMaterial({color:col})); root.add(l); return l; };
+    const ref = lineOf(0x4b5563, true), hd = rod(0.0025, kit.toon(0xc0392b)), refTag = new T.Object3D(), hdTag = new T.Object3D(); root.add(refTag, hdTag);
+    const setL = (l, a, b) => { l.geometry.dispose(); l.geometry = new T.BufferGeometry().setFromPoints([a, b]); if(l.computeLineDistances) l.computeLineDistances(); };
+    const lg = { obj:hdTag, text:'토인 0.0°', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 };
+    kp.visible = false;
+    function poseT(u){ const w = Math.sin(u*Math.PI*2), r = K.solve(0, 0.005*w);
+      kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; hinge('U', r.UBJ); hinge('L', r.LBJ); clv.position.z = 0;
+      const d0 = r0.TRO.clone().sub(TRI0).normalize(), d1 = r.TRO.clone().sub(TRI0), k = d1.length()/L0; d1.normalize();
+      const S = new T.Matrix4().set(1 + (k - 1)*d0.x*d0.x, (k - 1)*d0.x*d0.y, (k - 1)*d0.x*d0.z, 0, (k - 1)*d0.y*d0.x, 1 + (k - 1)*d0.y*d0.y, (k - 1)*d0.y*d0.z, 0, (k - 1)*d0.z*d0.x, (k - 1)*d0.z*d0.y, 1 + (k - 1)*d0.z*d0.z, 0, 0, 0, 0, 1);
+      tie.matrix.makeTranslation(TRI0.x, TRI0.y, TRI0.z).multiply(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(d0, d1))).multiply(S).multiply(new T.Matrix4().makeTranslation(-TRI0.x, -TRI0.y, -TRI0.z)); tie.matrixWorldNeedsUpdate = true;
+      setRod(rack, TRI0.clone().setZ(TRI0.z - 0.032), TRI0.clone().setZ(0.05));
+      const c = CW.clone().applyMatrix4(r.M), a = new T.Vector3(...SUSP_CAM).transformDirection(r.M), f = new T.Vector3(a.z, 0, -a.x).normalize(), toe = Math.atan2(-f.z*Math.sign(cz), f.x)*180/Math.PI;
+      const P = c.clone().setY(yT); setL(ref, P.clone().add(new T.Vector3(-0.24, 0, 0)), P.clone().add(new T.Vector3(0.24, 0, 0))); setRod(hd, P.clone().addScaledVector(f, -0.24), P.clone().addScaledVector(f, 0.24));
+      refTag.position.copy(P).add(new T.Vector3(-0.24, 0, 0)); hdTag.position.copy(P).addScaledVector(f, 0.24);
+      if(lg.el) lg.el.textContent = (toe >= 0 ? '토인 ' : '토아웃 ') + Math.abs(toe).toFixed(1) + '°'; }
+    poseT(0.25);
+    return { root, pose:poseT,
+      callouts:[ { name:'타이로드 (길이 조절)', obj:tie, at:v => v.set(1.6386, 0.1942, 0.3853) } ],
+      legends:[ lg, { obj:refTag, text:'직진 방향', color:'#7c8696', anchor:[0, 0, 0], dx:-6, dy:0, end:true } ],
+      stages:['토: 타이로드 길이를 바꾸면 바퀴가 볼조인트 축을 중심으로 돎'], stage:() => 0 }; }
   pose(0.2);
   return { root, pose,
     callouts:[
@@ -2209,7 +2231,8 @@ function TIRE_SLIP_BUILD(kit){
    - 동적 거동(댐퍼 속도 힘 · 튐)은 넣지 않음. 접지면 폭 = 그림용 값 (바퀴가 땅에 대해 기운 만큼 줄임)
    ============================================================ */
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
-  ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺'] };
+  ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
+    '서스펜션 없음: 한 바퀴가 연석에 오르면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸', '서스펜션 있음: 연석에 오른 바퀴만 올라가고 네 바퀴가 모두 땅을 누름'] };
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
@@ -2241,7 +2264,9 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       x.material = m; ms.push(m); });
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = Math.pow(op, 6); else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };   /* 윤곽선(짙은 뒷면)은 늦게 진해짐: 같이 흐려지면 반투명 면 뒤로 비쳐 연석이 검게 보임 (12-04) */
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
-  const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
+  /* ST0 2 · 3 = 「서스펜션이란?」 시안 (12-08): 2 = 서스펜션 없음(바퀴가 차체에 고정, 강체 차가 뒤 차축 · 연석 바퀴로 들림), 3 = 서스펜션 있음(강성 충분과 같고 링크 · 스프링 · 댐퍼 라벨) */
+  const RIG = ST0 === 2, SUS = ST0 >= 2;
+  const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef, 0xd3d7de, 0xd3d7de], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
@@ -2308,8 +2333,9 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     function contact(M4){ const c = V(cx, cy, cz).applyMatrix4(M4), n = CAM.clone().transformDirection(M4), d = up.clone().addScaledVector(n, -up.dot(n)).normalize(); return { c, n, p:c.clone().addScaledVector(d, R0) }; }
     let thL = 0; const h0 = contact(r0.M).p.y;
     /* aC = 코너 위치의 프레임 비틀림 각, pc · ro = 차체 강체 피치 · 롤 (세계 기준), hT = 이 바퀴 밑 땅 높이, ang = 바퀴 회전각 */
+    if(RIG) [push, bc, shU, shL, coil].forEach(g => g.visible = false);   /* 서스펜션 없음: 스프링 · 댐퍼 · 푸시로드 · 벨크랭크 없이 바퀴가 차체에 고정 */
     function set(aC, pc, ro, hT, ang){ const BM = bodyM(pc, sg*ro).multiply(twM(sg*aC)), f = th => contact(BM.clone().multiply(K.solve(th, 0).M)).p.y - (h0 + hT);
-      for(let i = 0; i < 12; i++){ const e = 1e-4, d = (f(thL + e) - f(thL - e))/(2*e), s = f(thL)/d; thL -= s; if(Math.abs(s) < 1e-7) break; }
+      if(!RIG) for(let i = 0; i < 12; i++){ const e = 1e-4, d = (f(thL + e) - f(thL - e))/(2*e), s = f(thL)/d; thL -= s; if(Math.abs(s) < 1e-7) break; }
       const r = K.solve(thL, 0); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; spin.rotation.z = ang;
       const mU = hingeM('U', r.UBJ), mL = hingeM('L', r.LBJ); arm.U.matrix.copy(mU); arm.L.matrix.copy(mL); arm.U.matrixWorldNeedsUpdate = arm.L.matrixWorldNeedsUpdate = true;
       tie.matrix.copy(link(r.TRI, r.TRO, r0.TRI, r0.TRO)); tie.matrixWorldNeedsUpdate = true;
@@ -2326,7 +2352,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       /* travel = 댐퍼 눌림(+) · 늘어남(-), cam = 바퀴의 땅 기준 캠버 각(rad, 왼쪽 좌표: + = 위가 바깥) */
       return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:tr }; }
     const c00 = set(0, 0, 0, 0, 0);
-    return { set, push, bc, shU, cam0:c00.cam }; }
+    return { set, push, bc, shU, shL, coil, arm, cam0:c00.cam, h0 }; }
   const FL = corner(1, true, CF), FR = corner(-1, false, CF), RL = corner(1, false, CR), RR = corner(-1, false, CR);
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
@@ -2341,31 +2367,41 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   /* 기울기 표시: 앞 끝(x 2.32) · 뒤 끝(x -0.26) 가운데에 수직 점선(땅 기준)과 프레임을 따라 도는 실선, 옆에 각도 숫자 */
   const TL = [2.32, -0.26].map(x => { const ref = new T.Line(new T.BufferGeometry().setFromPoints([V(x, 0.04, 0), V(x, 0.66, 0)]), new T.LineDashedMaterial({color:0x7c3aed, transparent:true, opacity:0.6, dashSize:0.02, gapSize:0.014}));
       ref.computeLineDistances(); root.add(ref); const ax = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 1, 8), new T.MeshBasicMaterial({color:0x7c3aed})); root.add(ax);
-      const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag }; });
+      const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag, ref }; });
   const bb = 0.60, xFw = SUSP_W.F[0], xRw = SUSP_W.R[0];   /* 반 윤거 · 앞 차축 위치 */
   const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#7c3aed', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
   const dbg = {};
   let last = null;
   function pose(u){ const t = u*CH_T.S, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
-    const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), fr = CH_T.F[st], w = (1 - fr)*h/4;
-    const ro = w/bb, pc = Math.atan2(h/2, xFw), aC = (h - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
+    const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), fr = SUS ? (RIG ? 1 : 0) : CH_T.F[st], w = RIG ? 0 : (1 - fr)*h/4;
+    const ro = w/bb, aC = RIG ? 0 : (h - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
+    let pc = Math.atan2(h/2, xFw);   /* 서스펜션 없음: 강체 차가 뒤 두 바퀴 + 연석 바퀴로 섬 → 뒤 차축 둘레로 앞이 h 만큼 들림 (피치만, 롤 0) */
+    if(RIG){ pc = Math.atan2(h, xFw); for(let i = 0; i < 3; i++){ const c = FL.set(0, pc, 0, h, 0); pc += (FL.h0 + h - c.p.y)/xFw; } }
     const BM = bodyM(pc, ro), key = h.toFixed(6) + st;
     if(key !== last){ last = key; DEF.forEach(o => { const arr = o.g.attributes.position.array, v = V(0, 0, 0); for(let i = 0; i < arr.length; i += 3){ v.set(o.P0[i], o.P0[i + 1], o.P0[i + 2]); tw(v, a).applyMatrix4(BM); arr[i] = v.x; arr[i + 1] = v.y; arr[i + 2] = v.z; }
       o.g.attributes.position.needsUpdate = true; o.g.computeVertexNormals(); o.g.computeBoundingSphere(); }); }
     frameMat.color.setHex(FCOL[st]);
-    TL.forEach((o, i) => { const A = tw(V(o.x, yA - 0.26, 0), a).applyMatrix4(BM), B = tw(V(o.x, yA + 0.36, 0), a).applyMatrix4(BM), d = B.clone().sub(A);
+    if(SUS) TL.forEach(o => { o.ax.visible = o.ref.visible = false; });
+    else TL.forEach((o, i) => { const A = tw(V(o.x, yA - 0.26, 0), a).applyMatrix4(BM), B = tw(V(o.x, yA + 0.36, 0), a).applyMatrix4(BM), d = B.clone().sub(A);
       o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
       const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
     curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
-    [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const r = placePatch(m, c, K.cam0), e = PG[i].el; if(e){ e.textContent = Math.round(r*100) + '%'; e.style.color = '#' + m.material.color.getHexString(); } });
+    [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const up = c.p.y - K.h0 - (i ? 0 : h) > 0.004, r = up ? 0 : placePatch(m, c, K.cam0), e = PG[i].el;   /* 「서스펜션이란?」(SUS): % 대신 닿음 · 뜸만 */
+      if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = up ? 0 : 0.85; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
+      if(up){ m.position.set(c.p.x, 0.002, c.p.z); m.material.color.copy(cLow); } m.material.opacity = up ? 0 : 0.85;
+      if(e){ e.textContent = Math.round(r*100) + '%'; e.style.color = '#' + m.material.color.getHexString(); } });
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
   return { root, pose,
-    callouts:[],   /* 서스 부품은 서스펜션 카드의 주인공이라 라벨 없음 (12-03 지윤) */
-    legends:LG.concat(PG, [
+    callouts:ST0 === 3 ? [   /* 「서스펜션이란?」: 핵심 구성 세 가지 (앞 왼쪽 코너) */
+      { name:'링크 (A암)', obj:FL.arm.L, at:v => v.set(...H.LIf).lerp(V(...H.LBJ), 0.55) },
+      { name:'스프링', obj:FL.coil, at:v => v.copy(CO_F.c) },
+      { name:'댐퍼', obj:FL.shU, at:v => v.copy(DIN).lerp(CF.DO0, 0.12) },
+    ] : [],   /* 서스 부품은 서스펜션 카드의 주인공이라 라벨 없음 (12-03 지윤) */
+    legends:(SUS ? [] : LG).concat(PG, [
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
     ]),
@@ -2376,6 +2412,13 @@ const INK_PILOT = {
   chassis: () => [
     { build:kit => CHASSIS_BUILD(kit, 1), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 부족: 차가 달리며 앞 왼쪽 바퀴가 연석을 넘을 때 프레임이 비틀려 앞만 크게 기울고, 스프링 · 댐퍼는 덜 움직이며 앞 접지면이 줄어듦. 변형과 접지면 %는 그림용 과장 값 (끌면 회전)' },
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
+  ],
+  suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜨고 접지면이 0 %가 됨 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
+  ],
+  align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
+    { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
   ],
   upright: () => [
     { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
