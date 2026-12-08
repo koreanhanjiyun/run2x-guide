@@ -2307,9 +2307,9 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     const kn = new T.Group(); kn.matrixAutoUpdate = false; G.add(kn);
     C.knu().forEach(g => kn.add(part(g, M.dark, {edges:35})));
     const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(V(0, 0, 1), CAM); kn.add(cg);
-    const spin = new T.Group(); cg.add(spin); if(RIG) spin.add(part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:40}), part(tireGeo(T, 48), kit.toon(0x3b4049), {edges:0}));   /* 서스펜션 없음: 바퀴 불투명 (뜨는 게 잘 보이게, 12-08) */
+    const spin = new T.Group(); cg.add(spin); if(SUS) spin.add(part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:40}), part(tireGeo(T, 48), kit.toon(0x3b4049), {edges:0}));   /* 「서스펜션이란?」 두 그림: 바퀴 불투명 (뜨는 게 잘 보이게, 12-08) */
     else spin.add(ghostF(r4Geo(T, 'rim'), 60), ghost(tireGeo(T, 48), 40));
-    if(C.hubLocal) spin.add(RIG ? part(r4Geo(T, 'hub'), M.steel, {edges:30}) : ghostF(r4Geo(T, 'hub'), 0)); else kn.add(RIG ? part(r4Geo(T, 'hubR'), M.steel, {edges:30}) : ghostF(r4Geo(T, 'hubR'), 0));
+    if(C.hubLocal) spin.add(SUS ? part(r4Geo(T, 'hub'), M.steel, {edges:30}) : ghostF(r4Geo(T, 'hub'), 0)); else kn.add(SUS ? part(r4Geo(T, 'hubR'), M.steel, {edges:30}) : ghostF(r4Geo(T, 'hubR'), 0));
     const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, arm = {};
     ['U', 'L'].forEach(k => { const g = part(r4Geo(T, C['a' + k]), M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
     const hingeM = (k, q) => { const A = V(...H[k + 'If']), a = V(...H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
@@ -2394,10 +2394,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - 0.75)/0.3, 0, 1); curbOp(op); curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
     [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const up = c.p.y - K.h0 - (i ? 0 : h) > 0.004, r = up ? 0 : placePatch(m, c, K.cam0), e = PG[i].el;   /* 「서스펜션이란?」(SUS): % 대신 닿음 · 뜸만 */
-      if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = (up || RIG) ? 0 : 0.85; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
+      if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = 0; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
       if(up){ m.position.set(c.p.x, 0.002, c.p.z); m.material.color.copy(cLow); } m.material.opacity = up ? 0 : 0.85;
       if(e){ e.textContent = Math.round(r*100) + '%'; e.style.color = '#' + m.material.color.getHexString(); } });
-    const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = !RIG && k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
+    const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = !SUS && k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
   return { root, pose,
@@ -2406,7 +2406,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       { name:'스프링', obj:FL.coil, at:v => v.copy(CO_F.c) },
       { name:'댐퍼', obj:FL.shU, at:v => v.copy(DIN).lerp(CF.DO0, 0.12) },
     ] : [],   /* 서스 부품은 서스펜션 카드의 주인공이라 라벨 없음 (12-03 지윤) */
-    legends:(SUS ? [] : LG).concat(PG, RIG ? [] : [   /* 서스펜션 없음: 접지면 · 연석 반력 표시 없이 '뜸'만 */
+    legends:(SUS ? [] : LG).concat(PG, SUS ? [] : [   /* 「서스펜션이란?」: 접지면 · 연석 반력 표시 없이 '뜸'만 */
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
     ]),
@@ -2419,7 +2419,7 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
-    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜨고 접지면이 0 %가 됨 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
     { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
