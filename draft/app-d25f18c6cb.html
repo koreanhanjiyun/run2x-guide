@@ -18546,8 +18546,7 @@ function TIRE_SLIP_BUILD(kit){
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
     '서스펜션 없음: 연석을 오르내릴 때마다 차 전체가 통통 튀어 바퀴가 뜨고 승차감이 나쁨', '서스펜션 있음: 네 바퀴가 거의 항상 노면에 닿아 있고 차체는 살짝만 출렁여 승차감이 좋음'] };
-CH_T.SC = 4*Math.PI*SUSP_W.R0/CH_T.V; CH_T.D = 1.75;   /* D: 차체란? 연석이 나오는 시점 (s). 연석이 나와서 사라지기까지 약 4.7 s, 앞뒤 쉬는 시간을 약 1.75 s 씩 나눔 (12-08) */   /* 「차체란?」 한 바퀴 시간 (12-08): 휠이 정확히 2바퀴 ≈ 8.3 s → 끝 · 시작이 이어짐 */
-CH_T.SS = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「서스펜션이란?」 한 바퀴 시간 (12-08): 휠이 정확히 1.5바퀴(휠 살 6쌍 · 볼트 4개가 함께 맞는 반 바퀴 단위) 굴러 끝 · 시작이 이어짐 ≈ 6.2 s */
+CH_T.SC = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「차체란?」 한 바퀴 시간 (12-08): 휠 1.5바퀴 ≈ 6.2 s (휠 살 · 볼트가 함께 맞는 반 바퀴 단위) */   CH_T.SS = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「서스펜션이란?」 한 바퀴 시간 (12-08): 휠이 정확히 1.5바퀴(휠 살 6쌍 · 볼트 4개가 함께 맞는 반 바퀴 단위) 굴러 끝 · 시작이 이어짐 ≈ 6.2 s */
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
@@ -18602,8 +18601,8 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const gx0 = -0.75, gx1 = 3.20, dSp = SP*CH_T.V/Math.round(SP*CH_T.V/0.25),   /* 점선 간격: 한 바퀴에 달린 거리의 정수분의 1 → 끝 · 시작이 이어짐 */ dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
   const dN = Math.floor((gx1 - gx0 - 0.12)/dSp), dSpan = dN*dSp;
   [-0.92, 0, 0.92].forEach(z => { for(let i = 0; i < dN; i++){ const m = new T.Mesh(dG, dM); m.position.set(0, 0.001, z); root.add(m); dash.push({ m, x0:i*dSp }); } });
-  /* 연석: 사다리꼴 (경사 0.15 m + 윗면 + 경사 0.15 m), 왼쪽 바퀴 줄에만. 윗면 = 서스펜션이란? 0.30 m, 차체란? 0.80 m (12-08 늘림: 앞바퀴가 내려온 뒤 뒷바퀴에 닿기 전 0.3 m 동안 사라질 수 있는 최대 근처) */
-  const cB = SUS ? 0.15 : 0.40, cA = cB + 0.15, cF = SUS ? 0.75 + cA : SUSP_W.F[0] - cA - 0.09, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
+  /* 연석: 사다리꼴 (경사 0.15 m + 윗면 + 경사 0.15 m), 왼쪽 바퀴 줄에만. 윗면 = 서스펜션이란? 0.30 m, 차체란? 0.60 m (12-08 늘림. 0.80 m 까지는 앞바퀴가 내려온 뒤 뒷바퀴에 닿기 전 0.3 m 동안 사라질 수 있음) */
+  const cB = SUS ? 0.15 : 0.30, cA = cB + 0.15, cF = SUS ? 0.75 + cA : SUSP_W.F[0] - cA - 0.09, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
   const cs = new T.Shape(); cs.moveTo(-cA, 0); cs.lineTo(-cB, cH); cs.lineTo(cB, cH); cs.lineTo(cA, 0); cs.lineTo(-cA, 0);
   const curb = part(new T.ExtrudeGeometry(cs, { depth:0.34, bevelEnabled:false }).translate(0, 0, -0.17), M.dark, {edges:30}); curb.position.set(3, 0, 0.60); root.add(curb);
   const curbOp = fadeable(curb);
@@ -18703,9 +18702,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       const acc = RIG ? (y < hh ? Math.max(0, wT*wT*(hh - y) + 2*zT*wT*(dh - v)) : 0) - G : wS*wS*(hh - y) + 2*zS*wS*(dh - v);
       v += acc*dt; y += v*dt; Y[i] = y; }
     return t => { const f = cl(t/dt, 0, n), i = Math.floor(f), j = Math.min(n, i + 1); return Y[i] + (Y[j] - Y[i])*(f - i); }; })() : null;
+  const CD = SUS ? 0 : (SP - (CH_T.X0 - cF + 0.3)/CH_T.V)/2;   /* 차체란? 연석이 나오는 시점 (s): 연석이 나와서 다 사라지기까지를 한 바퀴 가운데에 둠 → 앞뒤 빈 길 시간이 같음 */
   const dbg = {};
   let last = null;
-  function pose(u){ const t = u*SP, st = ST0, tau = t - (SUS ? 0 : CH_T.D), s = CH_T.V*t;   /* s = 달린 거리 */
+  function pose(u){ const t = u*SP, st = ST0, tau = t - CD, s = CH_T.V*t;   /* s = 달린 거리 */
     const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), hB = DYN ? DYN(t) : h, fr = SUS ? (RIG ? 1 : 0) : CH_T.F[st], w = RIG ? 0 : (1 - fr)*hB/4;   /* hB = 차체가 따라가는 높이 (튐 포함) */
     const ro = w/bb, aC = RIG ? 0 : (hB - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
     let pc = Math.atan2(hB/2, xFw);   /* 서스펜션 없음: 강체 차가 뒤 두 바퀴 + 연석 바퀴로 섬 → 뒤 차축 둘레로 앞이 h 만큼 들림 (피치만, 롤 0) */
