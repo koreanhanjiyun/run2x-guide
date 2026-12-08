@@ -1093,7 +1093,7 @@ function FW_BUILD(kit){
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.2; g.position.set(x, 0.262, z); root.add(g); });
   /* 시트(반투명) + 시트에 앉은 드라이버 (12-07: 안전벨트 카드와 같은 자세 SEAT_POSE, 시트 위치 SEAT_DX) */
   { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(SEAT0_V.map((v, i) => i % 3 === 0 ? v + SEAT_DX : v), 3)); g.setIndex(SEAT0_F); g.computeVertexNormals();
-    root.add(part(g, kit.toon(0x59606c, {side:T.DoubleSide, transparent:true, opacity:0.35, depthWrite:false}), {edges:25, outline:false})); }
+    root.add(part(g, kit.toon(0xb4bac4, {side:T.DoubleSide, transparent:true, opacity:0.16, depthWrite:false}), {edges:25, outline:false})); }   /* 12-08: 더 옅게 (주인공 = 방화벽) */
   root.add(DRIVER(kit, SEAT_POSE));
   const xb = y => y < 0.403 ? 0.832 - 1.088*(y - 0.25) : 0.59 - 0.575*(y - 0.534);   /* 등 뒤 판 배터리 쪽 면의 x: REF4 아래 판(법선 0.68, 0.74) · 위 판(0.87, 0.50), y 0.403 에서 꺾임 */
   /* 방화벽: 알루미늄층(REF4 셸) + 절연층(드라이버 쪽으로 옮긴 복사) */
@@ -1219,7 +1219,7 @@ function strapGeo(T, pts, w, up, caps, o){ const GAP = o && o.gap != null ? o.ga
     const a = p.clone().add(s), b = p.clone().sub(s); pos.push(a.x, a.y, a.z, b.x, b.y, b.z); if(i < N) idx.push(2*i, 2*i + 1, 2*i + 2, 2*i + 1, 2*i + 3, 2*i + 2); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /* 어깨(몸통 끝 구 S, 반지름 r) 위를 넘어 바 B 로 가는 벨트의 옆 단면: 가슴 앞에서 올라와 구를 감고, 접점 Q 에서 바까지 곧게 */
-function shoulderPath(T, B, z, E2){ const D = DRV, rb = 0.0125 + 0.006,   /* 바 위 ㄷ자 가이드 바닥판(3 mm) 위로 감김 */ IN = 0.008, front = [], back = [];
+function shoulderPath(T, B, z, E2){ const D = DRV, rb = 0.0125 + 0.004,   /* 바에 바로 감김 (ㄷ자 가이드 윗판 아래로 지남) */ IN = 0.008, front = [], back = [];
   /* 12-07 다시: 드라이버 몸통 덩어리의 z 단면(벨트 두께만큼 부풀림)을 가슴 앞 → 어깨 위 → 바까지 팽팽하게 = 단면 + 바 원의 볼록 껍질을 따라감 */
   for(let t = 0.25; t <= D.SEC[D.SEC.length - 1][0]; t += 0.005){ const [, a, b] = D.sec(t), A = a + IN, Bh = b + IN; if(Math.abs(z) >= A) break; const kq = Math.sqrt(1 - (z/A)*(z/A)); front.push(D.at(t, D.TB + b + Bh*kq)); if(t > 0.45) back.push(D.at(t, D.TB + b - Bh*kq)); }
   const cl = [...front, ...back.reverse()]; if(E2) cl.push(E2); for(let k = 0; k < 48; k++){ const q = k/48*Math.PI*2; cl.push([B.x + rb*Math.cos(q), B.y + rb*Math.sin(q)]); }
@@ -1260,10 +1260,11 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   const zHoop = y => N.Ms[2] + (N.Mt[2] - N.Ms[2])*(y - N.Ms[1])/(N.Mt[1] - N.Ms[1]);
   const zb = zHoop(SEAT_BAR_Y); if(!Z){ SW.push(cylBetween(new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, -SEAT_BAR_Z), new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, SEAT_BAR_Z), 0.0125, 16));
     [1, -1].forEach(sd => SW.push(cylBetween(new T.Vector3(SEAT_BAR_X, SEAT_BAR_Y, sd*SEAT_BAR_Z), new T.Vector3(0.67, SEAT_BAR_Y, sd*zb), 0.0125, 16), new T.SphereGeometry(0.0125, 16, 12).translate(SEAT_BAR_X, SEAT_BAR_Y, sd*SEAT_BAR_Z)));   /* 바 끝 → 롤후프 다리 (REF4), 꺾인 곳은 구로 메움 */
-    /* ㄷ자 벨트 가이드 (벨트마다, 12-07 다시): 바 위에 용접한 바닥판 + 양옆 세운 판 두 장(벨트 폭 45 mm + 양쪽 4 mm). 판 너비 20 mm (관 지름 25.4 mm 보다 좁게), 관을 뚫지 않음 */
-    [1, -1].forEach(sd => { const zc = sd*0.09, gi = 0.0225 + 0.004, TF = 0.003, WX = 0.020, yT = SEAT_BAR_Y + 0.0125, HF = 0.022;
-      SW.push(new T.BoxGeometry(WX, TF + 0.001, 2*(gi + TF)).translate(SEAT_BAR_X, yT + TF/2 - 0.0005, zc));   /* 바닥판 (관 꼭대기에 얹어 용접) */
-      [-1, 1].forEach(e => SW.push(new T.BoxGeometry(WX, HF, TF).translate(SEAT_BAR_X, yT + HF/2 - 0.0005, zc + e*(gi + TF/2)))); }); }
+    /* ㄷ자 벨트 가이드 (벨트마다, 12-08 뒤집음): 관 꼭대기에 세워 용접한 다리 두 장 + 그 위를 덮는 윗판 → 벨트가 윗판 아래 · 관 위로 지나 옆으로도 위로도 빠지지 않음.
+       안쪽 폭 = 벨트 폭 45 mm + 양쪽 4 mm, 윗판 아래 = 관 윗면에서 11.5 mm (벨트 위 여유). 판 너비 20 mm (관 지름 25.4 mm 보다 좁게), 관을 뚫지 않음 */
+    [1, -1].forEach(sd => { const zc = sd*0.09, gi = 0.0225 + 0.004, TF = 0.003, WX = 0.020, y0 = SEAT_BAR_Y + 0.007, y1 = SEAT_BAR_Y + 0.024;
+      SW.push(new T.BoxGeometry(WX, TF, 2*(gi + TF)).translate(SEAT_BAR_X, y1 + TF/2, zc));   /* 윗판 */
+      [-1, 1].forEach(e => SW.push(new T.BoxGeometry(WX, y1 + TF - y0, TF).translate(SEAT_BAR_X, (y0 + y1 + TF)/2, zc + e*(gi + TF/2)))); }); }   /* 다리 (아래 끝은 관 안으로 묻혀 용접) */
   const sideAt = x => { const t = (x - N.Mb[0])/(N.Fb[0] - N.Mb[0]); return [N.Mb[1] + (N.Fb[1] - N.Mb[1])*t, N.Mb[2] + (N.Fb[2] - N.Mb[2])*t]; };
   /* 벨트 고정점: 관(중심 Tc, 축 ax)에 용접한 탭(끝이 둥근 판, 구멍) + 벨트 끝 금속 고리(구멍 쪽이 둥글고 벨트 쪽으로 넓어지는 판)를 볼트 하나로 겹쳐 고정.
      탭은 관에 수직으로 서고(u), 고리는 볼트 축(b)을 중심으로 돌아 벨트가 당기는 방향 t 를 향함. 벨트 시작점(고리의 벨트 구멍)을 돌려줌 */
