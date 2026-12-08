@@ -72,11 +72,11 @@ function FRAME_BUILD(kit){
   const steel = M.steel;
   /* 프레임 = 관 + 롤후프를 용접한 한 덩어리 (합집합으로 구움). 주인공 대각 부재는 굵게 · 색을 달리해 그 위에 겹침 */
   root.add(part(weld('frame_all', tubes, ['M', 'F']), steel, {edges:0}));
-  /* 주인공 (12-08): 왼쪽 뒤 옆면 칸(메인 롤후프 뒤 ~ 맨 뒤)의 트러스 — 모든 칸이 삼각형으로 나뉜 모습 + 관이 가장 많이 모이는 노드 Rt */
-  const heroS = ['Zb-Zt', 'Zb-Rb', 'Zt-Rt', 'Zb-Rt', 'Rb-Rt', 'Rb-Qb', 'Qb-Mb', 'Rt-Ms', 'Rt-Qb', 'Qb-Ms', 'Mt-Rt'].map(s => s.split('-'));
+  /* 주인공 (12-08 정정): 왼쪽 앞 옆면 칸(프론트 롤후프 ~ 앞 벌크헤드)의 트러스 — 모든 칸이 삼각형으로 나뉜 모습 + 관이 가장 많이 모이는 노드 As */
+  const heroS = ['Fb-Ab', 'Ab-Bb', 'Fs-As', 'Ab-As', 'Ft-Ut', 'Ut-Bt', 'Fs-Ut', 'Ut-As', 'As-Bt', 'As-Bb', 'Fb-As', 'Bb-Bt'].map(s => s.split('-'));
   tubes.forEach(([a, b, r]) => { if(heroS.some(([p, q]) => (a.equals(L(p)) && b.equals(L(q))) || (a.equals(L(q)) && b.equals(L(p))))) root.add(part(cylBetween(a, b, r*1.25, 16), M.hero, {edges:0})); });
-  const nodeK = 'Rt', node = part(new T.SphereGeometry(0.042, 24, 16), M.hero, {edges:0}); node.position.copy(L(nodeK)); root.add(node);
-  const heroA = L('Qb'), heroB = L('Ms');
+  const nodeK = 'As', node = part(new T.SphereGeometry(0.042, 24, 16), M.hero, {edges:0}); node.position.copy(L(nodeK)); root.add(node);
+  const heroA = L('Fb'), heroB = L('As');
   /* 바퀴 (고스트): REF4 위치 · 크기 */
   [[1.61, 0.60, 0.24], [1.61, -0.60, 0.24], [0.0, 0.57, 0.22], [0.0, -0.57, 0.22]].forEach(([x, z, w]) => { const g = ghost(new T.CylinderGeometry(0.262, 0.262, w, 40, 1).rotateX(Math.PI/2), 20); g.children[1].material = kit.ghostLine.clone(); g.children[1].material.opacity = 0.22; g.position.set(x, 0.262, z); root.add(g); });
   /* A암 (고스트): 안쪽 끝 = 프레임 노드 · 세로 부재 위 받침, 바깥 끝 = 바퀴 안 볼조인트 (REF4 서스 위치를 읽은 값) */
