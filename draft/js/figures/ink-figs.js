@@ -1268,14 +1268,14 @@ function SEAT_BUILD(kit, opt){ opt = opt || {};
   /* 벨트 고정점: 관(중심 Tc, 축 ax)에 용접한 탭(끝이 둥근 판, 구멍) + 벨트 끝 금속 고리(구멍 쪽이 둥글고 벨트 쪽으로 넓어지는 판)를 볼트 하나로 겹쳐 고정.
      탭은 관에 수직으로 서고(u), 고리는 볼트 축(b)을 중심으로 돌아 벨트가 당기는 방향 t 를 향함. 벨트 시작점(고리의 벨트 구멍)을 돌려줌 */
   const tab = (Tc, t, ax, tgt, wd) => { t = t.clone().normalize(); ax = ax.clone().normalize(); const rT = 0.0125, H = 0.03;
-    /* 판 방향: 기본은 관에 수직(판 = 관 축 · u 면). wd(띠 폭 방향)를 주면 판을 비스듬히 세워 고리 창 폭 = wd 가 되게 함 → 고리에서 나온 띠가 꼬이지 않음 (12-07, 랩 벨트) */
+    /* 판 방향: 판 = 관 축 · u 면 (관과 나란하게 용접). wd(띠 폭 방향)를 주면 판을 관 둘레로만 돌려 고리 창 폭이 wd 에 가장 가깝게 함 (12-08, 랩 벨트) */
     const frame = t => { if(!wd){ const u = t.clone().addScaledVector(ax, -t.dot(ax)).normalize(); return { u, xa:ax, bA:u.clone().cross(ax).normalize() }; }
-      const w = wd.clone().addScaledVector(t, -wd.dot(t)).normalize(), bA = w.clone().cross(t).normalize(); let xa = ax.clone().addScaledVector(bA, -ax.dot(bA)).normalize(), u = bA.clone().cross(xa);
-      if(u.dot(t) < 0){ xa.negate(); u.negate(); } return { u, xa, bA }; };
+      const w = wd.clone().addScaledVector(t, -wd.dot(t)).normalize(), b0 = w.clone().cross(t); let bA = b0.addScaledVector(ax, -b0.dot(ax)).normalize(), u = ax.clone().cross(bA);   /* 12-08: 판은 관 축과 나란하게 두고 관 둘레로만 돌림 */
+      if(u.dot(t) < 0){ bA.negate(); u.negate(); } return { u, xa:ax, bA }; };
     if(tgt) for(let k = 0; k < 6; k++){ const u0 = frame(t).u; t = tgt.clone().sub(Tc.clone().addScaledVector(u0, rT + H)).normalize(); }   /* tgt: 볼트에서 그 점을 곧게 향하도록 (관 중심 기준이면 고리 끝에서 띠가 꺾임) */
     const FR = frame(t), u = FR.u, bA = FR.bA, tw = t.clone().cross(bA).normalize(), xa = FR.xa;
     const P = Tc.clone().addScaledVector(u, rT + H);
-    const ts = new T.Shape(); ts.moveTo(-0.022, -(rT - 0.002)); ts.lineTo(0.022, -(rT - 0.002)); for(let k = 0; k <= 24; k++){ const q = Math.PI*k/24; ts.lineTo(0.022*Math.cos(q), H + 0.022*Math.sin(q)); }   /* 같은 점을 두 번 넣지 않음 */
+    const ts = new T.Shape(); ts.moveTo(-0.022, -(rT - 0.0035)); ts.lineTo(0.022, -(rT - 0.0035)); for(let k = 0; k <= 24; k++){ const q = Math.PI*k/24; ts.lineTo(0.022*Math.cos(q), H + 0.022*Math.sin(q)); }   /* 같은 점을 두 번 넣지 않음 */
     const th = new T.Path(); th.absarc(0, H, 0.0055, 0, Math.PI*2, true); ts.holes.push(th);
     const fs = new T.Shape(); fs.absarc(0, 0, 0.013, Math.PI*0.5, Math.PI*1.5, false); fs.lineTo(0.05, -0.031); fs.lineTo(0.058, -0.031); fs.lineTo(0.058, 0.031); fs.lineTo(0.05, 0.031); fs.lineTo(0, 0.013);
     const fh = new T.Path(); fh.absarc(0, 0, 0.0055, 0, Math.PI*2, true); fs.holes.push(fh);
