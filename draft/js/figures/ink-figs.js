@@ -44,7 +44,7 @@ function FRAME_GEO(T){
   /* 옆면: 앞 칸 (프론트 롤후프 ↔ 벌크헤드) */
   ['Fb-Ab', 'Ab-Bb', 'Fs-As', 'Ab-As', 'Ft-Ut', 'Ut-Bt', 'Fs-Ut', 'Ut-As', 'As-Bt', 'As-Bb', 'Fb-As', 'Bb-Bt'].forEach(s => both(...s.split('-')));
   /* 가로 */
-  ['Zb', 'Zt', 'Rb', 'Rt', 'Qb', 'Mb', 'Fb', 'Ab', 'As', 'Ut', 'Bb', 'Bt'].forEach(k => across(k));
+  ['Zb', 'Zt', 'Rb', 'Rt', 'Qb', 'Mb', 'Fb', 'Ab', 'Ut', 'Bb', 'Bt'].forEach(k => across(k));   /* 12-08: As(앞 서스 받침 높이 0.36) 가로 관 뺌 = REF4 에 없고 드라이버 정강이(같은 x 에서 높이 0.33)를 지남 */
   across('Zb', 'Zt'); across('Rb', 'Rt'); across('Qb', 'Mb'); across('Mb', 'Fb'); across('Fb', 'Ab'); across('Bb', 'Bt');   // 칸마다 대각 하나
   /* 롤후프 (굽힌 관 하나) */
   const hoop = (ks, apex) => { const pts = ks.map(L).concat([apex], ks.slice().reverse().map(Rr)); return capTube(T, new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.15), 200, r1, 16), 16); };
@@ -491,6 +491,9 @@ function PANEL_BUILD(kit){
   /* 왼쪽: 대각 부재 칸 */
   const b0 = S(u1, 0), b1 = S(u1 + A, 0), t0 = S(u1, A), t1 = S(u1 + A, A);
   const feT = FE_CELL(1), tr = cellTubes(kit, root, S, u1, feT, r, A);   /* 대각 칸: 스페이스 프레임 그림 2와 같은 해석 (변형은 그리지 않음) */
+  /* 같은 눈금 = 이용률(응력 ÷ 허용 응력), 최대 = 대각 칸 최대. 가정: 강관 항복 305 MPa, 탄소 외피 두 장 합 3 mm · 허용 400 MPa.
+     판 최대 폰 미제스 = 26.07 Pa/N (두께 1 m) ÷ 0.003 = 8.7e3 Pa/N → 이용률 2.2e-5, 대각 칸 1.27e4 Pa/N ÷ 305 MPa = 4.2e-5 → 판 = 칸의 0.52 배 (판 가운데는 약 1/7.6) */
+  const PAN_K = (26.067/0.003/400e6)/(feT.smax/305e6);
   [b0, b1, t0, t1].forEach(p => { const s = part(new T.SphereGeometry(r*1.7, 20, 14), M.alloy, {edges:0}); s.position.copy(p); root.add(s); });
   /* 오른쪽: 벌집 판 정면 (두께 0.03), 오른쪽 아래 모서리는 외피를 벗김 */
   const PT = 0.03, PEEL = (x, y) => Math.pow((x - (u2 + A))/0.42, 2) + Math.pow(y/0.36, 2) < 1;   /* x, y = 판 위 (u, v) */
@@ -533,10 +536,10 @@ function PANEL_BUILD(kit){
     ar1.position.copy(t0); ar1.position.x += 0.1; ar1.scale.setScalar(0.4 + 0.6*k);
     ar2.position.copy(S(u2, A)); ar2.position.x += 0.1; ar2.scale.setScalar(0.4 + 0.6*k);
     tr.set(k, 0, feT.smax, mixS);
-    { const c = fg.attributes.color.array; vmv.forEach((v, i) => { const cc = mixC(k*v).multiplyScalar(0.8); c[3*i] = cc.r; c[3*i + 1] = cc.g; c[3*i + 2] = cc.b; }); fg.attributes.color.needsUpdate = true; } }   /* 넓은 평면은 툰 밝은 단에 걸려 관보다 밝게 보여 0.8 배 */
+    { const c = fg.attributes.color.array; vmv.forEach((v, i) => { const cc = mixC(k*v*PAN_K).multiplyScalar(0.8); c[3*i] = cc.r; c[3*i + 1] = cc.g; c[3*i + 2] = cc.b; }); fg.attributes.color.needsUpdate = true; } }   /* 넓은 평면은 툰 밝은 단에 걸려 관보다 밝게 보여 0.8 배 */
   pose(0);
   const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mixS(v).getHexString()).join(',');
-  const overlay = `<div class="ink-cbar"><b>응력</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
+  const overlay = `<div class="ink-cbar"><b>이용률</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
       { name:'스페이스 프레임: 관(선 부재)으로 하중 전달', at:v => v.copy(tr.out[0].c), side:'B' },
