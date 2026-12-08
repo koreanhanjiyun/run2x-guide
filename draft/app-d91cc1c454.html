@@ -18577,7 +18577,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
           fragmentShader:'uniform vec3 uColor; uniform float uOp; void main(){ gl_FragColor = vec4(uColor, uOp); }', side:T.BackSide, transparent:true }); m.userData.sh = 1; }
       else { m = x.material.clone(); m.transparent = true; m.userData.o0 = x.material.opacity; }
       x.material = m; ms.push(m); });
-    return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = Math.pow(op, 6); else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };   /* 윤곽선(짙은 뒷면)은 늦게 진해짐: 같이 흐려지면 반투명 면 뒤로 비쳐 연석이 검게 보임 (12-04) */
+    return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = Math.pow(cl((op - 0.96)/0.04, 0, 1), 2); else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };   /* 윤곽선(짙은 뒷면)은 늦게 진해짐: 같이 흐려지면 반투명 면 뒤로 비쳐 연석이 검게 보임 (12-04) */
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
   /* ST0 2 · 3 = 「서스펜션이란?」 시안 (12-08): 2 = 서스펜션 없음(바퀴가 차체에 고정, 강체 차가 뒤 차축 · 연석 바퀴로 들림), 3 = 서스펜션 있음(강성 충분과 같고 링크 · 스프링 · 댐퍼 라벨) */
   const RIG = ST0 === 2, SUS = ST0 >= 2, SP = SUS ? CH_T.SS : CH_T.SC;   /* SP = 이 그림의 한 바퀴 시간 */
@@ -18602,8 +18602,8 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const gx0 = -0.75, gx1 = 3.20, dSp = SP*CH_T.V/Math.round(SP*CH_T.V/0.25),   /* 점선 간격: 한 바퀴에 달린 거리의 정수분의 1 → 끝 · 시작이 이어짐 */ dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
   const dN = Math.floor((gx1 - gx0 - 0.12)/dSp), dSpan = dN*dSp;
   [-0.92, 0, 0.92].forEach(z => { for(let i = 0; i < dN; i++){ const m = new T.Mesh(dG, dM); m.position.set(0, 0.001, z); root.add(m); dash.push({ m, x0:i*dSp }); } });
-  /* 연석: 사다리꼴 (경사 0.15 m + 윗면 + 경사 0.15 m), 왼쪽 바퀴 줄에만. 윗면 = 서스펜션이란? 0.30 m, 차체란? 0.45 m (12-08 늘림) */
-  const cB = SUS ? 0.15 : 0.225, cA = cB + 0.15, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
+  /* 연석: 사다리꼴 (경사 0.15 m + 윗면 + 경사 0.15 m), 왼쪽 바퀴 줄에만. 윗면 = 서스펜션이란? 0.30 m, 차체란? 0.80 m (12-08 늘림: 앞바퀴가 내려온 뒤 뒷바퀴에 닿기 전 0.3 m 동안 사라질 수 있는 최대 근처) */
+  const cB = SUS ? 0.15 : 0.40, cA = cB + 0.15, cF = SUS ? 0.75 + cA : SUSP_W.F[0] - cA - 0.09, cH = CH_T.H, prof = x => { const a = Math.abs(x); return a >= cA ? 0 : a <= cB ? cH : cH*(cA - a)/(cA - cB); };
   const cs = new T.Shape(); cs.moveTo(-cA, 0); cs.lineTo(-cB, cH); cs.lineTo(cB, cH); cs.lineTo(cA, 0); cs.lineTo(-cA, 0);
   const curb = part(new T.ExtrudeGeometry(cs, { depth:0.34, bevelEnabled:false }).translate(0, 0, -0.17), M.dark, {edges:30}); curb.position.set(3, 0, 0.60); root.add(curb);
   const curbOp = fadeable(curb);
@@ -18719,7 +18719,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
       const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
-    curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - 0.45 - cA)/0.3, 0, 1); curbOp(op);   /* 바퀴가 연석 끝 경사를 다 내려온 뒤 사라짐 */ curb.visible = op > 0.01;
+    curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - cF + 0.3)/0.3, 0, 1); curbOp(op);   /* cF = 앞바퀴가 연석 끝 경사를 다 내려온 위치 → 그 뒤 0.3 m 동안 사라짐 (뒷바퀴 닿기 전) */ curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
     [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const up = c.p.y - K.h0 - (i ? 0 : h) > 0.004, r = up ? 0 : placePatch(m, c, K.cam0), e = PG[i].el;   /* 「서스펜션이란?」(SUS): % 대신 닿음 · 뜸만 */
       if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = 0; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
