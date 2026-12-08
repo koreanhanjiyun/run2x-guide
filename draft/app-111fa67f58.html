@@ -18546,6 +18546,7 @@ function TIRE_SLIP_BUILD(kit){
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
     '서스펜션 없음: 연석을 오르내릴 때마다 차 전체가 통통 튀어 바퀴가 뜨고 승차감이 나쁨', '서스펜션 있음: 네 바퀴가 거의 항상 노면에 닿아 있고 차체는 살짝만 출렁여 승차감이 좋음'] };
+CH_T.SS = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「서스펜션이란?」 한 바퀴 시간 (12-08): 휠이 정확히 1.5바퀴(휠 살 6쌍 · 볼트 4개가 함께 맞는 반 바퀴 단위) 굴러 끝 · 시작이 이어짐 ≈ 6.2 s */
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
@@ -18578,7 +18579,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     return op => ms.forEach(m => { if(m.userData.sh) m.uniforms.uOp.value = Math.pow(op, 6); else m.opacity = m.userData.o0*op; m.depthWrite = op > 0.99; }); };   /* 윤곽선(짙은 뒷면)은 늦게 진해짐: 같이 흐려지면 반투명 면 뒤로 비쳐 연석이 검게 보임 (12-04) */
   /* 프레임 + 서스 브래킷 막대: 비틀림 + 강체 운동을 따라 변형. 프레임 색 = 단계 (① 강성 충분 연한 빨강, ② 강성 부족 연한 파랑) */
   /* ST0 2 · 3 = 「서스펜션이란?」 시안 (12-08): 2 = 서스펜션 없음(바퀴가 차체에 고정, 강체 차가 뒤 차축 · 연석 바퀴로 들림), 3 = 서스펜션 있음(강성 충분과 같고 링크 · 스프링 · 댐퍼 라벨) */
-  const RIG = ST0 === 2, SUS = ST0 >= 2;
+  const RIG = ST0 === 2, SUS = ST0 >= 2, SP = SUS ? CH_T.SS : CH_T.S;   /* SP = 이 그림의 한 바퀴 시간 */
   const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef, 0xd3d7de, 0xd3d7de], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
   const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
@@ -18597,7 +18598,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   if(!RIG) defPart(mergeGeo(T, BR), M.dark);   /* 서스펜션 없음: A암 · 벨크랭크 · 댐퍼 브래킷 막대도 없음 (12-08) */
   /* 땅 (고스트) + 흐르는 점선 3줄 */
   root.add(ghost(new T.PlaneGeometry(3.95, 1.9).rotateX(-Math.PI/2).translate(1.225, 0, 0), 20));
-  const gx0 = -0.75, gx1 = 3.20, dSp = 0.25, dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
+  const gx0 = -0.75, gx1 = 3.20, dSp = SUS ? SP*CH_T.V/Math.round(SP*CH_T.V/0.25) : 0.25,   /* 점선 간격: 한 바퀴에 달린 거리의 정수분의 1 → 끝 · 시작이 이어짐 */ dM = new T.MeshBasicMaterial({color:0x8a93a3}), dG = new T.PlaneGeometry(0.12, 0.012).rotateX(-Math.PI/2), dash = [];
   const dN = Math.floor((gx1 - gx0 - 0.12)/dSp), dSpan = dN*dSp;
   [-0.92, 0, 0.92].forEach(z => { for(let i = 0; i < dN; i++){ const m = new T.Mesh(dG, dM); m.position.set(0, 0.001, z); root.add(m); dash.push({ m, x0:i*dSp }); } });
   /* 연석: 사다리꼴 (경사 0.15 m + 윗면 0.30 m + 경사 0.15 m), 왼쪽 바퀴 줄에만 */
@@ -18692,10 +18693,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       const tag = new T.Object3D(); tag.position.set(x, 0.66, 0); root.add(tag); return { x, ax, tag, ref }; });
   const bb = 0.60, xFw = SUSP_W.F[0], xRw = SUSP_W.R[0];   /* 반 윤거 · 앞 차축 위치 */
   const LG = TL.map((o, i) => ({ obj:o.tag, text:(i ? '뒤 ' : '앞 ') + '0.0°', color:'#7c3aed', anchor:[0, 0, 0], dx:-14, dy:-10, end:true }));
-  /* 튀는 움직임 (「서스펜션이란?」, 12-08): 차체가 연석 높이를 바로 따라가지 않고 출렁임. 한 바퀴(0 → CH_T.S)를 미리 계산해 두고 시각으로 꺼내 씀.
+  /* 튀는 움직임 (「서스펜션이란?」, 12-08): 차체가 연석 높이를 바로 따라가지 않고 출렁임. 한 바퀴(0 → SP)를 미리 계산해 두고 시각으로 꺼내 씀.
      서스펜션 없음 = 앞이 들린 높이 y 가 중력 + 타이어(땅에 닿을 때만 미는 스프링 · 작은 감쇠)로 움직임 → 연석을 오르면 튀어 오르고, 내려오면 떨어져 통통 튐.
      서스펜션 있음 = 차체 높이가 스프링 · 댐퍼(감쇠비 0.35)로 연석 높이를 따라가 한두 번 출렁이고 멈춤. 중력 · 진동수는 보이게 늦춘 그림용 값 */
-  const DYN = SUS ? (() => { const dt = 0.0005, n = Math.ceil(CH_T.S/dt), Y = new Float32Array(n + 1), hf = t => lift(CH_T.X0 - CH_T.V*t - xFw);
+  const DYN = SUS ? (() => { const dt = 0.0005, n = Math.ceil(SP/dt), Y = new Float32Array(n + 1), hf = t => lift(CH_T.X0 - CH_T.V*t - xFw);
     const G = 0.9, wT = 2*Math.PI*9, zT = 0.15, wS = 2*Math.PI*1.4, zS = 0.35; let y = RIG ? -G/(wT*wT) : 0, v = 0, hp = hf(0); Y[0] = y;
     for(let i = 1; i <= n; i++){ const hh = hf(i*dt), dh = (hh - hp)/dt; hp = hh;
       const acc = RIG ? (y < hh ? Math.max(0, wT*wT*(hh - y) + 2*zT*wT*(dh - v)) : 0) - G : wS*wS*(hh - y) + 2*zS*wS*(dh - v);
@@ -18703,7 +18704,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     return t => { const f = cl(t/dt, 0, n), i = Math.floor(f), j = Math.min(n, i + 1); return Y[i] + (Y[j] - Y[i])*(f - i); }; })() : null;
   const dbg = {};
   let last = null;
-  function pose(u){ const t = u*CH_T.S, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
+  function pose(u){ const t = u*SP, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
     const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), hB = DYN ? DYN(t) : h, fr = SUS ? (RIG ? 1 : 0) : CH_T.F[st], w = RIG ? 0 : (1 - fr)*hB/4;   /* hB = 차체가 따라가는 높이 (튐 포함) */
     const ro = w/bb, aC = RIG ? 0 : (hB - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
     let pc = Math.atan2(hB/2, xFw);   /* 서스펜션 없음: 강체 차가 뒤 두 바퀴 + 연석 바퀴로 섬 → 뒤 차축 둘레로 앞이 h 만큼 들림 (피치만, 롤 0) */
@@ -18746,8 +18747,8 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
-    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 오르면 차 앞이 통째로 튀어 올라 반대쪽 앞바퀴가 뜨고, 내려오면 떨어져 앞바퀴 둘이 몇 번 튐. 충격이 그대로 차체로 와 승차감이 나쁨. 튀는 높이 · 속도는 보이게 늦춘 그림용 값 (끌면 회전)' },
-    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 거의 항상 노면에 닿아 있음. 차체는 한두 번 살짝 출렁이고 멈춰 승차감이 좋음 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.SS }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 오르면 차 앞이 통째로 튀어 올라 반대쪽 앞바퀴가 뜨고, 내려오면 떨어져 앞바퀴 둘이 몇 번 튐. 충격이 그대로 차체로 와 승차감이 나쁨. 튀는 높이 · 속도는 보이게 늦춘 그림용 값 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.SS }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 거의 항상 노면에 닿아 있음. 차체는 한두 번 살짝 출렁이고 멈춰 승차감이 좋음 (끌면 회전)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
