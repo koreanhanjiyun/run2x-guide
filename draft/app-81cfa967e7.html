@@ -17126,7 +17126,7 @@ function drvJoints(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0
 /* 몸 덩어리 목록 (그림 · 벨트 밀어내기 공용). cap: 굵기가 줄어드는 캡슐, ell: 타원체 {c, basis[x, y, z], r[3]} */
 function drvBody(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0), D = DRV, J = drvJoints(T, turned), cap = [], ell = [], F0 = D.fr(0);
   const bx = P(F0.n[0], F0.n[1]), by = P(F0.d[0], F0.d[1]), bz = P(0, 0, 1);
-  ell.push({ k:'pelvis', c:P(D.H[0], D.H[1]).addScaledVector(bx, -0.002), basis:[bx, by, bz], r:[0.113, 0.105, 0.170] });   /* 골반 · 엉덩이: 앉는 판에 닿음 (앉으면 퍼져 엉덩이너비 330 → 340 mm) */
+  ell.push({ k:'pelvis', c:P(D.H[0], D.H[1] + 0.016).addScaledVector(bx, -0.002), basis:[bx, by, bz], r:[0.113, 0.105, 0.170] });   /* 12-08: 16 mm 올림 = 시트 바닥을 13 mm 뚫던 것 해소 (여유 2 mm, 시트 메시와 광선 교차로 확인) */   /* 골반 · 엉덩이: 앉는 판에 닿음 (앉으면 퍼져 엉덩이너비 330 → 340 mm) */
   J.arm.forEach(a => { cap.push({ k:'shoulder', a:a.S, b:a.S, r1:0.050, r2:0.050 }, { k:'uarm', a:a.S, b:a.E, r1:0.045, r2:0.038 }, { k:'farm', a:a.E, b:a.W, r1:0.038, r2:0.027 }); });
   J.leg.forEach(l => { cap.push({ k:'thigh', a:l.H, b:l.K, r1:0.080, r2:0.056 }, { k:'shank', a:l.K, b:l.K.clone().lerp(l.A, 0.3), r1:0.054, r2:0.058 }, { k:'shank', a:l.K.clone().lerp(l.A, 0.3), b:l.A, r1:0.058, r2:0.036 }); });
   const N0 = P(D.N0[0], D.N0[1]), nu = P(D.nu[0], D.nu[1]), HC = P(D.HC[0], D.HC[1]);
@@ -17134,7 +17134,8 @@ function drvBody(T, turned){ const P = (x, y, z) => new T.Vector3(x, y, z || 0),
   return { J, cap, ell, N0, HC }; }
 /* 몸통 덩어리: 등뼈 곡선을 따라 단면 고리를 이어 붙인 매끈한 면 */
 function drvTorsoGeo(T){ const D = DRV, NA = 56, ts = [], pos = [], idx = [];
-  for(let t = D.SEC[0][0]; t < D.SEC[D.SEC.length - 1][0] - 1e-6; t += 0.005) ts.push(t); ts.push(D.SEC[D.SEC.length - 1][0] - 0.0005);
+  /* 12-08: 아래 끝을 t −0.06 → −0.025 로 올림. 그 아래(t −0.06 ~ −0.04)가 시트 바닥을 33 mm 뚫었음 → 끝은 골반 타원체 안에 숨음 */
+  for(let t = -0.025; t < D.SEC[D.SEC.length - 1][0] - 1e-6; t += 0.005) ts.push(t); ts.push(D.SEC[D.SEC.length - 1][0] - 0.0005);
   ts.forEach(t => { const [, a, b] = D.sec(t); for(let j = 0; j < NA; j++){ const q = j/NA*Math.PI*2, p = D.at(t, D.TB + b - b*Math.cos(q)); pos.push(p[0], p[1], a*Math.sin(q)); } });
   for(let i = 0; i < ts.length - 1; i++) for(let j = 0; j < NA; j++){ const a = i*NA + j, b = i*NA + (j + 1)%NA, c = a + NA, e = b + NA; idx.push(a, b, c, b, e, c); }
   const c0 = D.at(ts[0], D.TB + D.sec(ts[0])[2]); pos.push(c0[0], c0[1], 0); const i0 = pos.length/3 - 1; for(let j = 0; j < NA; j++) idx.push(i0, (j + 1)%NA, j);   /* 아래 마개 (골반 안) */
