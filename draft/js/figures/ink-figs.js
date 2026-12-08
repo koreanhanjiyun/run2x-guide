@@ -2420,7 +2420,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       { name:'스프링', obj:FL.coil, at:v => v.copy(CO_F.c) },
       { name:'댐퍼', obj:FL.shU, at:v => v.copy(DIN).lerp(CF.DO0, 0.12) },
     ] : [],   /* 서스 부품은 서스펜션 카드의 주인공이라 라벨 없음 (12-03 지윤) */
-    legends:(SUS ? [] : LG).concat(PG, SUS ? [] : [   /* 「서스펜션이란?」: 접지면 · 연석 반력 표시 없이 '뜸'만 */
+    legends:SUS ? [] : LG.concat(PG, [   /* 「서스펜션이란?」: 접지면 · 연석 반력 · 뜸 글자 모두 없음 (그림자 · 튐으로 보임, 12-08) */
       { obj:tagC, text:'연석 반력', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 },
       { obj:pL, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:-12, dy:14, end:true },
     ]),
@@ -2433,8 +2433,8 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
-    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.392, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
-    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.392, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
