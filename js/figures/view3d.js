@@ -45,7 +45,7 @@ const V3D = (() => {
         pc.position.set(t.x + st.r*Math.sin(st.ph)*Math.cos(st.th), t.y + st.r*Math.cos(st.ph), t.z + st.r*Math.sin(st.ph)*Math.sin(st.th)); pc.up.set(0, 1, 0); pc.lookAt(t); return pc; }
       const [d, up] = VIEWS[st.mode], hh = st.half*st.zoom; oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.updateProjectionMatrix();
       oc.up.copy(up); oc.position.copy(t.clone().add(d.clone().multiplyScalar(50))); oc.lookAt(t); return oc; }
-    return { st, pv:pan, cam, set(v){ st.mode = v; pan.set(0, 0, 0); if(v==='iso'){ st.th = o.th != null ? o.th : 0.75; st.ph = o.ph != null ? o.ph : 1.05; st.r = o.r || 6; } else st.zoom = 1; },
+    return { st, pv:pan, tg:tgt, real:!!o.real, cam, set(v){ st.mode = v; pan.set(0, 0, 0); if(v==='iso'){ st.th = o.th != null ? o.th : 0.75; st.ph = o.ph != null ? o.ph : 1.05; st.r = o.r || 6; } else st.zoom = 1; },
       target(v){ tgt.copy(v); if(o.real) tgt.z = -tgt.z; },
       rot(dx, dy){ if(st.mode!=='iso'){ /* 정투영에서 끌면 3D 시점으로: 지금 보는 방향에서 시작 */
           const d = VIEWS[st.mode][0]; st.th = Math.atan2(d.z, d.x); st.ph = Math.min(Math.PI-0.02, Math.max(0.02, Math.acos(Math.max(-1, Math.min(1, d.y))))); st.mode = 'iso'; }

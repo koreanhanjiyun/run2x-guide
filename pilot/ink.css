@@ -39,3 +39,6 @@ h1{font-size:20px;margin:0 0 4px} h2{font-size:14px;margin:0 0 10px;color:var(--
 .ink-player .pl-tick{position:absolute;top:50%;width:2px;height:10px;margin:-5px 0 0 -1px;background:#8a94a3;border-radius:1px}
 .ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
 .ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 시점 값 줄 (시범 페이지 전용, ink3d.js) */
+.ink-viewinfo{display:block;max-width:526px;margin-top:8px;font:12px "IBM Plex Mono",monospace;color:var(--ink-2);cursor:copy;user-select:all;overflow-wrap:break-word}
+.ink-viewinfo.ok{color:#2f6fd0}
