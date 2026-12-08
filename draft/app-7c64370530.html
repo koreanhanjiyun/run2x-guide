@@ -16414,10 +16414,14 @@ function CELL_BUILD(kit){
   function bar(mat){ const g = part(new T.CylinderGeometry(r, r, 1, 20), mat, {edges:0}); root.add(g); g.userData.mat = mat; return g; }
   function place(g, a, b){ const d = b.clone().sub(a), Lz = d.length(); g.position.copy(a).add(b).multiplyScalar(0.5); g.quaternion.copy(q.setFromUnitVectors(Y, d.normalize())); g.scale.set(1, Lz, 1); }
   function pin(){ const s = part(new T.SphereGeometry(r*1.7, 20, 14), M.alloy, {edges:0}); root.add(s); return s; }
-  /* 사각형 칸 (왼쪽): 아래 두 핀 고정, 위가 옆으로 밀려 평행사변형 */
+  /* 사각형 칸 (왼쪽): 노드를 용접한 강절점 → 모서리 90° 유지, 관이 S자로 휘며 위가 옆으로 밀림 */
   const u1 = 0, u2 = 1.7;
   ground(u1); ground(u2);
-  const sq = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), p:[pin(), pin(), pin(), pin()] };
+  /* 휘는 관: 점 목록을 따라 매 프레임 관 모양을 다시 만듦 (면 · 외곽선이 같은 형상을 씀) */
+  function flex(mat){ const g = part(new T.CylinderGeometry(r, r, 1, 8), mat, {edges:0}); root.add(g); g.userData.mat = mat; return g; }
+  function bend(g, pts){ const geo = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, r, 20, false), old = g.children[0].geometry;
+    g.children.forEach(c => { c.geometry = geo; }); old.dispose(); g.userData.c = pts[pts.length >> 1]; }
+  const sq = { L:flex(own()), R:flex(own()), T:flex(own()), B:bar(own()), p:[pin(), pin(), pin(), pin()] };
   const tr = { L:bar(own()), R:bar(own()), T:bar(own()), B:bar(own()), D:bar(own()), p:[pin(), pin(), pin(), pin()] };
   /* 힘 0 = 기존 강관 회백색, 힘이 붙을수록 무지개 색으로 (0 ~ 0.15 사이에서 섞임) */
   const STEEL = M.steel.color.clone(), mix = v => STEEL.clone().lerp(jet(v), Math.min(1, Math.max(0, v/0.15)));
@@ -16428,23 +16432,29 @@ function CELL_BUILD(kit){
   const ar1 = arrow(), ar2 = arrow();
   /* u: 0 → 1 → 0 한 주기. 하중 크기 k = 0.5 − 0.5 cos(2πu) */
   function pose(u){ const k = 0.5 - 0.5*Math.cos(2*Math.PI*u);
-    { const a = 0.32*k, b0 = S(u1, 0), b1 = S(u1 + A, 0), t0 = S(u1 + A*Math.sin(a), A*Math.cos(a)), t1 = S(u1 + A + A*Math.sin(a), A*Math.cos(a));   /* 기둥이 핀에서 돌아 위가 옆으로 */
-      place(sq.B, b0, b1); place(sq.L, b0, t0); place(sq.R, b1, t1); place(sq.T, t0, t1); [b0, b1, t1, t0].forEach((p, i) => sq.p[i].position.copy(p));
-      ar1.position.copy(t0); ar1.position.x += 0.1; ar1.scale.setScalar(0.4 + 0.6*k); }
+    { /* 처짐각법 (기둥 아래 고정, 기둥 · 보 같은 강성): 노드 회전 θ = 0.6 ψ, ψ = Δ/A. 기둥 · 보 모두 3차 곡선, 노드에서 서로 직각 */
+      const D = 0.3*A*k, th = 0.6*D/A, N = 24, cL = [], cR = [], cT = [];
+      for(let i = 0; i <= N; i++){ const e = i/N, h = D*(3*e*e - 2*e*e*e) + th*A*(e*e*e - e*e);   /* 기둥: x(0)=0, x'(0)=0, x(A)=Δ, x'(A)=θ */
+        cL.push(S(u1 + h, A*e)); cR.push(S(u1 + A + h, A*e));
+        cT.push(S(u1 + D + A*e, A - th*A*(e - 3*e*e + 2*e*e*e))); }   /* 보: 양 끝 기울기 −θ (기둥과 직각) → S자 */
+      const b0 = S(u1, 0), b1 = S(u1 + A, 0), t0 = cL[N], t1 = cR[N];
+      place(sq.B, b0, b1); bend(sq.L, cL); bend(sq.R, cR); bend(sq.T, cT); [b0, b1, t1, t0].forEach((p, i) => sq.p[i].position.copy(p));
+      ar1.position.copy(t0); ar1.position.x += 0.1; ar1.scale.setScalar(0.4 + 0.6*k);
+      /* 강절점 골조 힘 (같은 식): 기둥 전단 P/2, 보 전단 · 기둥 축력 ≈ 0.43 P → 최대 √2 P 로 나누면 ≈ 0.35. 대신 굽힘이 커서 크게 휨 */
+      [sq.L, sq.R, sq.T].forEach(g => paint(g, 0.35*k)); paint(sq.B, 0); }
     { const b0 = S(u2, 0), b1 = S(u2 + A, 0), t0 = S(u2, A), t1 = S(u2 + A, A);   /* 대각 부재가 있으면 모양 유지 (변형 무시할 만큼 작음) */
       place(tr.B, b0, b1); place(tr.L, b0, t0); place(tr.R, b1, t1); place(tr.T, t0, t1); place(tr.D, b0, t1); [b0, b1, t1, t0].forEach((p, i) => tr.p[i].position.copy(p));
       ar2.position.copy(t0); ar2.position.x += 0.1; ar2.scale.setScalar(0.4 + 0.6*k);
       /* 정역학: 대각 √2 P 인장, 위 · 오른쪽 P 압축, 왼쪽 · 아래 0 → 최대 √2 P 로 나눈 값 */
       paint(tr.D, k); paint(tr.T, k/Math.SQRT2); paint(tr.R, k/Math.SQRT2); paint(tr.L, 0); paint(tr.B, 0); }
-    /* 사각형 칸은 축력으로 버티지 못하고 돌기만 함 → 부재 힘 0 */
-    [sq.L, sq.R, sq.T, sq.B].forEach(g => paint(g, 0)); }
+  }
   pose(0);
   const mid = (g) => v => v.copy(g.position);
   const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
   const overlay = `<div class="ink-cbar"><b>부재 힘</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
-      { name:'사각형 칸: 평행사변형으로 변형', at:v => v.copy(sq.B.position), side:'B' },
+      { name:'사각형 칸: 관이 휘며 크게 밀림', at:v => v.copy(sq.B.position), side:'B' },
       { name:'대각 부재를 넣은 칸: 모양 유지', at:v => v.copy(tr.B.position), side:'B' },
       { name:'대각 부재: 인장', at:v => v.copy(tr.D.position).lerp(tr.T.position, 0.15), side:'T' },
       { name:'상단 · 우측 부재: 압축', at:v => v.copy(tr.T.position).lerp(tr.R.position, 0.5), side:'T' },
@@ -19503,7 +19513,7 @@ const COMP = {
    con:'강성을 높이려고 부재를 늘리면 무거워지므로, 강성과 무게를 함께 봐야 합니다.',
    go:[]},
   {id:'spaceframe', n:'강관 스페이스 프레임', en:'Steel Tube Spaceframe',
-   desc:['강관 스페이스 프레임은 차체의 목표(비틀림 강성 · 경량 · 충돌 보호)를 삼각형으로 해결합니다. 가는 강관은 길이 방향으로 당기거나 미는 힘(축력)에는 아주 강하지만, 가운데를 옆으로 누르는 굽힘에는 약합니다. 네 변으로 된 사각형 칸은 모서리 각도만 바뀌면 평행사변형으로 쉽게 변형되지만, 세 변으로 된 삼각형은 변의 길이가 변하지 않는 한 모양이 바뀌지 않습니다. 그래서 칸마다 대각 부재를 넣어 삼각형을 만들고, 관이 만나는 점(노드)에 하중이 들어오게 하면 각 관에는 굽힘 대신 축력만 걸리고 프레임 전체가 가벼우면서도 강성이 높아집니다.',
+   desc:['강관 스페이스 프레임은 차체의 목표(비틀림 강성 · 경량 · 충돌 보호)를 삼각형으로 해결합니다. 가는 강관은 길이 방향으로 당기거나 미는 힘(축력)에는 아주 강하지만, 가운데를 옆으로 누르는 굽힘에는 약합니다. 네 변으로 된 사각형 칸은 노드를 용접해도 옆 하중을 관의 굽힘으로 버텨야 해서 관이 휘며 크게 밀리지만, 세 변으로 된 삼각형은 변의 길이가 변하지 않는 한 모양이 바뀌지 않습니다. 그래서 칸마다 대각 부재를 넣어 삼각형을 만들고, 관이 만나는 점(노드)에 하중이 들어오게 하면 각 관에는 굽힘 대신 축력만 걸리고 프레임 전체가 가벼우면서도 강성이 높아집니다.',
     '이 원리에서 만드는 규칙이 나옵니다.\n- <b>힘이 들어오는 자리</b>: 서스펜션 브래킷, 모터 마운트는 노드 바로 옆에 둡니다.\n- <b>드라이버를 지키는 부분</b>: 메인 롤후프, 프론트 롤후프, 측면 충돌 보호 구조, 앞 벌크헤드처럼 규정이 정한 굵은 부재로 따로 짭니다.\n- <b>제작</b>: 관 끝을 상대 관 모양으로 깎아(노칭) 맞춘 뒤 지그에 고정해 용접합니다.'],
    fs:'FS에서 가장 흔한 형태입니다. 규정 재료를 만족하는 원형 강관을 TIG 용접해 만듭니다.',
    con:'같은 강성이면 모노코크보다 무겁고, 노드 밖에 하중을 걸면 관에 굽힘이 생깁니다.',
