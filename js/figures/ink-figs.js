@@ -2253,6 +2253,10 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
   const gLine = new T.LineBasicMaterial({color:kit.INK, transparent:true, opacity:0.26});   /* 짧은 모서리가 많은 부품은 점선이 점 가루처럼 보여 얇은 실선 */
   const ghostF = (geo, th) => { const g = new T.Group(); g.add(new T.Mesh(geo, kit.ghostFill));
     if(th) g.add(new T.LineSegments(geo.userData.inkPI && kit.featEdges ? kit.featEdges(geo, th) : new T.EdgesGeometry(geo, th), gLine)); return g; };
+  /* 흐린 타이어 점선을 바퀴 둘레 각도 기준으로 (12-08): 선 거리 = k·θ(시작점) + 선 길이, k·π = 점선 주기의 정수배 → 반 바퀴 돌려도 점선 자리가 같음 (반복 이음새 없음) */
+  const symDash = L => { const P = L.geometry.attributes.position, d = new Float32Array(P.count), pr = L.material.dashSize + L.material.gapSize, k = Math.round(Math.PI*SUSP_W.R0/pr)*pr/Math.PI;
+    for(let i = 0; i + 1 < P.count; i += 2){ const ax = P.getX(i), ay = P.getY(i), th = (Math.atan2(ay, ax) + 2*Math.PI) % (2*Math.PI); d[i] = k*th; d[i + 1] = d[i] + Math.hypot(P.getX(i + 1) - ax, P.getY(i + 1) - ay, P.getZ(i + 1) - P.getZ(i)); }
+    L.geometry.setAttribute('lineDistance', new T.BufferAttribute(d, 1)); };
   /* 스프링 코일 (REF4, ch_enc2.py 에서 잰 값): 축 · 기준 방향 · 몸통 쪽 끝 s0 · 로드 쪽 끝 s1 · 나선 피치 p · 위상 a */
   const coilPar = (c, ax, b1, s0, s1, p, a) => { const o = { c:V(...c), ax:V(...ax).normalize(), b1:V(...b1), s0, s1, p, a }; o.b2 = o.ax.clone().cross(o.b1); return o; };
   const CO_F = coilPar([1.5994, 0.61715, 0.16878], [0.00512, 0.01999, 0.99979], [0, 0.9998, -0.01999], -0.0645, 0.0567, -0.0197, -0.00002);
@@ -2309,7 +2313,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     C.knu().forEach(g => kn.add(part(g, M.dark, {edges:35})));
     const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(V(0, 0, 1), CAM); kn.add(cg);
     const spin = new T.Group(); cg.add(spin); if(SUS) spin.add(part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}), part(tireGeo(T, 48), kit.toon(0x3b4049), {edges:0}));   /* 「서스펜션이란?」 두 그림: 바퀴 불투명 (뜨는 게 잘 보이게, 12-08) */
-    else spin.add(ghostF(r4Geo(T, 'rim'), 75), ghost(tireGeo(T, 48), 40));
+    else { const tG = ghost(tireGeo(T, 48), 40); symDash(tG.children[1]); spin.add(ghostF(r4Geo(T, 'rim'), 75), tG); }
     if(C.hubLocal) spin.add(SUS ? part(r4Geo(T, 'hub'), M.steel, {edges:70}) : ghostF(r4Geo(T, 'hub'), 0)); else kn.add(SUS ? part(r4Geo(T, 'hubR'), M.steel, {edges:70}) : ghostF(r4Geo(T, 'hubR'), 0));
     const r0 = K.solve(0, 0), armQ0 = { U:r0.UBJ.clone(), L:r0.LBJ.clone() }, arm = {};
     ['U', 'L'].forEach(k => { const g = part(r4Geo(T, C['a' + k]), M.steel, {edges:30}); g.matrixAutoUpdate = false; G.add(g); arm[k] = g; });
