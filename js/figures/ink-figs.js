@@ -68,13 +68,17 @@ function capTube(T, g, rs){ const p = Array.from(g.attributes.position.array), i
 function FRAME_BUILD(kit){
   const { T, scene, M, part, ghost, cylBetween } = kit;
   const root = new T.Group(); scene.add(root);
-  const { P, L, tubes, weld } = FRAME_GEO(T);
+  const { P, L, Rr, r1, tubes, weld } = FRAME_GEO(T);
   const steel = M.steel;
   /* 프레임 = 관 + 롤후프를 용접한 한 덩어리 (합집합으로 구움). 주인공 대각 부재는 굵게 · 색을 달리해 그 위에 겹침 */
   root.add(part(weld('frame_all', tubes, ['M', 'F']), steel, {edges:0}));
   /* 주인공 (12-08 정정): 왼쪽 앞 옆면 칸(프론트 롤후프 ~ 앞 벌크헤드)의 트러스 — 모든 칸이 삼각형으로 나뉜 모습 + 관이 가장 많이 모이는 노드 As */
   const heroS = ['Fb-Ab', 'Ab-Bb', 'Fs-As', 'Ab-As', 'Ft-Ut', 'Ut-Bt', 'Fs-Ut', 'Ut-As', 'As-Bt', 'As-Bb', 'Fb-As', 'Bb-Bt'].map(s => s.split('-'));
   tubes.forEach(([a, b, r]) => { if(heroS.some(([p, q]) => (a.equals(L(p)) && b.equals(L(q))) || (a.equals(L(q)) && b.equals(L(p))))) root.add(part(cylBetween(a, b, r*1.25, 16), M.hero, {edges:0})); });
+  /* 프론트 롤후프 왼쪽 다리(Fb → Fs → Ft)도 주인공 색: 롤후프와 같은 곡선(점 7개, catmullrom 0.15)에서 Ft 까지(t ≤ 2/6)만 떼어 굵게 겹침 */
+  { const hc = new T.CatmullRomCurve3(['Fb', 'Fs', 'Ft'].map(L).concat([P(1.42, 0.625, 0)], ['Ft', 'Fs', 'Fb'].map(Rr)), false, 'catmullrom', 0.15), pts = [];
+    for(let i = 0; i <= 40; i++) pts.push(hc.getPoint(i/40*2/6));
+    root.add(part(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 80, r1*1.25, 16), M.hero, {edges:0})); }
   const nodeK = 'As', node = part(new T.SphereGeometry(0.042, 24, 16), M.hero, {edges:0}); node.position.copy(L(nodeK)); root.add(node);
   const heroA = L('Fb'), heroB = L('As');
   /* 바퀴 (고스트): REF4 위치 · 크기 */
