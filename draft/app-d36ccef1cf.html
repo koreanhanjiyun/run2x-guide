@@ -18545,7 +18545,7 @@ function TIRE_SLIP_BUILD(kit){
    ============================================================ */
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
-    '서스펜션 없음: 한 바퀴가 연석에 오르면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸', '서스펜션 있음: 연석에 오른 바퀴만 올라가고 네 바퀴가 모두 땅을 누름'] };
+    '서스펜션 없음: 연석을 오를 때도 내려올 때도 차 전체가 튀어 바퀴가 땅에서 뜸', '서스펜션 있음: 바퀴만 연석을 따라가 네 바퀴가 땅에 닿고 차체는 살짝 출렁임'] };
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
@@ -18746,8 +18746,8 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.S }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
   ],
   suspension: () => [   /* 「서스펜션이란?」 시안 12-08: 같은 연석 · 같은 시계, 서스펜션 없음 / 있음 */
-    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 넘으면 차 앞이 통째로 들려 반대쪽 앞바퀴가 뜸 (끌면 회전)' },
-    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 올라가고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 모두 땅에 닿음 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 2), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 없음: 바퀴가 차체에 고정된 차가 연석을 오르면 차 앞이 통째로 튀어 올라 반대쪽 앞바퀴가 뜨고, 내려오면 떨어져 앞바퀴 둘이 몇 번 튐. 튀는 높이 · 속도는 보이게 늦춘 그림용 값 (끌면 회전)' },
+    { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.S }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 계속 땅에 닿음. 차체는 한두 번 살짝 출렁이고 멈춤 (끌면 회전)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
