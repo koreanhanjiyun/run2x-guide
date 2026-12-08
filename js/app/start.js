@@ -21,7 +21,7 @@ function techRail(items){ return `<div class="f1t-rail"><button type="button" cl
 function techHTML(items, cls=''){ return `<div class="f1t-list${cls}">${items.map(t=>`<article class="f1t"><div class="f1t-h"><span class="f1t-y">${esc(t.y||'')}</span><b>${t.n}</b>${t.en?`<span class="muted">${esc(t.en)}</span>`:''}</div>
   <dl><dt>원리</dt><dd>${bgMark(t.how)}</dd><dt>무엇이 빨라졌나</dt><dd>${bgMark(t.gain)}</dd>${t.end?`<dt>어떻게 끝났나</dt><dd>${bgMark(t.end)}</dd>`:''}</dl></article>`).join('')}</div>`; }
 function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
-  const fig=ink ? Array.from({length:(typeof INK_N!=='undefined' && INK_N[c.id]) || 2},(_,k)=>`<div class="ink-slot" data-ink="${c.id}" data-k="${k}"></div>`).join('') : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
+  const fig=ink ? Array.from({length:(typeof INK_N!=='undefined' && INK_N[c.id]) || 2},(_,k)=>(typeof INK_STATIC!=='undefined' && (INK_STATIC[c.id]||[]).includes(k)) ? `<div class="ink-slot ink-static">${(typeof COMP_FIG!=='undefined' && COMP_FIG[c.id])||''}</div>` : `<div class="ink-slot" data-ink="${c.id}" data-k="${k}"></div>`).join('') : (typeof COMP_FIG!=='undefined' && COMP_FIG[c.id]) || '';
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
@@ -47,7 +47,7 @@ function renderStart(sys){ const v=$('#v-start'); if(!v) return;
 /* 부품 카드 잉크 선 3D (2026-11-30): 자리(.ink-slot)가 화면 위아래 400 px 안에 들어오면 three.js 를 불러와 띄우고,
    1200 px 넘게 멀어지면 해제 → WebGL 컨텍스트가 몇 개 이상 쌓이지 않음 (브라우저 한도 약 16) */
 let INK_IO=null, INK_OFF=null;
-function inkSlots(v){ if(typeof INK3D==='undefined' || typeof INK_FIGS==='undefined') return; const slots=[...v.querySelectorAll('.ink-slot')]; if(!slots.length) return;
+function inkSlots(v){ if(typeof INK3D==='undefined' || typeof INK_FIGS==='undefined') return; const slots=[...v.querySelectorAll('.ink-slot[data-ink]')]; if(!slots.length) return;
   if(!INK_IO){ const on=sl=>{ if(sl._ink || sl._wait) return; sl._wait=1; V3D.three().then(()=>{ sl._wait=0; if(sl._ink || !sl.isConnected) return; const o=INK_FIGS[sl.dataset.ink](); sl._ink=INK3D.mount(sl, o[+sl.dataset.k]); sl.setAttribute('role','img'); sl.setAttribute('aria-label', o[+sl.dataset.k].aria||''); }).catch(()=>{ sl._wait=0; }); };
     INK_IO=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) on(e.target); }), {rootMargin:'400px 0px'});
     INK_OFF=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting && e.target._ink){ e.target._ink.destroy(); e.target._ink=null; } }), {rootMargin:'1200px 0px'}); }

@@ -1897,6 +1897,8 @@ function UPRIGHT_KP_BUILD(kit){
 }
 const INK_FIGS = {
   chassis: () => INK_PILOT.chassis(),   /* 「차체란?」 (2026-12-03 시안 확정, 그림은 INK_PILOT 과 같이 씀) */
+  suspension: () => INK_PILOT.suspension(),   /* 「서스펜션이란?」 (12-08 시안 확정) */
+  shim: () => [null, INK_PILOT.align()[0]],   /* 얼라이먼트: 그림 1 = 기존 캠버 심 그림(INK_STATIC), 그림 2 = 토 3D (12-08 시안 확정) */
   spaceframe: () => [
     { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false, aria:'강관 스페이스 프레임 전체 (끌면 회전)' },
     { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'사각형 칸과 대각 부재를 넣은 칸에 같은 옆 하중' },
@@ -1944,6 +1946,7 @@ const INK_FIGS = {
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
 const INK_N = { sis:1, firewall:1, seat:1, headrest:1, tire:1 };
+const INK_STATIC = { shim:[0] };   /* 3D 가 아닌 기존 그림(COMP_FIG)을 둘 자리 번호: 캠버 3D 그림이 생기면 뺌 */
 /* ============================================================
    서스펜션 시스템 공통: REF4 부품 메시(js/figures/susp-mesh.js 의 SUSP_MESH, Int16 0.5 mm) 풀기
    ============================================================ */
@@ -2232,7 +2235,7 @@ function TIRE_SLIP_BUILD(kit){
    ============================================================ */
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
-    '서스펜션 없음: 연석을 오르내릴 때마다 차 전체가 통통 튀어 바퀴가 뜨고 승차감이 나쁨', '서스펜션 있음: 네 바퀴가 거의 항상 노면에 닿아 있고 차체는 살짝만 출렁여 승차감이 좋음'] };
+    '서스펜션 없음: 연석을 오르내릴 때 차체와 함께 바퀴가 뜨고, 충격이 그대로 와 승차감이 나쁨', '서스펜션 있음: 서스펜션이 충격을 흡수해 차체는 일정, 네 바퀴는 노면에 붙고 승차감이 좋음'] };
 CH_T.SC = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「차체란?」 한 바퀴 시간 (12-08): 휠 1.5바퀴 ≈ 6.2 s (휠 살 · 볼트가 함께 맞는 반 바퀴 단위) */   CH_T.SS = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「서스펜션이란?」 한 바퀴 시간 (12-08): 휠이 정확히 1.5바퀴(휠 살 6쌍 · 볼트 4개가 함께 맞는 반 바퀴 단위) 굴러 끝 · 시작이 이어짐 ≈ 6.2 s */
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;

@@ -3891,6 +3891,8 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 
 /* 부품 카드 잉크 선 3D (2026-11-30, js/figures/ink3d.js · ink-figs.js). 그림 칸 526 × 329 px 고정, 두 장이면 점선으로 나눔 */
 .cp-fig.cp-ink{padding:8px 16px}
+.ink-static{display:flex;align-items:center;justify-content:center}   /* 3D 그림 칸에 기존 그림을 둘 때 (얼라이먼트 캠버 심) */
+.ink-static > svg{width:100%;height:100%}
 .ink-slot{width:526px;max-width:100%;height:329px;margin:0 auto}
 .ink-slot + .ink-slot{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);height:338px}
 .ink-fig{position:relative;width:526px;max-width:100%;height:329px;overflow:hidden}
