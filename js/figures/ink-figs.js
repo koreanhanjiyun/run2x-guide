@@ -1912,13 +1912,16 @@ const INK_FIGS = {
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
   ],
   tire: () => [
-    { build:TIRE_BUILD, view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
+    { build:kit => TIRE_BUILD(kit, { plain:true }), view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'REF4 앞바퀴: 슬릭 타이어 · 휠 · 허브 · 디스크 · 캘리퍼, 땅에 닿은 접지면 (끌면 회전)' },
+  ],
+  grip: () => [   /* 12-08: 타이어 카드의 슬립 그림 2장을 「접지와 그립」 카드로 옮김 (두 그림 같은 시계) */
+    { build:kit => TIRE_BUILD(kit, { slip:true }), view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'아래에서 올려다본 앞바퀴 접지면: 슬립각 α 만큼 휠 평면이 진행 방향에서 돌면 고무가 옆으로 비틀려 횡력 F_y 를 냄 (끌면 회전)' },
     { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
   ],
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
-const INK_N = { sis:1, firewall:1, seat:1, headrest:1 };
+const INK_N = { sis:1, firewall:1, seat:1, headrest:1, tire:1 };
 /* ============================================================
    서스펜션 시스템 공통: REF4 부품 메시(js/figures/susp-mesh.js 의 SUSP_MESH, Int16 0.5 mm) 풀기
    ============================================================ */
@@ -2018,7 +2021,7 @@ function tireGeo(T, segs){ const pr = TIRE_PROF.map(([r, w]) => new T.Vector2(r,
    ============================================================ */
 /* 두 그림 공통 시계: 한 바퀴 9 s, 0.5 → 6 s 에 슬립각이 0 → 최대(천천히 시작 · 끝), 그 뒤 3 s 머묾 */
 const TIRE_T = { PER:9, e(u){ const q = Math.min(1, Math.max(0, (u*9 - 0.5)/5.5)); return q*q*(3 - 2*q); } };
-function TIRE_BUILD(kit){
+function TIRE_BUILD(kit, opt){ opt = opt || {};   /* opt.plain: 타이어 · 휠 카드용 (슬립 없이 굴러가기만, 화살표 · 범례 없음). 12-08 슬립 그림은 「접지와 그립」 카드로 */
   const { T, scene, part, ghost } = kit;
   const root = new T.Group(); scene.add(root);
   const [cx, cy, cz] = SUSP_W.F, C0 = new T.Vector3(cx, 0, cz);
@@ -2056,7 +2059,8 @@ function TIRE_BUILD(kit){
   const FyN = t => { let q = 0; for(let i = 0; i < 100; i++){ const x = -1 + (i + 0.5)/50; q += defl(x, t)/50; } return q; }, FyM = FyN(tMax);
   const fyA = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:0x2f6fd0, side:T.DoubleSide})), fyTag = new T.Object3D(); root.add(fyA, fyTag);
   const V = (x, z) => new T.Vector3(x, 0, z);
-  function pose(u){ const e = TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), s = Math.sin(al);
+  if(opt.plain){ trv.visible = hdg.visible = arc.visible = false; }
+  function pose(u){ const e = opt.plain ? 0 : TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), s = Math.sin(al);
     /* 굴러감: 휠과 고무 결 선이 바퀴 축 둘레로 돎 (앞으로 구름 = 위가 앞으로, 한 바퀴에 360°) */
     const phi = -2*Math.PI*u, cp = Math.cos(phi), sp = Math.sin(phi); wh.rotation.z = phi;
     for(let i = 0; i < M0.length; i += 3){ const x = M0[i] - cx, y = M0[i + 1] - cy; Mr[i] = cx + x*cp - y*sp; Mr[i + 1] = cy + x*sp + y*cp; Mr[i + 2] = M0[i + 2]; }
@@ -2081,14 +2085,14 @@ function TIRE_BUILD(kit){
       fyTag.position.set(c0.x - s*Lf, -0.001, c0.z - c*Lf); } }
   pose(0.75);
   return { root, pose,
-    callouts:[
+    callouts:(opt.slip ? a => a.filter(c => c.name === '접지면') : a => a)([   /* opt.slip: 접지와 그립 카드 = 접지면만 (부품 이름은 타이어 · 휠 카드에서) */
       { name:'슬릭 트레드 (홈 없음)', at:v => v.set(cx + 0.10, cy + 0.243, cz + 0.03), side:'T' },
       { name:'사이드월', at:v => v.set(cx + 0.17, cy + 0.10, cz + 0.0976), side:'L' },   /* REF4 타이어 옆면 (반지름 197 mm 에서 축 방향 97.6 mm) */
       { name:'휠', obj:inner, at:v => v.set(cx + 0.110, cy - 0.135, cz + 0.105), side:'L' },
       { name:'휠 볼트', obj:wh, at:v => v.set(SUSP_REF4.wpos[3][0], SUSP_REF4.wpos[3][1], 0.058) },   /* 휠과 같이 도는 볼트 끝 (REF4 위치) */
       { name:'접지면', obj:pTag, at:v => v.set(0, 0, 0), side:'B' },
-    ],
-    legends:[
+    ]),
+    legends:opt.plain ? [] : [
       { obj:trTag, text:'진행 방향', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:-12, end:true },
       { obj:hdTag, text:'휠 평면', color:'#3a4550', anchor:[0, 0, 0], dx:-6, dy:14, end:true },
       { obj:alTag, text:'α', color:'#3a4550', anchor:[0, 0, 0], dx:-2, dy:0, end:true },
