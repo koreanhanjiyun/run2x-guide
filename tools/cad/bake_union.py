@@ -28,7 +28,8 @@ for key, d in sorted(data.items()):
     except Exception as e:
         print('실패', key, e); continue
     # 같은 자리(1 µm) 꼭짓점만 붙임. 모서리 선은 사이트에서 면 이웃(위상)으로 셈(ink3d.js featEdges) → 0.1 mm 로 붙이면 가는 삼각형이 꺾여 가짜 선이 생김
-    r.merge_vertices(digits_vertex=6); r.update_faces(r.nondegenerate_faces()); r.remove_unreferenced_vertices()
+    r0 = r.copy(); r.merge_vertices(digits_vertex=6); r.update_faces(r.nondegenerate_faces()); r.remove_unreferenced_vertices()
+    if r0.is_volume and not r.is_volume: r = r0   # 붙이다가 가는 조각 면이 사라져 열리면 합집합 결과 그대로 씀 (12-08 랩 벨트 탭)
     V = np.asarray(r.vertices); F = np.asarray(r.faces); o = (V.min(0) + V.max(0))/2
     st = max(1e-5, np.ceil((V.max(0) - V.min(0)).max()/2/32000*1e6)/1e6)   # 큰 부품(프레임 2 m 등)은 칸을 키움: Int16 범위 ±32,767 칸
     Q = np.round((V - o)/st); assert np.abs(Q).max() < 32767, key
