@@ -16458,7 +16458,7 @@ function CELL_BUILD(kit){
   const S = (u, v, z) => new T.Vector3(-u, v, z || 0);
   const r = 0.028, A = 1.0;   /* 관 반지름 · 칸 크기 */
   const cT = 0x2f7de1, cC = 0xe5482f;   /* 인장 파랑 · 압축 빨강 (범례 글자와 같은 색) */
-  /* 응력 색 (무지개): v = |섬유 응력| / 사각형 칸 최대 (FE_CELL) → 파랑 → 하늘 → 초록 → 노랑 → 빨강 */
+  /* 응력 색 (무지개): v = |섬유 응력| / 대각 칸 최대 (FE_CELL) → 파랑 → 하늘 → 초록 → 노랑 → 빨강 */
   const jet = v => { const x = 0.12 + 0.88*Math.min(1, Math.max(0, v)), f = a => Math.min(1, Math.max(0, 1.5 - Math.abs(4*x - a)));
     const c = new T.Color(f(3), f(2), f(1)), h = {}; c.getHSL(h); return c.setHSL(h.h, 0.42, 0.68); };   /* 채도 · 밝기를 눌러 눈부심 줄임 */
   const own = () => kit.toon(0xffffff);
@@ -16469,7 +16469,7 @@ function CELL_BUILD(kit){
   /* 왼쪽 = 사각형 칸 (노드 용접 강절점: 모서리 90° 유지, 관이 S자로 휨), 오른쪽 = 대각 부재 칸. 둘 다 같은 하중 · 같은 응력 눈금 (FE_CELL) */
   const u1 = 0, u2 = 1.7;
   ground(u1); ground(u2);
-  const feS = FE_CELL(0), feT = FE_CELL(1), SMAX = feS.smax, SC = 0.3*feS.h/feS.sway;   /* 변형 배율: 사각형 칸이 칸 크기의 30 % 밀리게 (같은 배율이면 대각 칸은 1/28.7) */
+  const feS = FE_CELL(0), feT = FE_CELL(1), SMAX = feT.smax, SC = 0.3*feS.h/feS.sway;   /* 12-08: 눈금 = 대각 칸 최대 (모노코크 카드와 같음). 사각형 칸은 최대 13.4 배라 대부분 눈금 끝(빨강)에서 잘림 */   /* 변형 배율: 사각형 칸이 칸 크기의 30 % 밀리게 (같은 배율이면 대각 칸은 1/28.7) */
   const sq = cellTubes(kit, root, S, u1, feS, r, A), tr = cellTubes(kit, root, S, u2, feT, r, A), CN = ['b0', 'b1', 't1', 't0'];
   const sqP = CN.map(pin), trP = CN.map(pin);
   /* 힘 0 = 기존 강관 회백색, 힘이 붙을수록 무지개 색으로 (0 ~ 0.15 사이에서 섞임) */
@@ -16487,7 +16487,7 @@ function CELL_BUILD(kit){
   }
   pose(0);
   const bar5 = [0, 0.15, 0.4, 0.7, 1].map(v => '#' + mix(v).getHexString()).join(',');
-  const overlay = `<div class="ink-cbar"><b>응력</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
+  const overlay = `<div class="ink-cbar"><b>이용률</b><span>0</span><i style="background:linear-gradient(to right,${bar5})"></i><span>큼</span></div>`;
   return { root, pose, overlay,
     callouts:[
       { name:'사각형 칸: 관이 휘며 크게 밀림', at:v => v.copy(sq.out[0].c), side:'B' },
