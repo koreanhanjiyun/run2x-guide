@@ -2233,7 +2233,7 @@ function TIRE_SLIP_BUILD(kit){
 const CH_T = { S:5.5, P:13, H:0.11, F:[0, 0.98], V:0.40, X0:2.55,   /* 12-04: 연석이 바퀴 가까이(x 2.55)에서 0.25 s 만에 나타남, 한 바퀴 5.5 s. 약한 차체 F 0.8 → 0.9 → 0.98 (12-08 더 무름) */
   ST:['강성 충분: 스프링 · 댐퍼가 연석 높이를 받아 냄', '강성 부족: 프레임이 비틀려 스프링 · 댐퍼는 덜 움직이고 바퀴가 더 기욺',
     '서스펜션 없음: 연석을 오르내릴 때마다 차 전체가 통통 튀어 바퀴가 뜨고 승차감이 나쁨', '서스펜션 있음: 네 바퀴가 거의 항상 노면에 닿아 있고 차체는 살짝만 출렁여 승차감이 좋음'] };
-CH_T.SC = 4*Math.PI*SUSP_W.R0/CH_T.V;   /* 「차체란?」 한 바퀴 시간 (12-08): 휠이 정확히 2바퀴 ≈ 8.3 s → 끝 · 시작이 이어짐 */
+CH_T.SC = 4*Math.PI*SUSP_W.R0/CH_T.V; CH_T.D = 1.75;   /* D: 차체란? 연석이 나오는 시점 (s). 연석이 나와서 사라지기까지 약 4.7 s, 앞뒤 쉬는 시간을 약 1.75 s 씩 나눔 (12-08) */   /* 「차체란?」 한 바퀴 시간 (12-08): 휠이 정확히 2바퀴 ≈ 8.3 s → 끝 · 시작이 이어짐 */
 CH_T.SS = 3*Math.PI*SUSP_W.R0/CH_T.V;   /* 「서스펜션이란?」 한 바퀴 시간 (12-08): 휠이 정확히 1.5바퀴(휠 살 6쌍 · 볼트 4개가 함께 맞는 반 바퀴 단위) 굴러 끝 · 시작이 이어짐 ≈ 6.2 s */
 function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 (그림 두 장, 같은 주기 · 같은 시계라 함께 연석을 넘음) */
   const { T, scene, M, part, ghost } = kit;
@@ -2392,7 +2392,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     return t => { const f = cl(t/dt, 0, n), i = Math.floor(f), j = Math.min(n, i + 1); return Y[i] + (Y[j] - Y[i])*(f - i); }; })() : null;
   const dbg = {};
   let last = null;
-  function pose(u){ const t = u*SP, st = ST0, tau = t, s = CH_T.V*t;   /* s = 달린 거리 */
+  function pose(u){ const t = u*SP, st = ST0, tau = t - (SUS ? 0 : CH_T.D), s = CH_T.V*t;   /* s = 달린 거리 */
     const xc = CH_T.X0 - CH_T.V*tau, h = lift(xc - xFw), hB = DYN ? DYN(t) : h, fr = SUS ? (RIG ? 1 : 0) : CH_T.F[st], w = RIG ? 0 : (1 - fr)*hB/4;   /* hB = 차체가 따라가는 높이 (튐 포함) */
     const ro = w/bb, aC = RIG ? 0 : (hB - 2*w)/(2*bb) - ro, a = aC/frac(xFw);
     let pc = Math.atan2(hB/2, xFw);   /* 서스펜션 없음: 강체 차가 뒤 두 바퀴 + 연석 바퀴로 섬 → 뒤 차축 둘레로 앞이 h 만큼 들림 (피치만, 롤 0) */
@@ -2406,7 +2406,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
       o.ax.position.copy(A).add(B).multiplyScalar(0.5); o.ax.scale.set(1, d.length(), 1); o.ax.quaternion.setFromUnitVectors(Y, d.normalize());
       const deg = (ro + a*frac(o.x))*180/Math.PI; if(LG[i].el) LG[i].el.textContent = (i ? '뒤 ' : '앞 ') + deg.toFixed(1) + '°'; });
     const ang = -s/R0, cL = FL.set(aC, pc, ro, h, ang), cR = FR.set(aC, pc, ro, 0, ang), aR = a*frac(xRw), cRL = RL.set(aR, pc, ro, 0, ang), cRR = RR.set(aR, pc, ro, 0, ang);
-    curb.position.x = xc; const op = cl(t/0.25, 0, 1)*cl((xc - cF + 0.3)/0.3, 0, 1); curbOp(op);   /* cF = 앞바퀴가 연석 끝 경사를 다 내려온 위치 → 그 뒤 0.3 m 동안 사라짐 (뒷바퀴 닿기 전) */ curb.visible = op > 0.01;
+    curb.position.x = xc; const op = cl(tau/0.25, 0, 1)*cl((xc - cF + 0.3)/0.3, 0, 1); curbOp(op);   /* cF = 앞바퀴가 연석 끝 경사를 다 내려온 위치 → 그 뒤 0.3 m 동안 사라짐 (뒷바퀴 닿기 전) */ curb.visible = op > 0.01;
     dash.forEach(o => { o.m.position.x = gx0 + 0.06 + ((o.x0 - s) % dSpan + dSpan) % dSpan; });
     [[pL, cL, FL], [pR, cR, FR], [pRL, cRL, RL], [pRR, cRR, RR]].forEach(([m, c, K], i) => { const up = c.p.y - K.h0 - (i ? 0 : h) > 0.004, r = up ? 0 : placePatch(m, c, K.cam0), e = PG[i].el;   /* 「서스펜션이란?」(SUS): % 대신 닿음 · 뜸만 */
       if(SUS){ if(!up){ m.scale.set(PL, 1, PW); m.material.color.copy(cFull); } m.material.opacity = 0; if(e){ e.textContent = up ? '뜸' : ''; e.style.color = '#d8432b'; } return; }   /* 뜬 바퀴 = 접지면 0 % */
