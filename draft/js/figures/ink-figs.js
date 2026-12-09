@@ -2122,7 +2122,7 @@ function TIRE_BUILD(kit, opt){ opt = opt || {};   /* opt.plain: 타이어 · 휠
       { obj:fyTag, text:'횡력 F_y', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-4 },
     ] };
 }
-function TIRE_SLIP_BUILD(kit){
+function TIRE_SLIP_BUILD(kit, opt){ opt = opt || {};   /* opt.load (12-09 접지 시안): 그래프에 하중 2배 곡선 · 「F_z 곡선 × 2」 점선을 더해 하중 민감도를 보임 */
   const { T, scene } = kit;
   const root = new T.Group(); scene.add(root);
   const W = (x, y, z) => new T.Vector3(-x, y, z || 0);   /* 화면 오른쪽 = +x (모든 점을 화면 좌표로 계산한 뒤 W 로 바꿈) */
@@ -2162,11 +2162,19 @@ function TIRE_SLIP_BUILD(kit){
   const cur = line(0x2f6fd0), curR = line(0xe5482f), dot = new T.Mesh(new T.CircleGeometry(0.012, 16), dB); root.add(dot);
   const linTag = new T.Object3D(); linTag.position.copy(W(G[0] + GW*0.16, G[1] + GH*0.50)); root.add(linTag);
   const satTag = new T.Object3D(); satTag.position.copy(W(G[0] + GW*0.62, G[1] + GH + 0.03)); root.add(satTag);
-  const gx = t => G[0] + GW*t/tMax, gy = f => G[1] + GH*f/FyMax;
+  /* opt.load: 하중 2배 = 미끄러지는 한계 1.7배(마찰 계수 15 % 감소), 코너링 강성 1.4배 (그림용 값). 그래프 가로 = 하중 2배 곡선이 포화하는 α 까지 */
+  const Fy2 = t => { let q = 0; const n = 200; for(let i = 0; i < n; i++){ const x = -1 + (i + 0.5)*2/n; q += Math.min((1 - x)*1.4*t, 1.7*Y0*(1 - x*x))*2/n; } return q; };
+  const tG = opt.load ? 1.3 : tMax, FyG = opt.load ? 2*Fy(2*Y0) : FyMax;
+  const gx = t => G[0] + GW*t/tG, gy = f => G[1] + GH*f/FyG;
+  const t2N = new T.Object3D(), tDb = new T.Object3D(), t1N = new T.Object3D(); root.add(t2N, tDb, t1N);
+  if(opt.load){ const P2 = [], PD = []; for(let j = 0; j <= 120; j++){ const tj = tG*j/120; P2.push(W(gx(tj), gy(Fy2(tj)), 0.01)); PD.push(W(gx(tj), gy(2*Fy(tj)), 0.01)); }
+    root.add(new T.Line(new T.BufferGeometry().setFromPoints(P2), lm(0x6a3fb5)));
+    const dl = new T.Line(new T.BufferGeometry().setFromPoints(PD), new T.LineDashedMaterial({color:0x8a94a6, dashSize:0.012, gapSize:0.009})); dl.computeLineDistances(); root.add(dl);
+    t2N.position.copy(W(gx(1.15), gy(Fy2(1.15)))); tDb.position.copy(W(gx(1.0), gy(2*Fy(1.0)))); t1N.position.copy(W(gx(0.62), gy(Fy(0.62)))); }
   /* 기울기 삼각형 (Δα, ΔF_y): 파란 구간은 크게, 빨간 구간은 거의 0 */
   const tri = (t1, t2, col) => { const F1 = Fy(t1), F2 = Fy(t2), l = new T.Line(new T.BufferGeometry().setFromPoints([W(gx(t1), gy(F1), 0.01), W(gx(t2), gy(F1), 0.01), W(gx(t2), gy(F2), 0.01)]), new T.LineDashedMaterial({color:col, dashSize:0.008, gapSize:0.006}));
     l.computeLineDistances(); root.add(l); const da = new T.Object3D(), df = new T.Object3D(); da.position.copy(W((gx(t1) + gx(t2))/2, gy(F1))); df.position.copy(W(gx(t2), (gy(F1) + gy(F2))/2)); root.add(da, df); return {l, da, df, t2}; };
-  const triB = tri(0.06*tMax, 0.24*tMax, 0x2f6fd0), triR = tri(0.72*tMax, 0.96*tMax, 0xe5482f);
+  const triB = tri(0.06*tMax, 0.24*tMax, 0x2f6fd0), triR = tri(0.72*tMax, 0.96*tMax, 0xe5482f); if(opt.load) [triB, triR].forEach(q => q.l.parent.remove(q.l));
   function pose(u){ const e = TIRE_T.e(u), t = tMax*e, al = Math.atan(k*t), c = Math.cos(al), sn = Math.sin(al);
     /* 바퀴 좌표(앞 = +x, 옆 = +y) → 화면 좌표. 그림 1 첫 시점과 같게 P 둘레로 180° 돌려 그림: 굴러가는 방향 = 왼쪽, 횡력 = 아래 */
     const S = (xl, yl) => V(P[0] - (xl*c - yl*sn), P[1] - (xl*sn + yl*c));
@@ -2198,7 +2206,7 @@ function TIRE_SLIP_BUILD(kit){
     const tR = 0.45*tMax, iR = Math.min(n, Math.ceil(n*tR/Math.max(t, 1e-6))); setL(cur, pts.slice(0, iR + 1)); setL(curR, t > tR ? pts.slice(iR) : []);
     dot.position.copy(pts[n]); dot.material = t > tR ? dR : dB;
     satTag.visible = e > 0.85; linTag.visible = e > 0.15;
-    [triB, triR].forEach(q => { q.l.visible = q.da.visible = q.df.visible = t >= q.t2; }); }
+    [triB, triR].forEach(q => { q.l.visible = q.da.visible = q.df.visible = !opt.load && t >= q.t2; }); }
   pose(0.75);
   return { root, pose,
     legends:[
@@ -2215,6 +2223,102 @@ function TIRE_SLIP_BUILD(kit){
       { obj:triR.df, text:'ΔF_y ≈ 0', color:'#c0392b', anchor:[0, 0, 0], dx:-46, dy:24 },
       { obj:limTag, text:'한계 μ × 압력', color:'#5b6270', anchor:[0, 0, 0], dx:-6, dy:30, end:true },
       { obj:rlTag, text:'구름 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:4, end:true },
+    ].filter(l => !opt.load || ![triB.da, triB.df, triR.df].includes(l.obj)).concat(opt.load ? [
+      { obj:t1N, text:'하중 F_z', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:12 },
+      { obj:t2N, text:'하중 2F_z', color:'#6a3fb5', anchor:[0, 0, 0], dx:0, dy:12, end:true },
+      { obj:tDb, text:'F_z 곡선 × 2', color:'#5b6270', anchor:[0, 0, 0], dx:-40, dy:-12 },
+    ] : []) };
+}
+/* ============================================================
+   「접지와 그립」 그림 1 (12-09 시안, pilot/grip.html): 고무 마찰 = 접착 + 히스테리시스
+   - 왼쪽: 옆에서 본 바퀴. 왼쪽으로 구르며(구동) 접지면에서 노면이 고무를 앞으로 붙잡는 마찰력
+   - 오른쪽: 접지면 원형 확대. 구동 중 고무는 노면에 대해 뒤쪽(오른쪽)으로 조금씩 미끄러짐.
+     고무 밑면 h(x): 요철 오르막 면은 바로 따라 오르고, 내리막 면에서는 늦게 펴져 기울기 s 보다 빨리 내려오지 못함
+     (점탄성 지연을 그림으로: 고무가 가는 방향으로 훑으며 h(x) = max(노면(x), h(x − dx) − s·dx))
+     → 닿은 곳(초록) = 접착. 오르막 면을 미는 압력(주황, 면에 수직)의 가로 성분이 모두 왼쪽 = 히스테리시스 마찰
+   - 정상 상태로 미끄러지므로 변형 모양은 노면에 대해 그대로이고, 고무 속 점만 오른쪽으로 흘러감. 요철 · 변형 크기는 그림용 값
+   ============================================================ */
+function GRIP_RUB_BUILD(kit){
+  const { T, scene } = kit;
+  const root = new T.Group(); scene.add(root);
+  const W = (x, y) => new T.Vector3(-x, y, 0);   /* 화면 오른쪽 = +x */
+  const mat = (c, o) => new T.MeshBasicMaterial(Object.assign({color:c, side:T.DoubleSide, depthTest:false, depthWrite:false}, o || {}));
+  const add = (o, r) => { o.renderOrder = r; root.add(o); return o; };
+  const lineObj = (pts, c, r) => add(new T.Line(new T.BufferGeometry().setFromPoints(pts.map(p => W(p[0], p[1]))), new T.LineBasicMaterial({color:c, depthTest:false})), r);
+  const triGeo = tris => new T.BufferGeometry().setFromPoints(tris.map(p => W(p[0], p[1])));
+  const triMesh = (tris, m, r) => add(new T.Mesh(triGeo(tris), m), r);
+  const ribbon = (pts, w) => { const v = []; for(let i = 0; i < pts.length - 1; i++){ const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0)/L*w/2, ny = (x1 - x0)/L*w/2;
+    v.push([x0 + nx, y0 + ny], [x0 - nx, y0 - ny], [x1 + nx, y1 + ny], [x0 - nx, y0 - ny], [x1 - nx, y1 - ny], [x1 + nx, y1 + ny]); } return v; };
+  const arrowTris = (p0, p1, w, hl) => { const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy), ux = dx/L, uy = dy/L, b = [p1[0] - ux*hl, p1[1] - uy*hl], hw = Math.max(w*1.6, hl*0.55);
+    return ribbon([p0, b], w).concat([[b[0] - uy*hw, b[1] + ux*hw], [b[0] + uy*hw, b[1] - ux*hw], p1]); };
+  const tag = (x, y) => { const o = new T.Object3D(); o.position.copy(W(x, y)); root.add(o); return o; };
+  const circ = (cx, cy, r, n) => Array.from({length:(n || 96) + 1}, (_, j) => [cx + r*Math.cos(j/(n || 96)*2*Math.PI), cy + r*Math.sin(j/(n || 96)*2*Math.PI)]);
+  /* ---- 왼쪽: 옆에서 본 바퀴 (REF4 20.0 × 7.0-13 비율: 휠 반지름 / 타이어 반지름 = 0.65) ---- */
+  const GY = 0.16, R = 0.25, dP = 0.012, C = [0.38, GY + R - dP], RR = 0.65*R, hP = Math.sqrt(R*R - (R - dP)**2);
+  triMesh([[0.04, GY], [0.72, GY], [0.72, GY - 0.05], [0.04, GY], [0.72, GY - 0.05], [0.04, GY - 0.05]], mat(0xdfe3ea), 1);
+  lineObj([[0.04, GY], [0.72, GY]], 0x3a4550, 3);
+  const NO = 144, outer = [], inner = []; for(let j = 0; j <= NO; j++){ const th = j/NO*2*Math.PI; outer.push([C[0] + R*Math.cos(th), Math.max(GY, C[1] + R*Math.sin(th))]); inner.push([C[0] + RR*Math.cos(th), C[1] + RR*Math.sin(th)]); }
+  const ann = [], disc = []; for(let j = 0; j < NO; j++){ ann.push(outer[j], inner[j], outer[j + 1], inner[j], inner[j + 1], outer[j + 1]); disc.push(C, inner[j], inner[j + 1]); }
+  triMesh(ann, mat(0x3b4049), 2); triMesh(disc, mat(0xeef1f5), 2); lineObj(outer, 0x161b26, 4); lineObj(inner, 0x161b26, 4); lineObj(circ(C[0], C[1], 0.035, 40), 0x161b26, 4);
+  const spokes = Array.from({length:5}, () => lineObj([[0, 0], [0, 0]], 0x5b6270, 4));
+  triMesh(ribbon([[C[0] + hP, GY + 0.002], [C[0] - hP, GY + 0.002]], 0.008), mat(0x2f6fd0), 5);   /* 접지면 */
+  triMesh(arrowTris([C[0] + 0.03, GY - 0.028], [C[0] - 0.20, GY - 0.028], 0.012, 0.04), mat(0x2f6fd0), 6);   /* 노면이 고무를 붙잡는 마찰력 (구동 = 앞) */
+  triMesh(arrowTris([C[0] + 0.13, C[1] + R + 0.09], [C[0] - 0.13, C[1] + R + 0.09], 0.006, 0.03), mat(0x3a4550), 6);
+  const tFr = tag(C[0] - 0.20, GY - 0.028), tTr = tag(C[0], C[1] + R + 0.09), tPatch = tag(C[0] + 0.07, GY - 0.06);
+  /* ---- 원형 확대: 작은 원(접지면) → 큰 원, 바깥 접선 두 개로 이음 ---- */
+  const c1 = [C[0], GY + 0.004], r1 = 0.055, Z = [1.25, 0.60], RZ = 0.47;
+  lineObj(circ(c1[0], c1[1], r1, 48), 0x5b6270, 7); lineObj(circ(Z[0], Z[1], RZ, 160), 0x5b6270, 7);
+  { const dx = Z[0] - c1[0], dy = Z[1] - c1[1], L = Math.hypot(dx, dy), g = Math.acos((r1 - RZ)/L), a0 = Math.atan2(dy, dx);
+    [g, -g].forEach(s => { const nx = Math.cos(a0 + s), ny = Math.sin(a0 + s); lineObj([[c1[0] + r1*nx, c1[1] + r1*ny], [Z[0] + RZ*nx, Z[1] + RZ*ny]], 0x8a94a6, 0); }); }
+  /* 노면 요철 (세 가지 크기) 과 고무 밑면 */
+  const road = x => Z[1] - 0.12 + 0.060*Math.sin(2*Math.PI*x/0.36 + 0.6) + 0.020*Math.sin(2*Math.PI*x/0.13 + 1.9) + 0.007*Math.sin(2*Math.PI*x/0.05 + 0.3);
+  const dX = 0.002, X0 = Z[0] - RZ - 0.5, NX = Math.round((2*RZ + 0.5)/dX), xs = [], rd = [], hh = []; let hp = road(X0);
+  for(let i = 0; i <= NX; i++){ const x = X0 + i*dX, r = road(x), h = Math.max(r, hp - 0.75*dX); xs.push(x); rd.push(r); hh.push(h); hp = h; }
+  const i0 = Math.round(0.5/dX), chord = x => Math.sqrt(Math.max(0, RZ*RZ - (x - Z[0])**2));
+  const xsZ = xs.slice(i0), rdZ = rd.slice(i0), hZ = hh.slice(i0);
+  /* 노면: 원 아래끝 ~ 노면 */
+  { const v = []; for(let i = 0; i < xsZ.length - 1; i++){ const q = [i, i + 1].map(k => { const x = xsZ[k], c = chord(x), lo = Z[1] - c, hi = Math.min(Math.max(rdZ[k], lo), Z[1] + c); return [[x, lo], [x, hi]]; }); v.push(q[0][0], q[0][1], q[1][0], q[0][1], q[1][1], q[1][0]); } triMesh(v, mat(0xc3c8d1), 1); }
+  { const v = []; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]); if(c > 0 && rdZ[i] > Z[1] - c && rdZ[i] < Z[1] + c) v.push([xsZ[i], rdZ[i]]); } lineObj(v, 0x3a4550, 4); }
+  /* 고무: 밑면 h ~ 원 위끝 */
+  { const v = []; for(let i = 0; i < xsZ.length - 1; i++){ const q = [i, i + 1].map(k => { const x = xsZ[k], c = chord(x), hi = Z[1] + c, lo = Math.min(Math.max(hZ[k], Z[1] - c), hi); return [[x, lo], [x, hi]]; }); v.push(q[0][0], q[0][1], q[1][0], q[0][1], q[1][1], q[1][0]); } triMesh(v, mat(0xb3b9c4), 2); }
+  { const v = []; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]); if(c > 0 && hZ[i] > Z[1] - c && hZ[i] < Z[1] + c) v.push([xsZ[i], hZ[i]]); } lineObj(v, 0x161b26, 4); }
+  /* 고무 속 변형 선: 밑면 모양이 깊이에 따라 매끄러워지며 줄어듦. 그 위로 고무 속 점이 오른쪽으로 흘러감 */
+  const smooth = (arr, wN) => arr.map((_, i) => { let s = 0, n = 0; for(let k = Math.max(0, i - wN); k <= Math.min(arr.length - 1, i + wN); k++){ s += arr[k]; n++; } return s/n; });
+  const hbar = hZ.reduce((s, v) => s + v, 0)/hZ.length, DL = [0.04, 0.08, 0.125].map((d, k) => { const sm = smooth(hh, 8 + 10*k).slice(i0), f = Math.exp(-d/0.07); return sm.map(v => hbar + d + 0.02 + (v - hbar)*f); });
+  DL.forEach(ys => { const v = []; for(let i = 0; i < xsZ.length; i += 2){ const c = chord(xsZ[i]); if(c > 0 && ys[i] > Z[1] - c && ys[i] < Z[1] + c) v.push([xsZ[i], ys[i]]); } add(new T.Line(new T.BufferGeometry().setFromPoints(v.map(p => W(p[0], p[1]))), new T.LineBasicMaterial({color:0x5b6270, transparent:true, opacity:0.55, depthTest:false})), 3); });
+  const DX = 0.09, dotM = mat(0x3a4550), dots = []; DL.forEach((ys, k) => { for(let j = 0; j < Math.ceil(2*RZ/DX) + 2; j++){ const m = add(new T.Mesh(new T.CircleGeometry(0.0065, 12), dotM), 4); dots.push({m, k, j}); } });
+  /* 접착(초록 띠) · 히스테리시스 압력(주황 화살표) */
+  const segs = []; { let cur = null; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), inside = c > 0.02 && rdZ[i] > Z[1] - c + 0.01 && rdZ[i] < Z[1] + c - 0.01, on = inside && hZ[i] - rdZ[i] < 1e-6;
+    if(on){ if(!cur){ cur = []; segs.push(cur); } cur.push([xsZ[i], rdZ[i]]); } else cur = null; } }
+  segs.filter(s => s.length > 2).forEach(s => triMesh(ribbon(s, 0.009), mat(0x1a9a6c), 5));
+  const slope = i => (rdZ[Math.min(i + 1, rdZ.length - 1)] - rdZ[Math.max(i - 1, 0)])/(2*dX);
+  const arr = []; let lastX = -9; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), sl = slope(i); if(!(c > 0.06 && hZ[i] - rdZ[i] < 1e-6 && sl > 0.45 && xsZ[i] - lastX > 0.028)) continue;
+    lastX = xsZ[i]; const n = Math.hypot(sl, 1), nx = -sl/n, ny = 1/n, Lr = 0.045*Math.min(1, sl/1.4) + 0.015, p0 = [xsZ[i] + nx*0.006, rdZ[i] + ny*0.006]; arr.push({p0, p1:[p0[0] + nx*Lr, p0[1] + ny*Lr]}); }
+  arr.forEach(a => triMesh(arrowTris(a.p0, a.p1, 0.006, 0.018), mat(0xc86400), 6));
+  /* 고무가 미끄러지는 방향 · 마찰력 */
+  triMesh(arrowTris([Z[0] - 0.13, Z[1] + 0.30], [Z[0] + 0.13, Z[1] + 0.30], 0.006, 0.03), mat(0x3a4550), 6);
+  triMesh(arrowTris([Z[0] + 0.11, Z[1] + 0.16], [Z[0] - 0.15, Z[1] + 0.16], 0.012, 0.04), mat(0x2f6fd0), 6);
+  const tSl = tag(Z[0], Z[1] + 0.30), tFz = tag(Z[0] - 0.15, Z[1] + 0.16);
+  const big = segs.filter(s => s.length > 2).sort((p, q) => q.length - p.length)[0] || [[Z[0], Z[1]]], tAd = tag(...big[Math.floor(big.length/2)]);
+  const aH = arr.slice().sort((p, q) => Math.abs(p.p0[0] - Z[0] + 0.15) - Math.abs(q.p0[0] - Z[0] + 0.15))[0], tHy = aH ? tag(...aH.p1) : tag(Z[0], Z[1]);
+  let gBest = null; { let s = -1; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), g = hZ[i] - rdZ[i]; if(c > 0.25 && g > s){ s = g; gBest = [xsZ[i], (hZ[i] + rdZ[i])/2]; } } } const tGap = tag(...gBest);
+  const tRoad = tag(Z[0] + 0.20, Z[1] - 0.36);
+  function pose(u){ const ph = -u*2*Math.PI*3/5;   /* 바퀴 반시계(화면) = 왼쪽으로 구름. 한 바퀴 시간에 살 3칸 */
+    spokes.forEach((l, k) => { const a = ph + k*2*Math.PI/5, ca = Math.cos(a + Math.PI/2), sa = Math.sin(a + Math.PI/2); l.geometry.dispose(); l.geometry = new T.BufferGeometry().setFromPoints([W(C[0] + 0.045*ca, C[1] + 0.045*sa), W(C[0] + 0.15*ca, C[1] + 0.15*sa)]); });
+    const sh = u*DX*3; dots.forEach(d => { const x = Z[0] - RZ - DX + ((d.j*DX + sh + d.k*DX*0.33) % ((Math.ceil(2*RZ/DX) + 2)*DX)), i = Math.round((x - xsZ[0])/dX), c = chord(x);
+      const ok = i >= 0 && i < xsZ.length && c > 0 && Math.abs(DL[d.k][i] - Z[1]) < c - 0.008; d.m.visible = ok; if(ok) d.m.position.copy(W(x, DL[d.k][i])); }); }
+  pose(0);
+  return { root, pose,
+    legends:[
+      { obj:tTr, text:'진행 방향', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:-14 },
+      { obj:tFr, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
+      { obj:tPatch, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:4, dy:4 },
+      { obj:tSl, text:'고무가 미끄러지는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-60, dy:-14 },
+      { obj:tFz, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
+      { obj:tAd, text:'접착', color:'#14805a', anchor:[0, 0, 0], dx:-12, dy:-16 },
+      { obj:tHy, text:'히스테리시스', color:'#b45a00', anchor:[0, 0, 0], dx:-8, dy:-14, end:true },
+      { obj:tGap, text:'늦게 펴짐', color:'#5b6270', anchor:[0, 0, 0], dx:-6, dy:-12, end:true },
+      { obj:tRoad, text:'노면 요철', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
     ] };
 }
 /* ============================================================
@@ -2521,6 +2625,10 @@ function TIRE_LOAD_BUILD(kit){
     ] };
 }
 const INK_PILOT = {
+  grip: () => [   /* 접지와 그립 시안 12-09: 그림 1 고무 마찰(접착 · 히스테리시스) 확대, 그림 2 슬립각 + 하중 민감도 */
+    { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.96, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
+    { build:kit => TIRE_SLIP_BUILD(kit, { load:true }), view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면과 슬립각–횡력 그래프: 슬립각이 커지면 고무가 비틀려 횡력을 내다가 뒤쪽부터 미끄러져 더 늘지 않음. 하중이 2배면 횡력은 2배보다 덜 늘어남' },
+  ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
     { build:TIRE_LOAD_BUILD, view:{ target:new THREE.Vector3(1.5, 0.2, 0.62), th:1.85, ph:1.25, r:1.3 }, anim:{ period:TIRE_LD.PER }, margin:10, px:0.75, controls:false, aria:'하중이 실려 아래가 눌린 슬릭 타이어와 휠: 접지면은 평평하고 아래쪽 사이드월이 옆으로 불룩. 접지면의 마찰력이 앞으로 향하고, 같은 힘이 휠 중심에서 차를 앞으로 밂 (끌면 회전)' },
   ],
