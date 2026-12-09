@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 접지와 그립</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>접지와 그립</b></p>
+  <h1>시범: 접지와 그립 (그림 2장)</h1>
+  <p class="sub">실제 카드 그림 크기(526 × 329 px)로 띄웠습니다. 두 그림 모두 고정 시점.</p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 고무 마찰: 접착과 히스테리시스</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 슬립각과 하중 민감도</h2><div id="f2"></div></section>
+  </div>
+  <p class="note">그림 1: 요철 크기 · 고무가 늦게 펴지는 정도는 그림용 값. 고무는 요철 오르막 면은 바로 따라 오르고 내리막 면에서는 늦게 펴지게 그림(점탄성 지연). 그림 2: 브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배(그림용 값).</p>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1208e"></script>
+<script src="../js/figures/ink3d.js?v=1208e"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1209g1"></script>
+<script>
+  const F = INK_PILOT.grip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
