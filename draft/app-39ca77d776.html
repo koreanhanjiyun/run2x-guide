@@ -18751,7 +18751,63 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
     stages:[CH_T.ST[ST0]], stage:() => 0 };
 }
 /* 시안 (확정 전): 시범 페이지(pilot/)만 씀. 확정되면 INK_FIGS 로 옮겨야 카드에 들어감 */
+/* ============================================================
+   타이어 · 휠 카드 그림 시안 (12-09): 휠 · 타이어만 (허브 · 디스크 · 캘리퍼 · 너클 · 볼트 없음)
+   - 하중이 실려 아래가 눌린 타이어: 접지면은 평평, 아래쪽 사이드월은 옆으로 불룩 (눌림 D = 그림용 값)
+   - 굴러가는 동안 변형은 땅 쪽에 머물고 고무 결 선만 돎
+   - 마찰력(접지면에서 앞으로) → 같은 크기의 힘이 휠 중심에서 차를 앞으로 밂
+   ============================================================ */
+const TIRE_LD = { D:0.02, S:0.003, W:0.6, KB:1.6, PER:9 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 */
+function TIRE_LOAD_BUILD(kit){
+  const { T, part } = kit, root = new T.Group(); kit.scene.add(root);
+  const [cx, , cz] = SUSP_W.F, RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], h = RT - TIRE_LD.D, cl = v => Math.min(1, Math.max(0, v));
+  const sp = x => TIRE_LD.S*Math.log1p(Math.exp(x/TIRE_LD.S));   /* 부드러운 max(x, 0): 접지면 앞 · 뒤 끝에서 트레드가 꺾이지 않고 땅으로 이어짐 */
+  /* 바퀴 중심에서 본 각 th(바로 아래 = 0): 트레드는 땅(y = 0)까지 반지름 방향으로 들어가고, 사이드월은 비드(0) → 트레드(1) 비율 f 만큼 따라 들어가며 가운데가 옆으로 불룩 */
+  const press = (src, dst) => { for(let i = 0; i < src.length; i += 3){ const x = src[i] - cx, y = src[i + 1] - h, z = src[i + 2] - cz, r = Math.hypot(x, y);
+      if(r < 1e-6){ dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; continue; }
+      const th = Math.atan2(x, -y), c = Math.cos(th), dR = c > 0.2 ? sp(RT - h/c) : 0, f = cl((r - rbd)/(RT - rbd)), rn = r - dR*f,
+        B = TIRE_LD.D*TIRE_LD.KB*Math.exp(-(th*th)/(TIRE_LD.W*TIRE_LD.W))*Math.sin(Math.PI*f);
+      dst[i] = cx + x/r*rn; dst[i + 1] = Math.max(0, h + y/r*rn); dst[i + 2] = cz + z + Math.sign(z)*B; } };
+  /* 타이어 (변형은 땅 쪽에 고정 → 한 번만 계산) */
+  const tg = tireGeo(T, 240).translate(cx, h, cz); press(tg.attributes.position.array.slice(), tg.attributes.position.array); tg.computeVertexNormals();
+  root.add(part(tg, kit.toon(0x3b4049), {edges:0}));
+  /* 고무 결 선 24줄: 바퀴와 같이 돌고, 돈 뒤에 같은 변형 */
+  const mer = []; { const pr = TIRE_PROF.map(([r, w]) => [r*1.004, w*1.01]);
+    for(let j = 0; j < 24; j++){ const th = j/24*Math.PI*2; for(let i = 0; i < pr.length - 1; i++) [pr[i], pr[i + 1]].forEach(([r, w]) => mer.push(cx + r*Math.cos(th), h + r*Math.sin(th), cz + w)); } }
+  const M0 = new Float32Array(mer), Mr = new Float32Array(mer.length), mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(mer), 3));
+  root.add(new T.LineSegments(mg, new T.LineBasicMaterial({color:0x8a94a6})));
+  /* 휠 (림 · 살만) */
+  const spin = new T.Group(); spin.position.set(cx, h, cz); root.add(spin);
+  spin.add(part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
+  /* 땅 + 10 cm 격자 */
+  root.add(new T.Mesh(new T.PlaneGeometry(1.3, 0.9).rotateX(-Math.PI/2).translate(cx + 0.1, -0.002, cz - 0.05), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})));
+  { const g = []; for(let i = -6; i <= 7; i++){ g.push(new T.Vector3(cx + i*0.1, -0.0025, cz - 0.50), new T.Vector3(cx + i*0.1, -0.0025, cz + 0.40)); } for(let j = -5; j <= 4; j++){ g.push(new T.Vector3(cx - 0.55, -0.0025, cz + j*0.1), new T.Vector3(cx + 0.75, -0.0025, cz + j*0.1)); }
+    root.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(g), new T.LineBasicMaterial({color:0xb7c0cf, transparent:true, opacity:0.7}))); }
+  /* 힘 화살표 (−x = 앞: 바깥에서 볼 때 앞이 화면 오른쪽, 세로 면에 그림): 마찰력은 접지면에서, 차를 미는 힘은 휠 중심에서. 같은 크기 */
+  const arrowXY = (L, w) => { const sh = new T.Shape(); sh.moveTo(0, -w/2); sh.lineTo(L - 0.045, -w/2); sh.lineTo(L - 0.045, -w*2.2); sh.lineTo(L, 0); sh.lineTo(L - 0.045, w*2.2); sh.lineTo(L - 0.045, w/2); sh.lineTo(0, w/2); sh.lineTo(0, -w/2); return new T.ShapeGeometry(sh); };
+  const LF = 0.38, zA = cz + 0.135;   /* 타이어 밖까지 나오게 (글이 타이어 위에 얹히지 않게) */
+  const frA = new T.Mesh(arrowXY(LF, 0.012), new T.MeshBasicMaterial({color:0x2f6fd0, side:T.DoubleSide})); frA.position.set(cx, 0.03, zA); frA.rotation.z = Math.PI;
+  const puA = new T.Mesh(arrowXY(LF, 0.012), new T.MeshBasicMaterial({color:0x237a3d, side:T.DoubleSide})); puA.position.set(cx, h, zA); puA.rotation.z = Math.PI;
+  const frTag = new T.Object3D(), puTag = new T.Object3D(); frTag.position.set(cx - LF, 0.03, zA); puTag.position.set(cx - LF, h, zA); root.add(frA, puA, frTag, puTag);
+  function pose(u){ const phi = 2*Math.PI*u, cp = Math.cos(phi), sp2 = Math.sin(phi); spin.rotation.z = phi;   /* 앞(−x)으로 구름 = 위가 앞으로 */
+    for(let i = 0; i < M0.length; i += 3){ const x = M0[i] - cx, y = M0[i + 1] - h; Mr[i] = cx + x*cp - y*sp2; Mr[i + 1] = h + x*sp2 + y*cp; Mr[i + 2] = M0[i + 2]; }
+    press(Mr, mg.attributes.position.array); mg.attributes.position.needsUpdate = true; }
+  pose(0);
+  return { root, pose,
+    callouts:[
+      { name:'슬릭 트레드 (홈 없음)', at:v => v.set(cx + 0.10, h + 0.243, cz + 0.03), side:'T' },
+      { name:'사이드월', at:v => v.set(cx + 0.17, h + 0.10, cz + 0.0976), side:'L' },
+      { name:'휠', at:v => v.set(cx + 0.110, h - 0.135, cz + 0.105), side:'L' },
+    ],
+    legends:[
+      { obj:frTag, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:8, dy:0 },
+      { obj:puTag, text:'차를 앞으로 미는 힘', color:'#237a3d', anchor:[0, 0, 0], dx:8, dy:0 },
+    ] };
+}
 const INK_PILOT = {
+  tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
+    { build:TIRE_LOAD_BUILD, view:{ target:new THREE.Vector3(1.5, 0.2, 0.62), th:1.85, ph:1.42, r:1.3 }, anim:{ period:TIRE_LD.PER }, margin:10, px:0.75, controls:false, aria:'하중이 실려 아래가 눌린 슬릭 타이어와 휠: 접지면은 평평하고 아래쪽 사이드월이 옆으로 불룩. 접지면의 마찰력이 앞으로 향하고, 같은 힘이 휠 중심에서 차를 앞으로 밂 (끌면 회전)' },
+  ],
   chassis: () => [
     { build:kit => CHASSIS_BUILD(kit, 1), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.SC }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 부족: 차가 달리며 앞 왼쪽 바퀴가 연석을 넘을 때 프레임이 비틀려 앞만 크게 기울고, 스프링 · 댐퍼는 덜 움직이며 앞 접지면이 줄어듦. 변형과 접지면 %는 그림용 과장 값 (끌면 회전)' },
     { build:kit => CHASSIS_BUILD(kit, 0), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:0.55, ph:1.12, r:3.9, ortho:true }, anim:{ period:CH_T.SC }, syncView:'chassis', margin:10, px:0.75, controls:false, aria:'강성 충분: 같은 연석에서 차체가 한 덩어리로 기울고, 연석 쪽 앞 · 반대쪽 뒤 스프링은 눌리고 나머지는 늘어남. 접지면 %는 그림용 값 (끌면 회전)' },
