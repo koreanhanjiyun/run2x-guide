@@ -18577,9 +18577,12 @@ function GRIP_RUB_BUILD(kit){
   triMesh(ann, mat(0x3b4049), 2); triMesh(disc, mat(0xeef1f5), 2); lineObj(outer, 0x161b26, 4); lineObj(inner, 0x161b26, 4); lineObj(circ(C[0], C[1], 0.035, 40), 0x161b26, 4);
   const spokes = Array.from({length:5}, () => lineObj([[0, 0], [0, 0]], 0x5b6270, 4));
   triMesh(ribbon([[C[0] + hP, GY + 0.002], [C[0] - hP, GY + 0.002]], 0.008), mat(0x2f6fd0), 5);   /* 접지면 */
-  triMesh(arrowTris([C[0] + 0.03, GY - 0.028], [C[0] - 0.20, GY - 0.028], 0.012, 0.04), mat(0x2f6fd0), 6);   /* 노면이 고무를 붙잡는 마찰력 (구동 = 앞) */
+  /* 타이어 · 휠 카드처럼 접지면 가운데에서 두 머리가 맞닿음: 마찰력(노면 → 타이어, 앞 = 왼쪽) · 타이어가 노면을 미는 힘(뒤 = 오른쪽), 작용 · 반작용 */
+  const LF = 0.16;
+  triMesh(arrowTris([C[0] + LF, GY - 0.028], [C[0], GY - 0.028], 0.012, 0.04), mat(0x2f6fd0), 6);
+  triMesh(arrowTris([C[0] - LF, GY - 0.028], [C[0], GY - 0.028], 0.012, 0.04), mat(0x237a3d), 6);
   triMesh(arrowTris([C[0] + 0.13, C[1] + R + 0.09], [C[0] - 0.13, C[1] + R + 0.09], 0.006, 0.03), mat(0x3a4550), 6);
-  const tFr = tag(C[0] - 0.20, GY - 0.028), tTr = tag(C[0], C[1] + R + 0.09), tPatch = tag(C[0] + 0.07, GY - 0.06);
+  const tFr = tag(C[0] + 0.01, GY - 0.028), tPu = tag(C[0] - 0.01, GY - 0.028), tTr = tag(C[0], C[1] + R + 0.09), tPatch = tag(C[0] + 0.07, GY - 0.06);
   /* ---- 원형 확대: 작은 원(접지면) → 큰 원, 바깥 접선 두 개로 이음 ---- */
   const c1 = [C[0], GY + 0.004], r1 = 0.055, Z = [1.25, 0.60], RZ = 0.47;
   lineObj(circ(c1[0], c1[1], r1, 48), 0x5b6270, 7); lineObj(circ(Z[0], Z[1], RZ, 160), 0x5b6270, 7);
@@ -18611,11 +18614,9 @@ function GRIP_RUB_BUILD(kit){
     lastX = xsZ[i]; const n = Math.hypot(sl, 1), nx = -sl/n, ny = 1/n, Lr = 0.045*Math.min(1, sl/1.4) + 0.015, p0 = [xsZ[i] + nx*0.006, rdZ[i] + ny*0.006]; arr.push({p0, p1:[p0[0] + nx*Lr, p0[1] + ny*Lr]}); }
   arr.forEach(a => triMesh(arrowTris(a.p0, a.p1, 0.006, 0.018), mat(0xc86400), 6));
   /* 고무가 미끄러지는 방향 · 마찰력 */
-  /* 타이어 · 휠 카드처럼 두 머리가 가운데서 맞닿음: 고무가 노면을 미는 힘(뒤 = 오른쪽) · 마찰력(노면 → 고무, 앞 = 왼쪽), 작용 · 반작용 */
-  const yP = Z[1] + 0.14, LP = 0.12;
-  triMesh(arrowTris([Z[0] - LP, yP], [Z[0], yP], 0.012, 0.04), mat(0x237a3d), 6);
-  triMesh(arrowTris([Z[0] + LP, yP], [Z[0], yP], 0.012, 0.04), mat(0x2f6fd0), 6);
-  const tSl = tag(Z[0] - LP, yP), tFz = tag(Z[0] + LP, yP);
+  triMesh(arrowTris([Z[0] - 0.13, Z[1] + 0.30], [Z[0] + 0.13, Z[1] + 0.30], 0.006, 0.03), mat(0x3a4550), 6);
+  triMesh(arrowTris([Z[0] + 0.11, Z[1] + 0.16], [Z[0] - 0.15, Z[1] + 0.16], 0.012, 0.04), mat(0x2f6fd0), 6);
+  const tSl = tag(Z[0], Z[1] + 0.30), tFz = tag(Z[0] - 0.15, Z[1] + 0.16);
   const big = segs.filter(s => s.length > 2).sort((p, q) => q.length - p.length)[0] || [[Z[0], Z[1]]], tAd = tag(...big[Math.floor(big.length/2)]);
   const aH = arr.slice().sort((p, q) => Math.abs(p.p0[0] - Z[0] + 0.15) - Math.abs(q.p0[0] - Z[0] + 0.15))[0], tHy = aH ? tag(...aH.p1) : tag(Z[0], Z[1]);
   let gBest = null; { let s = -1; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), g = hZ[i] - rdZ[i]; if(c > 0.25 && g > s){ s = g; gBest = [xsZ[i], (hZ[i] + rdZ[i])/2]; } } } const tGap = tag(...gBest);
@@ -18626,12 +18627,13 @@ function GRIP_RUB_BUILD(kit){
       const ok = i >= 0 && i < xsZ.length && c > 0 && Math.abs(DL[d.k][i] - Z[1]) < c - 0.008; d.m.visible = ok; if(ok) d.m.position.copy(W(x, DL[d.k][i])); }); }
   pose(0);
   return { root, pose,
+    callouts:[ { name:'접지면', at:v => v.copy(W(C[0] - 0.03, GY + 0.003)), side:'L' } ],
     legends:[
       { obj:tTr, text:'진행 방향', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:-14 },
-      { obj:tFr, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
-      { obj:tPatch, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:4, dy:4 },
-      { obj:tSl, text:'노면을 미는 힘', color:'#237a3d', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
-      { obj:tFz, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:0 },
+      { obj:tFr, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:2, dy:20 },
+      { obj:tPu, text:'타이어가 노면을 미는 힘', color:'#237a3d', anchor:[0, 0, 0], dx:-2, dy:20, end:true },
+      { obj:tSl, text:'고무가 미끄러지는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-60, dy:-14 },
+      { obj:tFz, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
       { obj:tAd, text:'접착', color:'#14805a', anchor:[0, 0, 0], dx:-12, dy:-16 },
       { obj:tHy, text:'히스테리시스', color:'#b45a00', anchor:[0, 0, 0], dx:-8, dy:-14, end:true },
       { obj:tGap, text:'늦게 펴짐', color:'#5b6270', anchor:[0, 0, 0], dx:-6, dy:-12, end:true },
@@ -18943,7 +18945,7 @@ function TIRE_LOAD_BUILD(kit){
 }
 const INK_PILOT = {
   grip: () => [   /* 접지와 그립 시안 12-09: 그림 1 고무 마찰(접착 · 히스테리시스) 확대, 그림 2 슬립각 + 하중 민감도 */
-    { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.96, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
+    { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
     { build:kit => TIRE_SLIP_BUILD(kit, { load:true }), view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면과 슬립각–횡력 그래프: 슬립각이 커지면 고무가 비틀려 횡력을 내다가 뒤쪽부터 미끄러져 더 늘지 않음. 하중이 2배면 횡력은 2배보다 덜 늘어남' },
   ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
