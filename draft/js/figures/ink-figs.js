@@ -2440,7 +2440,7 @@ function CHASSIS_BUILD(kit, ST0){   /* ST0 = 0 강성 충분 · 1 강성 부족 
    - 굴러가는 동안 변형은 땅 쪽에 머물고 고무 결 선만 돎
    - 마찰력(접지면에서 앞으로) → 같은 크기의 힘이 휠 중심에서 차를 앞으로 밂
    ============================================================ */
-const TIRE_LD = { D:0.02, S:0.003, W:0.6, KB:1.6, PER:9, S0:0.008, SP:0.035 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 · S0 사이드월 비틀림 · SP 접지면 전단 (그림용 값) */
+const TIRE_LD = { D:0.02, S:0.001, W:0.6, KB:1.6, PER:9, S0:0.008, SP:0.035 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 · S0 사이드월 비틀림 · SP 접지면 전단 (그림용 값) */
 function TIRE_LOAD_BUILD(kit){
   const { T, part } = kit, root = new T.Group(); kit.scene.add(root);
   const [cx, , cz] = SUSP_W.F, RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], h = RT - TIRE_LD.D, cl = v => Math.min(1, Math.max(0, v));
