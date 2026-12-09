@@ -18611,9 +18611,11 @@ function GRIP_RUB_BUILD(kit){
     lastX = xsZ[i]; const n = Math.hypot(sl, 1), nx = -sl/n, ny = 1/n, Lr = 0.045*Math.min(1, sl/1.4) + 0.015, p0 = [xsZ[i] + nx*0.006, rdZ[i] + ny*0.006]; arr.push({p0, p1:[p0[0] + nx*Lr, p0[1] + ny*Lr]}); }
   arr.forEach(a => triMesh(arrowTris(a.p0, a.p1, 0.006, 0.018), mat(0xc86400), 6));
   /* 고무가 미끄러지는 방향 · 마찰력 */
-  triMesh(arrowTris([Z[0] - 0.13, Z[1] + 0.30], [Z[0] + 0.13, Z[1] + 0.30], 0.006, 0.03), mat(0x3a4550), 6);
-  triMesh(arrowTris([Z[0] + 0.11, Z[1] + 0.16], [Z[0] - 0.15, Z[1] + 0.16], 0.012, 0.04), mat(0x2f6fd0), 6);
-  const tSl = tag(Z[0], Z[1] + 0.30), tFz = tag(Z[0] - 0.15, Z[1] + 0.16);
+  /* 타이어 · 휠 카드처럼 두 머리가 가운데서 맞닿음: 고무가 노면을 미는 힘(뒤 = 오른쪽) · 마찰력(노면 → 고무, 앞 = 왼쪽), 작용 · 반작용 */
+  const yP = Z[1] + 0.14, LP = 0.12;
+  triMesh(arrowTris([Z[0] - LP, yP], [Z[0], yP], 0.012, 0.04), mat(0x237a3d), 6);
+  triMesh(arrowTris([Z[0] + LP, yP], [Z[0], yP], 0.012, 0.04), mat(0x2f6fd0), 6);
+  const tSl = tag(Z[0] - LP, yP), tFz = tag(Z[0] + LP, yP);
   const big = segs.filter(s => s.length > 2).sort((p, q) => q.length - p.length)[0] || [[Z[0], Z[1]]], tAd = tag(...big[Math.floor(big.length/2)]);
   const aH = arr.slice().sort((p, q) => Math.abs(p.p0[0] - Z[0] + 0.15) - Math.abs(q.p0[0] - Z[0] + 0.15))[0], tHy = aH ? tag(...aH.p1) : tag(Z[0], Z[1]);
   let gBest = null; { let s = -1; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), g = hZ[i] - rdZ[i]; if(c > 0.25 && g > s){ s = g; gBest = [xsZ[i], (hZ[i] + rdZ[i])/2]; } } } const tGap = tag(...gBest);
@@ -18628,8 +18630,8 @@ function GRIP_RUB_BUILD(kit){
       { obj:tTr, text:'진행 방향', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:-14 },
       { obj:tFr, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
       { obj:tPatch, text:'접지면', color:'#2f6fd0', anchor:[0, 0, 0], dx:4, dy:4 },
-      { obj:tSl, text:'고무가 미끄러지는 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-60, dy:-14 },
-      { obj:tFz, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
+      { obj:tSl, text:'노면을 미는 힘', color:'#237a3d', anchor:[0, 0, 0], dx:-6, dy:0, end:true },
+      { obj:tFz, text:'마찰력', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:0 },
       { obj:tAd, text:'접착', color:'#14805a', anchor:[0, 0, 0], dx:-12, dy:-16 },
       { obj:tHy, text:'히스테리시스', color:'#b45a00', anchor:[0, 0, 0], dx:-8, dy:-14, end:true },
       { obj:tGap, text:'늦게 펴짐', color:'#5b6270', anchor:[0, 0, 0], dx:-6, dy:-12, end:true },
