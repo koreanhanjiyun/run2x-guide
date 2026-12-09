@@ -2303,7 +2303,7 @@ function GRIP_RUB_BUILD(kit){
   const aH = arr.slice().sort((p, q) => Math.abs(p.p0[0] - Z[0] + 0.15) - Math.abs(q.p0[0] - Z[0] + 0.15))[0], tHy = aH ? tag(...aH.p1) : tag(Z[0], Z[1]);
   let gBest = null; { let s = -1; for(let i = 0; i < xsZ.length; i++){ const c = chord(xsZ[i]), g = hZ[i] - rdZ[i]; if(c > 0.25 && g > s){ s = g; gBest = [xsZ[i], (hZ[i] + rdZ[i])/2]; } } } const tGap = tag(...gBest);
   const tRoad = tag(Z[0] + 0.20, Z[1] - 0.36);
-  function pose(u){ const ph = -u*2*Math.PI*3/5;   /* 바퀴 반시계(화면) = 왼쪽으로 구름. 한 바퀴 시간에 살 3칸 */
+  function pose(u){ const ph = u*2*Math.PI*3/5;   /* 바퀴 반시계(화면) = 왼쪽으로 구름. 한 바퀴 시간에 살 3칸 */
     spokes.forEach((l, k) => { const a = ph + k*2*Math.PI/5, ca = Math.cos(a + Math.PI/2), sa = Math.sin(a + Math.PI/2); l.geometry.dispose(); l.geometry = new T.BufferGeometry().setFromPoints([W(C[0] + 0.045*ca, C[1] + 0.045*sa), W(C[0] + 0.15*ca, C[1] + 0.15*sa)]); });
     const sh = u*DX*3; dots.forEach(d => { const x = Z[0] - RZ - DX + ((d.j*DX + sh + d.k*DX*0.33) % ((Math.ceil(2*RZ/DX) + 2)*DX)), i = Math.round((x - xsZ[0])/dX), c = chord(x);
       const ok = i >= 0 && i < xsZ.length && c > 0 && Math.abs(DL[d.k][i] - Z[1]) < c - 0.008; d.m.visible = ok; if(ok) d.m.position.copy(W(x, DL[d.k][i])); }); }
