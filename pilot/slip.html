@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 슬립각과 횡력</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>슬립각과 횡력</b></p>
+  <h1>시범: 슬립각과 횡력 (그림 2장)</h1>
+  <p class="sub">실제 카드 그림 크기(526 × 329 px). 그림 1은 끌면 회전. 그림 1 · 2는 같은 시계. 파란 글 = 새로 쓰거나 고친 문장.</p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 횡G가 커질 때 바깥 앞바퀴</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 슬립각과 하중 민감도</h2><div id="f2"></div></section>
+  </div>
+  <p class="note">그림 1 · 2: 같은 조향에서 횡G 0 → 최대, 바깥 바퀴 하중 F_z → 2F_z. 브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배. 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키운 그림용 값.</p>
+  <section class="card"><h2>카드 글 초안</h2>
+    <p><span class="new">선회할 때 차를 선회 중심 쪽으로 미는 횡력도 접지면 마찰력입니다. 바퀴는 옆으로 구르지 않으므로, 횡력을 내려면 바퀴가 향한 방향(휠 방향)과 실제로 나아가는 방향 사이에 작은 각도가 생겨야 합니다. 이 각도가 슬립각입니다.</span></p>
+    <p><span class="new">접지면 고무는 앞끝에서 노면에 붙어 들어온 뒤, 바퀴는 휠 방향으로 가는데 고무는 진행 방향을 따라가므로 뒤로 갈수록 점점 더 옆으로 비틀립니다. 이 비틀림을 노면이 붙잡는 힘이 횡력입니다. 슬립각이 작을 때는 접지면 대부분이 붙어 있어 횡력이 슬립각에 비례해 커지고, 슬립각이 커지면 뒤쪽부터 미끄러져 더 늘지 않습니다.</span></p>
+    <p><span class="new">같은 조향으로 코너를 더 빠르게 돌면 횡가속도가 커지고 하중이 바깥 바퀴로 옮겨 갑니다. 바깥 바퀴는 더 큰 횡력을 내야 하지만 하중 민감도 때문에 횡력은 하중만큼 늘지 않으므로, 슬립각이 점점 더 크게 늘어납니다.</span> 그래서 그립을 키우려면 세 가지가 필요합니다.</p>
+    <ul><li><b>네 바퀴 하중을 고르게</b>: 한 바퀴에 하중이 몰리면 늘어난 하중만큼 힘이 늘지 않습니다.</li><li><b>접지면 압력을 고르게</b>: 캠버가 알맞아야 접지면 전체가 힘을 냅니다.</li><li><b>노면을 놓치지 않게</b>: 바퀴가 들리면 그동안 힘을 내지 못합니다.</li></ul>
+    <p><b>FS에서는</b> FS 코스는 좁고 코너가 많아, 코너에서 타이어가 내는 횡력이 기록을 크게 좌우합니다. 슬립각–횡력 같은 타이어 데이터로 캠버와 하중 배분 같은 서스펜션 목표를 정합니다.</p>
+    <p><b>주의</b> 타이어 특성 데이터가 없으면 서스펜션 목표값을 정하기 어렵습니다.</p>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1208e"></script>
+<script src="../js/figures/ink3d.js?v=1208e"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1209j4"></script>
+<script>
+  const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
