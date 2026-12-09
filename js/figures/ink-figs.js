@@ -1898,7 +1898,7 @@ function UPRIGHT_KP_BUILD(kit){
 const INK_FIGS = {
   chassis: () => INK_PILOT.chassis(),   /* 「차체란?」 (2026-12-03 시안 확정, 그림은 INK_PILOT 과 같이 씀) */
   suspension: () => INK_PILOT.suspension(),   /* 「서스펜션이란?」 (12-08 시안 확정) */
-  shim: () => [null, INK_PILOT.align()[0]],   /* 얼라이먼트: 그림 1 = 기존 캠버 심 그림(INK_STATIC), 그림 2 = 토 3D (12-08 시안 확정) */
+  toe: () => INK_PILOT.align(),   /* 토 조절 (12-09 캠버 심 카드에서 분리, 토 3D 는 12-08 시안 확정). 캠버 심 카드는 기존 그림(COMP_FIG) 그대로 */
   spaceframe: () => [
     { build:FRAME_BUILD, view:{ target:new THREE.Vector3(1.0, 0.30, 0), th:0.78, ph:1.08, r:4.35 }, margin:10, px:0.75, controls:false, aria:'강관 스페이스 프레임 전체 (끌면 회전)' },
     { build:CELL_BUILD, view:{ target:new THREE.Vector3(-1.35, 0.45, 0), half:1.18, mode:'side' }, anim:{ period:4 }, margin:10, controls:false, fixed:true, aria:'사각형 칸과 대각 부재를 넣은 칸에 같은 옆 하중' },
@@ -1943,8 +1943,8 @@ const INK_FIGS = {
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
-const INK_N = { sis:1, firewall:1, seat:1, headrest:1, tire:1 };
-const INK_STATIC = { shim:[0] };   /* 3D 가 아닌 기존 그림(COMP_FIG)을 둘 자리 번호: 캠버 3D 그림이 생기면 뺌 */
+const INK_N = { sis:1, firewall:1, seat:1, headrest:1, tire:1, toe:1 };
+const INK_STATIC = {};   /* 3D 가 아닌 기존 그림(COMP_FIG)을 둘 자리 번호 (지금은 없음) */
 /* ============================================================
    서스펜션 시스템 공통: REF4 부품 메시(js/figures/susp-mesh.js 의 SUSP_MESH, Int16 0.5 mm) 풀기
    ============================================================ */
