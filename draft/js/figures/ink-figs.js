@@ -2481,9 +2481,15 @@ function TIRE_LOAD_BUILD(kit){
     for(let k = 0; k < NG; k++){ const xr = GX0 + off + k*0.1, e = Math.min(1, Math.max(0, Math.min(xr - GX0, GX1 - xr)/0.12)); c.copy(bgC).lerp(gC, e);
       P.set([cx + xr, -0.0025, cz - 0.50, cx + xr, -0.0025, cz + 0.40], k*6); Cc.set([c.r, c.g, c.b, c.r, c.g, c.b], k*6); }
     gx.attributes.position.needsUpdate = gx.attributes.color.needsUpdate = true; };
-  /* 접지면: 타이어 밑에 가려지므로 숨은 선(파란 점선, 깊이 무시)으로 테두리만. 채우면 사이드월 아래 휜 고무 결을 가림. 둥근 끝 직사각형 (길이 2·aL, 폭 = 트레드) */
-  { const hw = 0.082, n = 48, P = [];
-    for(let j = 0; j <= n; j++){ const t = j/n*2*Math.PI, c = Math.cos(t), s2 = Math.sin(t); P.push(new T.Vector3(cx + aL*Math.sign(c)*Math.pow(Math.abs(c), 0.35), 0.001, cz + hw*Math.sign(s2)*Math.pow(Math.abs(s2), 0.35))); }
+  /* 접지면: 위 press 로 눌린 트레드가 실제로 땅에 닿은 곳(높이 < 0.5 mm)의 경계. 타이어 밑에 가려지므로 숨은 선(파란 점선, 깊이 무시)으로 테두리만
+     (채우면 사이드월 아래 휜 고무 결을 가림). 단면 윤곽(TIRE_PROF)을 잘게 나눈 폭 위치마다 앞 · 뒤 끝 각을 이분법으로 찾음 (press 는 앞뒤 대칭) */
+  { const EPS = 0.0005, q = new Float32Array(3), o = new Float32Array(3), F = [], B2 = [];
+    const at = (r, w, th) => { q[0] = cx + r*Math.sin(th); q[1] = h - r*Math.cos(th); q[2] = cz + w; press(q, o); return o; };
+    for(let k = 0; k < TIRE_PROF.length - 1; k++) for(let m = 0; m < 8; m++){ const t = m/8, r = TIRE_PROF[k][0]*(1 - t) + TIRE_PROF[k + 1][0]*t, w = TIRE_PROF[k][1]*(1 - t) + TIRE_PROF[k + 1][1]*t;
+      if(r < h*0.9 || at(r, w, 0)[1] >= EPS) continue;
+      let lo = 0, hi = 0.8; for(let it = 0; it < 40; it++){ const md = (lo + hi)/2; if(at(r, w, md)[1] < EPS) lo = md; else hi = md; }
+      at(r, w, lo); F.push(new T.Vector3(o[0], 0.001, o[2])); B2.push(new T.Vector3(2*cx - o[0], 0.001, o[2])); }
+    const P = F.concat(B2.reverse(), [F[0]]);
     const pl = new T.Line(new T.BufferGeometry().setFromPoints(P), new T.LineDashedMaterial({color:0x2f6fd0, dashSize:0.012, gapSize:0.008, depthTest:false, transparent:true})); pl.computeLineDistances(); pl.renderOrder = 6; root.add(pl); }
   /* 힘 화살표 (−x = 앞: 바깥에서 볼 때 앞이 화면 오른쪽, 세로 면에 그림). 세 힘 모두 같은 크기
      - 접지면 중심에 두 머리가 맞닿음: 마찰력(노면 → 타이어, 앞으로) · 타이어가 노면을 미는 힘(뒤로, 작용 · 반작용)
