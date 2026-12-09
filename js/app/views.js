@@ -36,6 +36,7 @@ function renderFlow(){
 const SRC_CANON = [
   [/race car vehicle dynamics/i, 'milliken', 'W. F. Milliken, D. L. Milliken, <i>Race Car Vehicle Dynamics</i>, SAE International, 1995', '교재'],
   [/race car aerodynamics/i, 'katz', 'J. Katz, <i>Race Car Aerodynamics: Designing for Speed</i>, Bentley Publishers, 1995', '교재'],
+  [/tire and vehicle dynamics/i, 'pacejka', 'H. B. Pacejka, <i>Tire and Vehicle Dynamics</i>, 3rd ed., Butterworth-Heinemann, 2012', '교재'],
   [/formula 1 technology/i, 'wright', 'P. Wright, <i>Formula 1 Technology</i>, SAE International, 2001', '교재'],
   [/차량기술규정/, 'ksae-tech', '한국자동차공학회, <i>2026 대학생 자작자동차대회 Formula 차량기술규정</i>', '규정'],
   [/경기진행규정/, 'ksae-event', '한국자동차공학회, <i>2026 대학생 자작자동차대회 Formula 경기진행규정</i>', '규정'],

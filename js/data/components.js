@@ -582,6 +582,7 @@ const COMP_SRC = [
  {t:'한국자동차공학회, 2026 대학생 자작자동차대회 Formula 차량기술규정', u:'', note:'제3·7–10조, 제15–19·21·23·25·26·28·30·31조, 제44·46·50–52·54–62·65·66조, 제73–75조 확인'},
  {t:'Formula Student Germany, FS Rules 2023 v1.1', u:'https://www.formulastudent.de/fileadmin/user_upload/all/2023/rules/FS-Rules_2023_v1.1.pdf', note:'국제 FS 규정 비교용'},
  {t:'W. F. Milliken, D. L. Milliken, Race Car Vehicle Dynamics, SAE, 1995', u:'', note:'서스펜션 기구학·타이어·LSD'},
+ {t:'H. B. Pacejka, Tire and Vehicle Dynamics, 3rd ed., Butterworth-Heinemann, 2012', u:'', note:'브러시 모델: 접지면 고무가 비틀린 만큼 구동력이 생김 (타이어·휠 카드)'},
  {t:'J. Katz, Race Car Aerodynamics, Bentley, 1995', u:'', note:'윙·디퓨저·거니 플랩·볼텍스 제너레이터'},
  {t:'A. Staniforth, Competition Car Suspension, Haynes', u:'', note:'더블 위시본·푸시로드·ARB'},
  {t:'Optimizing High-Lift Airfoils for Formula Student Vehicles, SAE 2024-01-5059', u:'https://saemobilus.sae.org/papers/optimizing-high-lift-airfoils-formula-student-vehicles-2024-01-5059', note:'FS 고양력 익형'},
