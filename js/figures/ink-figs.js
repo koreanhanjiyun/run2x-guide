@@ -3006,13 +3006,69 @@ function GRIP_LOAD_BUILD(kit){
   pose(0.5);
   return { root, pose, legends:LG };
 }
+/* ============================================================
+   「슬립률과 종방향 힘」 그림 1 (12-10 시안): 같은 한 바퀴, 다른 거리 (지윤이 좋아하는 슬립률 설명 영상 장면을 REF4 타이어로)
+   - 옆에서 본 두 차선. 위 = 토크를 받은 바퀴(구동 → 제동 번갈아), 아래 = 토크 없이 구르는 바퀴. 같은 출발선에서 둘 다 정확히 한 바퀴 돎(주황 점)
+   - 아래 바퀴가 간 거리 = rω·t (2πr), 위 바퀴 = v·t = rω·t/(1 + κ). 구동 κ = +0.25 → v = 0.8 rω (덜 감), 제동 κ = −0.20 → v = 1.25 rω (더 감). 그림용 값
+   - 토크가 걸리면 휠(림)과 트레드 사이 고무가 비틀림(구동: 림이 앞섬, 제동: 림이 뒤짐). 비틀림 크기는 보이게 키운 값
+   - 한 주기 14 s: 구동 7 s (비틀림 0.6 s → 굴러감 5 s → 결과 0.8 s → 풀림 0.6 s), 이어서 제동 7 s
+   ============================================================ */
+const GRIP_R = { PER:14, KD:0.25, KB:-0.20, TW:0.35, R:0.20, X0:0.80, GY:[0.16, -0.42] };
+function GRIP_ROLL_BUILD(kit){
+  const { T } = kit, root = new T.Group(); kit.scene.add(root);
+  const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.012;
+  const add = (o, r) => { if(r != null) o.renderOrder = r; root.add(o); return o; };
+  const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
+  const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
+  /* 바퀴 하나: 타이어(매 순간 비틀림 · 눌림) + 고무 결(옆면 반지름 선) + 휠(돎) + 주황 점 */
+  const T0 = tireGeo(T, 160).attributes.position.array.slice();
+  const merl = []; [0.104, -0.104].forEach(z => { for(let j = 0; j < 24; j++){ const a = j/24*2*Math.PI; for(let i = 0; i < 12; i++) [i, i + 1].forEach(k => { const r = rbd + (RT - rbd)*k/12; merl.push(r*Math.cos(a), r*Math.sin(a), z); }); } });   /* 옆면 양쪽 반지름 선 (비틀리면 나선) */
+  const M0 = new Float32Array(merl);
+  const wheel = gy => { const g = new T.Group(); root.add(g); g.scale.setScalar(sc);
+    const tg = tireGeo(T, 160); g.add(kit.part(tg, kit.toon(0x3b4049), {edges:0}));
+    const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(M0.length), 3)); const ml = new T.LineSegments(mg, lineM(0xe39a86)); ml.renderOrder = 3; g.add(ml);
+    const spin = new T.Group(); g.add(spin); spin.add(kit.part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
+    const dots = [0.112, -0.112].map(z => { const d = new T.Mesh(new T.SphereGeometry(0.026, 18, 12), new T.MeshBasicMaterial({color:0xf2734f})); d.renderOrder = 6; d.userData.z = z; g.add(d); return d; });
+    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - rbd)/(RT - rbd)), a = Math.atan2(y, x) + ang + tw*f; dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
+    return { set(X, ang, tw){ g.position.copy(S(X, gy + (RT - D)*sc)); spin.rotation.z = ang;
+        def(T0, tg.attributes.position.array, ang, tw); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
+        def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true;
+        const a = Math.PI/2 + ang + tw; dots.forEach(d => d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z)); } }; };
+  const WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
+  /* 땅 · 출발선 · 거리 막대 */
+  GRIP_R.GY.forEach(gy => { add(new T.Line(new T.BufferGeometry().setFromPoints([S(-1.06, gy), S(1.06, gy)]), lineM(0x3a4550)), 2);
+    add(new T.Line(new T.BufferGeometry().setFromPoints([S(GRIP_R.X0, gy - 0.07), S(GRIP_R.X0, gy + 0.02)]), lineM(0xc0392b)), 4); });
+  const barM = new T.MeshBasicMaterial({color:0xd8432b, depthTest:false}), bars = GRIP_R.GY.map(() => add(new T.Mesh(new T.BufferGeometry(), barM), 5));
+  const setBar = (m, gy, X1) => { const y = gy - 0.045, h = 0.007, a = S(GRIP_R.X0, y - h), b = S(X1, y - h), c = S(X1, y + h), d = S(GRIP_R.X0, y + h); m.geometry.dispose(); m.geometry = new T.BufferGeometry().setFromPoints([a, b, c, a, c, d]); };
+  const tBT = tag(), tBB = tag(), tF = tag(), tLT = tag(), tLB = tag();
+  tBT.position.copy(S(GRIP_R.X0 + 0.02, GRIP_R.GY[0] - 0.045)); tBB.position.copy(S(GRIP_R.X0 + 0.02, GRIP_R.GY[1] - 0.045));   /* 막대 이름 = 출발선 오른쪽 */
+  tF.position.copy(S(-1.04, -0.60)); tLT.position.copy(S(-1.04, 0.62)); tLB.position.copy(S(-1.04, GRIP_R.GY[1] + 2*GRIP_R.R + 0.04));   /* 차선 이름 = 왼쪽 위, 식 = 아래 */
+  const TXT = { d:['구동 토크: 같은 한 바퀴에 차는 덜 감 (v < rω) → κ = (rω − v)/v = +0.25', '구동 토크를 받은 바퀴'], b:['제동 토크: 같은 한 바퀴에 차는 더 감 (v > rω) → κ = (rω − v)/v = −0.20', '제동 토크를 받은 바퀴'] };
+  let lastC = '';
+  function pose(u){ const c = u < 0.5 ? 'd' : 'b', t = (u % 0.5)*GRIP_R.PER, k = c === 'd' ? GRIP_R.KD : GRIP_R.KB, sg = c === 'd' ? 1 : -1;
+    const q = cl((t - 0.6)/5.0), ph = 2*Math.PI*q, tw = sg*GRIP_R.TW*(t < 6.4 ? sm(t/0.6) : 1 - sm((t - 6.4)/0.6));
+    const dB = GRIP_R.R*ph, dT = dB/(1 + k), XT = GRIP_R.X0 - dT, XB = GRIP_R.X0 - dB;
+    WT.set(XT, -ph, tw); WB.set(XB, -ph, 0);   /* 장면 +x(화면 왼쪽)로 구름: ω_z = −v/r. 구동은 림이 앞서 트레드가 +tw 만큼 뒤짐 */
+    setBar(bars[0], GRIP_R.GY[0], XT); setBar(bars[1], GRIP_R.GY[1], XB); bars.forEach(m => { m.visible = q > 0.01; });
+    tBT.visible = tBB.visible = q > 0.05;
+    if(c !== lastC){ lastC = c; if(LG[0].el) LG[0].el.textContent = TXT[c][0]; if(LG[1].el) LG[1].el.textContent = TXT[c][1]; } }
+  const LG = [
+    { obj:tF, text:TXT.d[0], color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tLT, text:TXT.d[1], color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tLB, text:'토크 없이 구르는 바퀴', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tBT, text:'v · t', color:'#c0392b', anchor:[0, 0, 0], dx:4, dy:0 },
+    { obj:tBB, text:'rω · t', color:'#c0392b', anchor:[0, 0, 0], dx:4, dy:0 },
+  ];
+  pose(0.3);
+  return { root, pose, legends:LG };
+}
 const INK_PILOT = {
   grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
     { build:GRIP_LOAD_BUILD, view:{ target:new THREE.Vector3(-0.96, 0.43, 0), half:0.62, mode:'side' }, anim:{ period:GRIP_L.PER }, margin:10, controls:false, fixed:true, aria:'코너를 도는 FS 차를 앞에서 본 그림과 최대 마찰력–하중 곡선: 하중이 바깥 바퀴로 옮겨 가면 바깥 바퀴 마찰력은 조금 늘고 안쪽은 많이 줄어, 두 바퀴 합 그립이 줄어듦. 곡선은 그림용 값' },
   ],
-  long: () => [   /* 「슬립률과 종방향 힘」 시안 12-10: 그림 1 구동하는 3D 타이어, 그림 2 F_x–κ–F_z 3D (같은 시계) */
-    { build:GRIP_DRIVE_BUILD, view:{ target:new THREE.Vector3(-1.56, 0.22, 0.66), th:1.5708, ph:1.22, r:1.45 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동하는 바퀴를 옆에서 조금 위에서 봄: 슬립률이 커지면 접지면 고무가 앞으로 끌려 결이 휘고 뒤쪽부터 미끄러짐, 구동력 화살표가 커졌다가 전체가 미끄러지면 줄어듦. 변형은 그림용 과장 값 (끌면 회전)' },
+  long: () => [   /* 「슬립률과 종방향 힘」 시안 12-10: 그림 1 같은 한 바퀴 · 다른 거리(구동 · 제동), 그림 2 F_x–κ–F_z 3D (시계 따로) */
+    { build:GRIP_ROLL_BUILD, view:{ target:new THREE.Vector3(-0.01, 0.0, 0), half:0.66, mode:'side' }, anim:{ period:GRIP_R.PER }, margin:10, controls:false, fixed:true, aria:'옆에서 본 두 바퀴: 위는 구동 · 제동 토크를 받아 고무가 비틀린 바퀴, 아래는 토크 없이 구르는 바퀴. 둘 다 정확히 한 바퀴 돌지만 구동일 때 위 바퀴는 덜 가고(v < rω), 제동일 때는 더 감(v > rω). 그 차이를 차 속도로 나눈 값이 슬립률. 값은 그림용' },
     { build:GRIP_XGRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동력 F_x – 슬립률 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 슬립률이 작을 때는 비례해 커지고 약 0.1 에서 최대, 그 뒤 접지면 전체가 미끄러지며 줄어듦. 하중 2배 곡선은 2배에 못 미침' },
   ],
   slip: () => [   /* 「슬립각과 횡력」 시안 12-09: 그림 1 조향된 바깥 앞바퀴(위에서), 그림 2 F_y–α (같은 시계) */
