@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 슬립률과 종방향 힘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>슬립률과 종방향 힘</b></p>
+  <h1>시범: 슬립률과 종방향 힘 (카드 2/3)</h1>
+  <p class="sub">실제 카드 그림 크기(526 × 329 px). 파란 글 = 새로 쓰거나 고친 문장, 검은 글 = 지금 사이트 카드 문장. 그림 1 · 2는 같은 시계. 끌면 회전(그림 2는 돌리면 수직 하중 축이 보임).</p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 구동하는 바퀴: 슬립률이 커질 때</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 구동력 – 슬립률 – 수직 하중</h2><div id="f2"></div></section>
+  </div>
+  <p class="note">그림 1 · 2: 브러시 모델(앞뒤 방향), 슬립률 0 → 0.3 → 0. 미끄러지는 고무의 마찰 계수는 슬립률이 커질수록 조금 줄게(최대 30 %) 넣어 최대점 뒤 힘이 줄어듦. 그림 2: 하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 면, 빨간 선 = 하중마다 최대점. 하중 2배 = 한계 1.7배 · 강성 1.4배. 고무 결 휨은 보이게 키운 값.</p>
+  <section class="card"><h2>카드 글 (전체)</h2>
+    <p><span class="new">구동력이나 제동력을 내려면 바퀴가 그냥 굴러갈 때보다 조금 빠르게(구동) 또는 느리게(제동) 돌아야 합니다. 바퀴 둘레 속도와 차 속도의 차이를 차 속도로 나눈 값이 슬립률입니다. 그냥 굴러가면 0, 바퀴가 잠겨 끌리면 −1이고, 출발할 때처럼 차는 거의 서 있는데 바퀴가 헛돌면 매우 커집니다.</span></p>
+    <p><span class="new">접지면 고무는 앞끝에서 노면에 붙어 들어오지만 바퀴 둘레가 노면보다 빠르게 움직이므로, 뒤로 갈수록 점점 더 앞으로 끌려 늘어나며 힘을 냅니다. 슬립률이 작을 때는 접지면 대부분이 붙어 있어 힘이 슬립률에 비례해 커지고, 슬립률이 커지면 뒤쪽부터 미끄러져 더 늘지 않습니다. 접지면 전체가 미끄러지면 미끄러지는 고무의 마찰이 붙어 있을 때보다 작아 힘이 오히려 줄어듭니다. 그래서 종방향 힘은 슬립률 약 0.1 ~ 0.2에서 가장 큽니다.</span></p>
+    <p><span class="new">하중이 커지면 곡선 전체가 커지지만, 하중 민감도 때문에 하중만큼 커지지는 않습니다. 따라서 최대 구동력은 그 바퀴에 실린 하중으로 정해지고, 그 힘을 다 쓰려면 슬립률을 최대점 근처로 유지해야 합니다. 바퀴마다 모터가 있는 차는 바퀴 속도를 재서 바퀴마다 토크를 따로 줄여 슬립률을 맞출 수 있습니다.</span></p>
+    <p><b>FS에서는</b> <span class="new">출발 가속(Acceleration) 이벤트에서 바퀴가 헛돌면 기록을 크게 잃으므로, 슬립률이 최대점을 넘지 않게 런치 컨트롤 · 트랙션 컨트롤을 쓰는 경우가 많습니다.</span></p>
+    <p><b>주의</b> <span class="new">종방향 힘이 가장 큰 슬립률은 타이어와 노면 상태에 따라 달라집니다.</span></p>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1208e"></script>
+<script src="../js/figures/ink3d.js?v=1208e"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1210e"></script>
+<script>
+  const F = INK_PILOT.long(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
