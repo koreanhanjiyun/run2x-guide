@@ -19004,7 +19004,7 @@ function GRIP_TIRE_BUILD(kit, opt){
   const spin = new T.Group(); root.add(spin);
   const rim = new T.Mesh(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})); rim.renderOrder = 2; spin.add(rim);
   /* 땅 + 진행 방향에 맞춘 10 cm 격자 (진행 반대 방향으로 흐름, 가장자리는 흐려짐) */
-  if(opt.car) root.add(new T.Mesh(new T.CircleGeometry(2.7, 96).rotateX(-Math.PI/2).translate(cx, -0.002, cz), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})));   /* 차 전체가 들어가는 둥근 땅 */
+  if(opt.car) root.add(new T.Mesh(new T.CircleGeometry(4.0, 128).rotateX(-Math.PI/2).translate(cx, -0.002, cz), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})));   /* 차 전체가 들어가는 둥근 땅 */
   else root.add(new T.Mesh(new T.PlaneGeometry(1.5, 1.2).rotateX(-Math.PI/2).translate(cx - 0.05, -0.002, cz - 0.05), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})));
   const NL = opt.car ? 24 : 6, NGL = 2*(2*NL + 1), gG = new T.BufferGeometry(); gG.setAttribute('position', new T.BufferAttribute(new Float32Array(NGL*2*20*3), 3)); gG.setAttribute('color', new T.BufferAttribute(new Float32Array(NGL*2*20*3), 3));
   if(!opt.car) root.add(new T.LineSegments(gG, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.75})));   /* 차 그림은 아래 동심원 땅 */
@@ -19081,12 +19081,15 @@ function GRIP_TIRE_BUILD(kit, opt){
       { obj:tSt, text:'점착 영역', color:'#2f6fd0', anchor:[0, 0, 0], dx:-4, dy:16 },
       { obj:tSl, text:'미끄럼 영역', color:'#c0392b', anchor:[0, 0, 0], dx:4, dy:16, end:true },
   ];
+  if(opt.car){ /* 12-10 4판: 위에서 차 앞 = 화면 위, 바깥 = 오른쪽 → 라벨 자리 */
+    Object.assign(LG[0], { dx:-6, dy:-2, end:true }); Object.assign(LG[1], { dx:6, dy:-2, end:false }); Object.assign(LG[2], { dx:3, dy:6, end:false });
+    Object.assign(LG[3], { dx:-6, dy:0, end:true }); Object.assign(LG[4], { dx:8, dy:6 }); Object.assign(LG[5], { dx:12, dy:-4, end:false }); Object.assign(LG[6], { dx:12, dy:6, end:false }); }
   if(opt.car){   /* 12-10 (3판): REF4 차(프레임 · 네 코너 서스 · 바퀴), 이 바퀴 = 오른쪽 앞바퀴. 차체는 화면에 고정(앞 = −x, 선회 안쪽 = −z).
        조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (KR < 1 → 언더. 0.5 는 뒤가 미끄러져 보여 0.2, 12-10).
        앞바퀴가 지나온 길(빨강, 땅에 남음)과 조향만으로 도는 원(진한 선) → 나선으로 벗어나는 것이 보임.
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
        땅 = 처음(횡력 0, 조향만으로 정해지는) 선회 중심 둘레 동심원 10 cm + 반지름 선. 땅은 그 무늬 그대로 지금 선회 중심 둘레로 돎 → 차가 원 바깥으로 벗어남.
-       차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 끝에 땅이 처음으로 돌아갈 때 잠깐 흐려짐 */
+       차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 사이는 끊김 없이 이어 감(아래 4판) */
     const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0.2, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
     C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
     CH.root.matrixAutoUpdate = false;
@@ -19115,34 +19118,50 @@ function GRIP_TIRE_BUILD(kit, opt){
         WK.forEach(q => { an[q] += SS[q]*Math.abs(w)*Math.hypot(PW[q][0] - C[0], PW[q][1] - C[1])/RE0*du; }); } }
     const at = (A, u) => { const f = Math.min(NT, Math.max(0, u*NT)), i = Math.min(NT - 1, Math.floor(f)), t = f - i; return A[i]*(1 - t) + A[i + 1]*t; };
     carPhi = u => at(TB.phi, u);
-    const NV = 16000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
+    /* 12-10 (4판): 끊김 없이 이어 감. 한 주기 끝 = 횡력 0 → 다음 주기는 같은 움직임을 그 자리에서 다시 함.
+       땅 → 화면 변환 T_u(g) = o(u) + R(ph(u))(g − o0) (R(a): (x, z) → (x cos a + z sin a, −x sin a + z cos a)). k 번째 주기 = T_u ∘ T_1^k.
+       주기 수 k 는 u 가 1 → 0 으로 넘어갈 때 셈. 땅 무늬(처음 선회 중심 둘레 동심원 · 반지름 선)는 땅에 고정, 0.5 m 마다 진한 선.
+       지나온 길 = 최근 한 주기 (지난 주기 점은 T_u ∘ T_1 로), 오래될수록 옅고 가늘게 */
+    const Rr = (a, x, z) => [x*Math.cos(a) + z*Math.sin(a), -x*Math.sin(a) + z*Math.cos(a)];
+    const X0 = TB.x[0], Z0 = TB.z[0], Tu = u => { const ph = at(TB.ph, u), r = Rr(ph, X0, Z0); return { a:ph, t:[at(TB.x, u) - r[0], at(TB.z, u) - r[1]] }; };
+    const cmp = (A, B) => { const r = Rr(A.a, B.t[0], B.t[1]); return { a:A.a + B.a, t:[r[0] + A.t[0], r[1] + A.t[1]] }; }, app = (A, x, z) => { const r = Rr(A.a, x, z); return [r[0] + A.t[0], r[1] + A.t[1]]; };
+    const T1 = Tu(1), T1i = (() => { const r = Rr(-T1.a, T1.t[0], T1.t[1]); return { a:-T1.a, t:[-r[0], -r[1]] }; })(), AE = {}; WK.forEach(q => AE[q] = TB[q][NT]);
+    let K = { a:0, t:[0, 0] }, kN = 0, lastU = null;
+    const NV = 40000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
     kit.scene.add(new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.75})));
-    const gc = new T.Color(), cRing = new T.Color(0x5b6270);
-    /* 지나온 길: 폭 1.4 cm 띠 (땅 위) */
-    const trM = new T.MeshBasicMaterial({color:0xd8432b, transparent:true, depthWrite:false, side:T.DoubleSide}), trG = new T.BufferGeometry(), trP = new Float32Array((NT + 1)*6*3); trG.setAttribute('position', new T.BufferAttribute(trP, 3));
+    const gc = new T.Color(), cBold = new T.Color(0x5b6270);
+    /* 지나온 길: 폭 1.4 cm 띠 (땅 위), 점마다 투명도 */
+    const trM = new T.MeshBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}), trG = new T.BufferGeometry(), NTR = 2*NT + 4, trP = new Float32Array(NTR*6*3), trC = new Float32Array(NTR*6*4);
+    trG.setAttribute('position', new T.BufferAttribute(trP, 3)); trG.setAttribute('color', new T.BufferAttribute(trC, 4));
     const trL = new T.Mesh(trG, trM); trL.renderOrder = 1; kit.scene.add(trL);
-    const tRing = new T.Object3D(), tTrail = new T.Object3D(); kit.scene.add(tRing, tTrail);
-    LG.push({ obj:tRing, text:'조향만으로 도는 원', color:'#3a4550', anchor:[0, 0, 0], dx:-4, dy:-10, end:true }, { obj:tTrail, text:'지나온 길', color:'#c0392b', anchor:[0, 0, 0], dx:-4, dy:14, end:true });
-    carPose = u => { WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u), ST[q]));
-      const ox = at(TB.x, u), oz = at(TB.z, u), ph = at(TB.ph, u), D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox), fc = cl(Math.min(u, 1 - u)/0.02); let k = 0;
-      const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RG && r1 > RG) || k + 2 > NV) return;
-        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RG - r)/0.5)*fc); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
-      for(let j = Math.ceil((D - RG - R0)/0.1); j <= Math.floor((D + RG - R0)/0.1); j++){ const rho = R0 + j*0.1; if(rho < 0.05) continue;   /* 동심원 (처음 선회 중심 둘레, 이 바퀴가 처음 지나는 원 = j 0) */
-        const cs = (rho*rho + D*D - RG*RG)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 60;
-        for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1), j === 0 ? cRing : null); } }
-      const dT = 0.1/R0, hM = D > RG ? Math.asin(RG/D) : Math.PI, r1 = Math.max(0.02, D - RG), r2 = D + RG;   /* 반지름 선 (처음 원에서 10 cm 간격), 땅과 같이 돎 */
-      for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 30;
-        for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2); } }
+    const tTrail = new T.Object3D(); kit.scene.add(tTrail);
+    LG.push({ obj:tTrail, text:'지나온 길', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 });
+    const G0 = [TB.gx, TB.gz], RGc = 3.4;
+    carPose = u => {
+      if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
+      WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
+      const M = cmp(Tu(u), K), [ox, oz] = app(M, X0, Z0), ph = M.a, D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
+      const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
+        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RGc - r)/0.6)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
+      for(let j = Math.ceil((D - RGc - R0)/0.1); j <= Math.floor((D + RGc - R0)/0.1); j++){ const rho = R0 + j*0.1; if(rho < 0.05) continue;   /* 동심원 10 cm, 0.5 m 마다 진하게 */
+        const cs = (rho*rho + D*D - RGc*RGc)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 80, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
+        for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1), hc); } }
+      const dT = 0.1/R0, hM = D > RGc ? Math.asin(RGc/D) : Math.PI, r1 = Math.max(0.02, D - RGc), r2 = D + RGc;   /* 반지름 선 (처음 원에서 10 cm 간격, 5 개마다 진하게) */
+      for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 40, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
+        for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2, hc); } }
       pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
-      /* 지나온 길: 땅 좌표 → 지금 화면 (땅과 같이 움직임) */
-      const c = Math.cos(ph), s3 = Math.sin(ph), X0 = TB.x[0], Z0 = TB.z[0], W = i => { const dx = TB.gx[i] - X0, dz = TB.gz[i] - Z0; return [ox + dx*c + dz*s3, oz - dx*s3 + dz*c]; };
-      const n = Math.min(NT, Math.floor(u*NT)), pts = []; for(let i = 0; i <= n; i++) pts.push(W(i)); pts.push([cx, cz]); let m = 0; const hw = 0.007, YT = 0.001;
-      for(let i = 0; i < pts.length - 1; i++){ const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if(L < 1e-6) continue; const nx = -(z1 - z0)/L*hw, nz = (x1 - x0)/L*hw;
-        trP.set([x0 + nx, YT, z0 + nz, x0 - nx, YT, z0 - nz, x1 - nx, YT, z1 - nz, x0 + nx, YT, z0 + nz, x1 - nx, YT, z1 - nz, x1 + nx, YT, z1 + nz], m*18); m++; }
-      trG.setDrawRange(0, m*6); trG.attributes.position.needsUpdate = true; trM.opacity = 0.9*fc;
-      /* 라벨: 바퀴 뒤 0.45 m (길 아래 · 처음 원 위), 글은 뒤쪽(화면 왼쪽)으로 */
-      const back = Math.max(0, n - Math.round(0.45/(KV2*du))); tTrail.visible = n - back > 20 && fc > 0.5; if(tTrail.visible){ const q = W(back); tTrail.position.set(q[0], 0, q[1]); }
-      { const a = Math.atan2(cz - oz, cx - ox) - 0.45/R0; tRing.position.set(ox + R0*Math.cos(a), 0, oz + R0*Math.sin(a)); tRing.visible = fc > 0.5; } }; }
+      /* 지나온 길: 지난 주기 (u, 1] 는 T_u∘T_1, 이번 주기 [0, u] 는 T_u (점 = 처음 땅 좌표) */
+      const Tn = Tu(u), Tp = cmp(Tn, T1), n0 = Math.min(NT, Math.floor(u*NT)), pts = [];
+      for(let i = n0 + 1; i <= NT; i++) pts.push(app(Tp, G0[0][i], G0[1][i]).concat([1 + u - i/NT]));
+      for(let i = 0; i <= n0; i++) pts.push(app(Tn, G0[0][i], G0[1][i]).concat([u - i/NT]));
+      pts.push([cx, cz, 0]); let m = 0; const YT = 0.001;
+      for(let i = 0; i < pts.length - 1; i++){ const [x0, z0, g0] = pts[i], [x1, z1, g1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if(L < 1e-6) continue;
+        const w0 = 0.007*(0.35 + 0.65*(1 - g0)), w1 = 0.007*(0.35 + 0.65*(1 - g1)), ex = -(z1 - z0)/L, ez = (x1 - x0)/L, A0 = 0.9*Math.pow(1 - g0, 0.8), A1 = 0.9*Math.pow(1 - g1, 0.8);
+        trP.set([x0 + ex*w0, YT, z0 + ez*w0, x0 - ex*w0, YT, z0 - ez*w0, x1 - ex*w1, YT, z1 - ez*w1, x0 + ex*w0, YT, z0 + ez*w0, x1 - ex*w1, YT, z1 - ez*w1, x1 + ex*w1, YT, z1 + ez*w1], m*18);
+        const c0 = [0.85, 0.26, 0.17, A0], c1 = [0.85, 0.26, 0.17, A1]; trC.set(c0.concat(c0, c1, c0, c1, c1), m*24); m++; }
+      trG.setDrawRange(0, m*6); trG.attributes.position.needsUpdate = trG.attributes.color.needsUpdate = true;
+      /* 라벨: 바퀴 뒤 1.2 m 쯤 길 위 */
+      { const du2 = 1.2/KV2, s = u - du2, q = s >= 0 ? app(Tn, at(G0[0], s), at(G0[1], s)) : app(Tp, at(G0[0], s + 1), at(G0[1], s + 1)); tTrail.position.set(q[0], 0, q[1]); } }; }
   pose(0.45);
   return { root, pose, legends:LG };
 }
@@ -19239,7 +19258,8 @@ function GRIP_DRIVE_BUILD(kit){
    하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 옅은 면. 첫 시점은 하중 축을 정면으로 봐 2D 그래프와 같고, 끌어 돌리면 하중 축이 보임 */
 function GRIP_G3(kit, c){
   const { T, scene } = kit, root = new T.Group(); scene.add(root);
-  const G = [0.10, 0.10], GW = 1.30, GH = 0.78, ZL = 0.30, W = (x, y, n) => new T.Vector3(-x, y, -ZL*(n || 0));   /* 화면 오른쪽 = +x, 하중 축은 화면 안쪽 */
+  const G = [0.10, 0.10], GW = 1.30, GH = 0.78, ZL = 0.60,   /* 12-10: 하중 축 2배로 늘림 (지윤: 「F_z 곡선 × 2」 점선 대신 하중 범위로 보이게) */
+    W = (x, y, n) => new T.Vector3(-x, y, -ZL*(n || 0));   /* 화면 오른쪽 = +x, 하중 축은 화면 안쪽 */
   const gx = s => G[0] + GW*s/c.XG, gy = f => G[1] + GH*f/c.FG, P = (s, f, n) => W(gx(s), gy(f), n);
   const lm = (col, o) => new T.LineBasicMaterial(Object.assign({color:col}, o || {}));
   const axM = lm(0x3a4550), line = (pts, m) => { const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), m); root.add(l); return l; };
@@ -19252,7 +19272,6 @@ function GRIP_G3(kit, c){
   /* 면: 하중 0.25 간격 띠 */
   { const v = [], NN = 14; for(let i = 0; i < NN; i++){ const n0 = 0.25 + i*0.125, n1 = n0 + 0.125; for(let j = 0; j < NS; j++){ const s0 = c.XG*j/NS, s1 = c.XG*(j + 1)/NS, a = P(s0, c.F(s0, n0), n0), b = P(s1, c.F(s1, n0), n0), d = P(s0, c.F(s0, n1), n1), e = P(s1, c.F(s1, n1), n1); v.push(a, b, e, a, e, d); } }
     const m = new T.Mesh(new T.BufferGeometry().setFromPoints(v), new T.MeshBasicMaterial({color:0x6a8fd0, transparent:true, opacity:0.10, depthWrite:false, side:T.DoubleSide})); root.add(m); }
-  { const dl = line(curve(1, 2).map(p => p.setZ(-ZL*2)), new T.LineDashedMaterial({color:0x8a94a6, dashSize:0.014, gapSize:0.01})); dl.computeLineDistances(); }   /* F_z 곡선 × 2 (2F_z 자리) */
   const tag = p => { const o = new T.Object3D(); o.position.copy(p); root.add(o); return o; };
   const axX = tag(W(G[0] + GW + 0.08, G[1])), axY = tag(W(G[0], G[1] + GH + 0.08)), axZ = tag(W(G[0], G[1], 2.3));
   const legends = [
@@ -19267,7 +19286,7 @@ function GRIP_GRAPH_BUILD(kit){   /* 「슬립각과 횡력」 그림 2: F_y–�
   const now = line([], lm(0x7c8696)), path = line([], lm(0x1d2433));
   const dot = new T.Mesh(new T.SphereGeometry(0.016, 16, 10), new T.MeshBasicMaterial({color:0x1d2433})); root.add(dot);
   const PATH = []; for(let j = 0; j <= 100; j++){ const s = GRIP_C.at(j/100); PATH.push(P(s.t, s.F, s.n)); }
-  const t1 = tag(P(1.05, GRIP_C.Fy(1.05, 1), 1)), t2 = tag(P(1.12, GRIP_C.Fy(1.12, 2), 2)), tD = tag(P(0.62, 2*GRIP_C.Fy(0.62, 1), 2)), tP = tag((s => P(s.t, s.F, s.n))(GRIP_C.at(0.55)));
+  const t1 = tag(P(1.05, GRIP_C.Fy(1.05, 1), 1)), t2 = tag(P(1.12, GRIP_C.Fy(1.12, 2), 2)), tP = tag((s => P(s.t, s.F, s.n))(GRIP_C.at(0.55)));
   function pose(u){ const e = GRIP_C.e(u), S = GRIP_C.at(e), k = Math.round(e*100);
     now.geometry.dispose(); now.geometry = new T.BufferGeometry().setFromPoints(e > 0.01 && e < 0.99 ? g.curve(S.n) : []);
     path.geometry.dispose(); path.geometry = new T.BufferGeometry().setFromPoints(PATH.slice(0, k + 1).concat([P(S.t, S.F, S.n)]));
@@ -19276,7 +19295,6 @@ function GRIP_GRAPH_BUILD(kit){   /* 「슬립각과 횡력」 그림 2: F_y–�
   return { root, pose, box:g.box, legends:g.legends.concat([
       { obj:t1, text:'하중 F_z', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:14, end:true },
       { obj:t2, text:'하중 2F_z', color:'#6a3fb5', anchor:[0, 0, 0], dx:0, dy:-10, end:true },
-      { obj:tD, text:'F_z 곡선 × 2', color:'#5b6270', anchor:[0, 0, 0], dx:-8, dy:-6, end:true },
       { obj:tP, text:'횡G ↑ → 하중 ↑', color:'#1d2433', anchor:[0, 0, 0], dx:8, dy:4 } ]) };
 }
 function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2: F_x–κ–F_z. 작동점은 하중 F_z 곡선 위 */
@@ -19284,7 +19302,7 @@ function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2:
   { const vl = line([P(PK.k, 0, 1), P(PK.k, PK.F, 1)], new T.LineDashedMaterial({color:0x5b6270, dashSize:0.010, gapSize:0.008})); vl.computeLineDistances(); }
   { const pk = []; for(let n = 0.25; n <= 2.25; n += 0.125){ const q = GRIP_X.peak(n); pk.push(P(q.k, q.F, n)); } line(pk, lm(0xe5482f, {transparent:true, opacity:0.7})); }   /* 하중마다 최대점을 이은 선 */
   const tr = line([], lm(0x1d2433)), dot = new T.Mesh(new T.SphereGeometry(0.016, 16, 10), new T.MeshBasicMaterial({color:0x2f6fd0})); root.add(dot);
-  const t1 = tag(P(0.52, GRIP_X.Fx(0.52, 1), 1)), t2 = tag(P(0.52, GRIP_X.Fx(0.52, 2), 2)), tD = tag(P(0.30, 2*GRIP_X.Fx(0.30, 1), 2)), tP = tag(P(PK.k, 0, 1)),
+  const t1 = tag(P(0.52, GRIP_X.Fx(0.52, 1), 1)), t2 = tag(P(0.52, GRIP_X.Fx(0.52, 2), 2)), tP = tag(P(PK.k, 0, 1)),
     tL = tag(P(PK.k*0.45, GRIP_X.Fx(PK.k*0.45, 1), 1)), tS = tag(P(0.40, GRIP_X.Fx(0.40, 1), 1));
   function pose(u){ const k = GRIP_X.k(u), pts = []; for(let j = 0; j <= 60; j++){ const q = k*j/60; pts.push(P(q, GRIP_X.Fx(q, 1), 1)); }
     tr.geometry.dispose(); tr.geometry = new T.BufferGeometry().setFromPoints(k > 0.002 ? pts : []);
@@ -19293,7 +19311,6 @@ function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2:
   return { root, pose, box:g.box, legends:g.legends.concat([
       { obj:t1, text:'하중 F_z', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:-10, end:true },
       { obj:t2, text:'하중 2F_z', color:'#6a3fb5', anchor:[0, 0, 0], dx:0, dy:-10 },
-      { obj:tD, text:'F_z 곡선 × 2', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:-8 },
       { obj:tP, text:'최대 (슬립률 ' + PK.k.toFixed(2) + ')', color:'#5b6270', anchor:[0, 0, 0], dx:4, dy:14 },
       { obj:tL, text:'붙어서 늘어남: 비례', color:'#2f6fd0', anchor:[0, 0, 0], dx:8, dy:6 },
       { obj:tS, text:'전체가 미끄러짐: 줄어듦', color:'#c0392b', anchor:[0, 0, 0], dx:-20, dy:18 } ]) };
@@ -19302,11 +19319,11 @@ function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2:
    「접지와 그립」 그림 2 (12-10 시안): 타이어 하중 민감도 → 하중 이동이 두 바퀴 합 그립을 줄임
    - 왼쪽: 코너를 도는 FS 차를 앞에서 봄(코너 안쪽 = 왼쪽). 하중 이동 Δ 만큼 안쪽 바퀴 하중 1 − Δ, 바깥 1 + Δ (F_z 배수), 차체는 바깥으로 기욺.
      보라 = 노면이 바퀴를 받치는 힘(하중), 파랑 = 그 바퀴가 낼 수 있는 최대 마찰력(코너 안쪽으로)
-   - 오른쪽: 최대 마찰력–하중 곡선 f(n) = n·(1 − 0.15(n − 1)) (하중 2배 → 1.7배, 다른 두 카드와 같은 그림용 값). 점선 = 마찰 계수가 일정할 때.
-     두 바퀴 점을 잇는 선의 가운데(두 바퀴 평균)가 곡선(하중 이동 없을 때)보다 아래 → 그 차이만큼 합 그립 감소: 합 = 2 − 0.3·Δ²
+   - 오른쪽: 최대 마찰력–하중 곡선 f(n) = n·(1 − 0.25(n − 1)) (하중 2배 → 1.5배, 12-10 잃은 그립이 보이게 0.15 → 0.25, 다른 두 카드는 1.7배). 점선 = 마찰 계수가 일정할 때.
+     두 바퀴 점을 잇는 선의 가운데(두 바퀴 평균)가 곡선(하중 이동 없을 때)보다 아래 → 그 차이만큼 합 그립 감소: 합 = 2 − 0.5·Δ²
    - Δ: 0 → 0.8 → 0 (8 s 주기)
    ============================================================ */
-const GRIP_L = { PER:8, DM:0.8, f: n => n*(1 - 0.15*(n - 1)),
+const GRIP_L = { PER:8, DM:0.8, f: n => n*(1 - 0.25*(n - 1)),
   d(u){ const s = u*8, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return GRIP_L.DM*(s < 4.5 ? sm((s - 0.5)/3.0) : 1 - sm((s - 5.0)/2.5)); } };
 function GRIP_LOAD_BUILD(kit){
   const { T, scene } = kit, root = new T.Group(); scene.add(root);
@@ -19465,7 +19482,7 @@ const INK_PILOT = {
     { build:GRIP_XGRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동력 F_x – 슬립률 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 슬립률이 작을 때는 비례해 커지고 약 0.1 에서 최대, 그 뒤 접지면 전체가 미끄러지며 줄어듦. 하중 2배 곡선은 2배에 못 미침' },
   ],
   slip: () => [   /* 「슬립각과 횡력」 시안 12-09: 그림 1 조향된 바깥 앞바퀴(위에서), 그림 2 F_y–α (같은 시계) */
-    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(1.36, 0.04, 0.50), th:1.5708, ph:0.06, r:1.45 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:5.88 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
     { build:GRIP_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'횡력 F_y – 슬립각 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 횡G 가 커지면 작동점이 하중 F_z 곡선에서 2F_z 곡선 쪽으로 옮겨 가며, 같은 횡G 증가에 α 가 점점 더 크게 늘어남' },
   ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */

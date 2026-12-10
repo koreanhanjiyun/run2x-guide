@@ -24,15 +24,15 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 2 · 횡력 – 슬립각 – 수직 하중</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 1 (값은 그림용)</b><ul>
-    <li>차: REF4 프레임 · 서스 · 바퀴, 차체는 화면에 고정. 휠로 축소하면 차 전체가 보임</li>
+    <li>차: REF4 프레임 · 서스 · 바퀴, 위에서 봄(앞 = 위), 차체는 화면에 고정</li>
     <li>조향 0.30 rad 고정, 뒤 슬립각 = 앞의 0.2배 (언더)</li>
-    <li>땅: 횡력 0일 때 조향만으로 정해지는 선회 반경(약 5.5 m)의 동심원 10 cm, 지금 선회 중심 둘레로 흐름</li>
-    <li>진한 원 = 조향만으로 도는 원, 빨간 선 = 앞바퀴가 지나온 길 (땅에 남음)</li>
-    <li>횡력이 커질수록 지나온 길이 원 바깥으로 벗어남 (한 주기 약 0.78 m)</li>
+    <li>땅: 횡력 0일 때 조향만으로 정해지는 선회 중심(반경 약 5.5 m) 둘레 동심원 · 반지름 선 10 cm, 0.5 m마다 진한 선. 땅에 고정</li>
+    <li>빨간 선 = 앞바퀴가 최근 한 주기 동안 지나온 길 (오래될수록 옅음)</li>
+    <li>횡력이 커질수록 길이 동심원 바깥으로 벗어나고(한 주기 약 0.78 m), 횡력이 빠지면 다시 조향 반경으로 돎. 주기 사이 끊김 없이 이어짐</li>
     <li>차 속도는 일정, 횡력만 키움 (실제로는 횡력 = 질량 × 속도² / 반경)</li>
     <li>바깥 바퀴 하중 F<sub>z</sub> → 2F<sub>z</sub>, 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키움</li></ul>
     <b>그림 2</b><ul>
-    <li>브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배</li>
+    <li>브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배. 하중 축은 0 → 2F<sub>z</sub></li>
     <li>하중 0.5 · 1 · 1.5 · 2 F<sub>z</sub> 곡선과 그 사이 면, 검은 선 = 작동점이 지나온 길 (그림 1과 같은 시계)</li>
     <li>끌면 축 상자 중심으로 회전, 3D 배지를 누르면 처음 시점으로</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
@@ -55,7 +55,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1210a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1210w"></script>
+<script src="../js/figures/ink-figs.js?v=1210z"></script>
 <script>
   const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
