@@ -9,22 +9,42 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="ink.css?v=1208g">
 <style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.5em 0 .4em;padding:8px 14px;background:#f6f8fb;border-left:3px solid #1f5fd6;border-radius:0 8px 8px 0;min-height:1.6em}.eq mjx-container{margin:0!important;text-align:left!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
 </head>
 <body>
 <main>
   <p class="crumb">시작 › 서스 › <b>슬립각과 횡력</b></p>
   <h1>시범: 슬립각과 횡력 (카드 3/3)</h1>
-  <p class="sub">실제 카드 그림 크기(526 × 329 px). 파란 글 = 새로 쓰거나 고친 문장, 검은 글 = 지금 사이트 카드 문장. 그림 1 · 2는 같은 시계. 끌면 회전(그림 2는 돌리면 수직 하중 축이 보임).</p>
+  <p class="sub">실제 카드 그림 크기(526 × 329 px). 파란 글 = 새로 쓰거나 고친 문장, 검은 글 = 지금 사이트 카드 문장. 그림 1 · 2는 같은 시계.</p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 횡G가 커질 때 바깥 앞바퀴</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 횡력 – 슬립각 – 수직 하중</h2><div id="f2"></div></section>
   </div>
-  <p class="note">그림 1 · 2: 같은 조향에서 횡G 0 → 최대, 바깥 바퀴 하중 F_z → 2F_z. 브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배. 그림 2: 하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 면, 검은 선 = 작동점이 지나온 길. 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키운 그림용 값. 그림 1의 차: REF4 프레임 · 서스 · 바퀴, 차체는 화면에 고정. 조향 0.30 rad 고정(그림용), 뒤 슬립각 = 앞의 0.5배(그림용, 언더). 땅 = 횡력 0일 때 조향만으로 정해지는 선회 반경(약 5.5 m)의 동심원 10 cm, 땅은 지금 선회 중심 둘레로 흐름 → 횡력이 커질수록 차가 원 바깥으로 벗어남(한 주기 약 0.9 m). 차 속도 일정(그림용: 속도는 그대로 두고 횡력만 키움). 휠로 축소하면 차 전체가 보임. 그림 2: 끌면 축 상자 중심으로 회전, 3D 배지를 누르면 처음 시점으로.</p>
+  <div class="note"><b>그림 1 (값은 그림용)</b><ul>
+    <li>차: REF4 프레임 · 서스 · 바퀴, 차체는 화면에 고정. 휠로 축소하면 차 전체가 보임</li>
+    <li>조향 0.30 rad 고정, 뒤 슬립각 = 앞의 0.5배 (언더)</li>
+    <li>땅: 횡력 0일 때 조향만으로 정해지는 선회 반경(약 5.5 m)의 동심원 10 cm, 지금 선회 중심 둘레로 흐름</li>
+    <li>횡력이 커질수록 차가 원 바깥으로 벗어남 (한 주기 약 0.67 m)</li>
+    <li>차 속도는 일정, 횡력만 키움 (실제로는 횡력 = 질량 × 속도² / 반경)</li>
+    <li>바깥 바퀴 하중 F<sub>z</sub> → 2F<sub>z</sub>, 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키움</li></ul>
+    <b>그림 2</b><ul>
+    <li>브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배</li>
+    <li>하중 0.5 · 1 · 1.5 · 2 F<sub>z</sub> 곡선과 그 사이 면, 검은 선 = 작동점이 지나온 길 (그림 1과 같은 시계)</li>
+    <li>끌면 축 상자 중심으로 회전, 3D 배지를 누르면 처음 시점으로</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
-    <p><span class="new">선회할 때 차를 선회 중심 쪽으로 미는 횡력도 접지면 마찰력입니다. 바퀴는 옆으로 구르지 않으므로, 횡력을 내려면 바퀴가 향한 방향(휠 방향)과 실제로 나아가는 방향 사이에 작은 각도가 생겨야 합니다. 이 각도가 슬립각입니다.</span></p>
-    <p><span class="new">접지면 고무는 앞끝에서 노면에 붙어 들어온 뒤, 바퀴는 휠 방향으로 가는데 고무는 진행 방향을 따라가므로 뒤로 갈수록 점점 더 옆으로 비틀립니다. 이 비틀림을 노면이 붙잡는 힘이 횡력입니다. 슬립각이 작을 때는 접지면 대부분이 붙어 있어 횡력이 슬립각에 비례해 커지고, 슬립각이 커지면 뒤쪽부터 미끄러져 더 늘지 않습니다.</span></p>
-    <p><span class="new">슬립각은 슬립률처럼 바퀴 하나로 직접 맞추는 값이 아닙니다. 운전자가 조향하면 차가 돌기 시작하고, 차가 옆으로 미끄러지는 각과 도는 속도가 정해지면서 앞뒤 바퀴의 슬립각이 함께 정해집니다. 같은 횡가속도에서 앞바퀴 슬립각이 더 크면 차가 덜 돌고(언더스티어), 뒷바퀴 슬립각이 더 크면 더 돕니다(오버스티어).</span></p>
-    <p><span class="new">같은 조향으로 코너를 더 빠르게 돌면 횡가속도가 커지고 하중이 바깥 바퀴로 옮겨 갑니다. 바깥 바퀴는 더 큰 횡력을 내야 하지만 하중 민감도 때문에 횡력은 하중만큼 늘지 않으므로, 슬립각이 점점 더 크게 늘어납니다. 앞뒤 중 하중이 더 많이 옮겨 가는 쪽의 슬립각이 더 크게 늘어, 앞뒤 하중 이동 배분이 차의 균형을 바꿉니다.</span></p>
+    <p><span class="new">선회할 때 차를 선회 중심 쪽으로 미는 횡력도 접지면 마찰력입니다. 바퀴는 옆으로 구르지 않으므로, 횡력을 내려면 두 방향 사이에 작은 각도가 생겨야 합니다.</span></p>
+    <ul class="new"><li><b>휠 방향</b>: 바퀴가 향한 방향</li><li><b>진행 방향</b>: 바퀴가 실제로 나아가는 방향</li><li><b>슬립각 α</b>: 두 방향 사이의 각</li></ul>
+    <p><span class="new">접지면에서는 이렇게 횡력이 생깁니다.</span></p>
+    <ul class="new"><li><b>붙어 들어옴</b>: 고무는 접지면 앞끝에서 노면에 붙습니다.</li><li><b>옆으로 비틀림</b>: 바퀴는 휠 방향으로 가는데 고무는 진행 방향을 따라가므로, 뒤로 갈수록 더 옆으로 비틀립니다. 이 비틀림을 노면이 붙잡는 힘이 횡력입니다.</li><li><b>슬립각이 작을 때</b>: 접지면 대부분이 붙어 있어 횡력이 슬립각에 비례해 커집니다.</li><li><b>슬립각이 커지면</b>: 뒤쪽부터 미끄러져 횡력이 더 늘지 않습니다.</li></ul>
+    <p><span class="new">슬립각은 슬립률처럼 바퀴 하나로 직접 맞추는 값이 아닙니다. 운전자가 조향하면 차가 돌기 시작하고, 차가 옆으로 미끄러지는 각과 도는 속도가 정해지면서 앞뒤 바퀴의 슬립각이 함께 정해집니다. 일정하게 도는 동안 조향각 · 선회 반경 · 슬립각은 다음 관계를 가집니다.</span></p>
+    <div class="eq" data-tex="\delta = \frac{L}{R} + \alpha_f - \alpha_r"></div>
+    <p class="sym new">δ 조향각 · L 휠베이스 · R 선회 반경 · α<sub>f</sub>, α<sub>r</sub> 앞 · 뒤 슬립각</p>
+    <ul class="new"><li><b>α<sub>f</sub> &gt; α<sub>r</sub></b>: 같은 조향각에서 R이 커져 차가 덜 돕니다 (언더스티어).</li><li><b>α<sub>f</sub> &lt; α<sub>r</sub></b>: R이 작아져 더 돕니다 (오버스티어).</li></ul>
+    <p><span class="new">같은 조향으로 코너를 더 빠르게 돌면:</span></p>
+    <ul class="new"><li><b>하중 이동</b>: 횡가속도가 커지고 하중이 바깥 바퀴로 옮겨 갑니다.</li><li><b>슬립각 증가</b>: 바깥 바퀴는 더 큰 횡력을 내야 하지만 하중 민감도 때문에 횡력이 하중만큼 늘지 않아, 슬립각이 더 크게 늘어납니다.</li><li><b>앞뒤 균형</b>: 하중이 더 많이 옮겨 가는 쪽의 슬립각이 더 크게 늘어납니다. 앞이 더 크면 위 식에서 R이 커져 차가 바깥으로 밀려납니다 (그림 1).</li></ul>
     <p><b>FS에서는</b> FS 코스는 좁고 코너가 많아, 코너에서 타이어가 내는 횡력이 기록을 크게 좌우합니다. 슬립각–횡력 같은 타이어 데이터로 캠버와 하중 배분 같은 서스펜션 목표를 정합니다.</p>
     <p><b>주의</b> 타이어 특성 데이터가 없으면 서스펜션 목표값을 정하기 어렵습니다.</p>
   </section>

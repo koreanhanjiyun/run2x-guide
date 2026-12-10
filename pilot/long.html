@@ -9,6 +9,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="ink.css?v=1208g">
 <style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.5em 0 .4em;padding:8px 14px;background:#f6f8fb;border-left:3px solid #1f5fd6;border-radius:0 8px 8px 0;min-height:1.6em}.eq mjx-container{margin:0!important;text-align:left!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
 </head>
 <body>
 <main>
@@ -19,11 +23,28 @@
     <section class="card"><h2>그림 1 · 같은 한 바퀴, 다른 거리</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 구동력 – 슬립률 – 수직 하중</h2><div id="f2"></div></section>
   </div>
-  <p class="note">그림 1: 위 = 비틀린 바퀴(구동 → 제동 번갈아), 아래 = 비틀리지 않은 바퀴. 둘 다 멀쩡히 선 뒤 위 바퀴만 그 자리에서 비틀리고, 주황 점을 찍은 다음 함께 정확히 한 바퀴. 도착해도 비틀림은 그대로. 트레드 홈 간격: 접지면에서 구동은 좁아지고 제동은 넓어짐. 구동 κ = +0.25(v = 0.8 rω), 제동 κ = −0.20(v = 1.25 rω), 고무 비틀림은 접지면에서 가장 크고(붙어 들어와 뒤끝까지 점점 휨) 나오면 풀리며, 이웃으로 조금 번짐. 크기는 보이게 키운 그림용 값. 그림 2: 끌면 축 상자 중심으로 회전, 3D 배지를 누르면 처음 시점으로. 그림 2: 브러시 모델(앞뒤 방향), 미끄러지는 고무의 마찰 계수는 슬립률이 커질수록 조금 줄게(최대 30 %) 넣어 최대점 뒤 힘이 줄어듦. 하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 면, 빨간 선 = 하중마다 최대점. 하중 2배 = 한계 1.7배 · 강성 1.4배.</p>
+  <div class="note"><b>그림 1 (값은 그림용)</b><ul>
+    <li>위 = 비틀린 바퀴 (구동 → 제동 번갈아), 아래 = 비틀리지 않은 바퀴</li>
+    <li>순서: 둘 다 멀쩡히 섬 → 위 바퀴만 그 자리에서 비틀림 → 주황 점 → 함께 정확히 한 바퀴 → 도착해도 비틀림 그대로</li>
+    <li>구동 κ = +0.25 (v = 0.8 rω), 제동 κ = −0.20 (v = 1.25 rω)</li>
+    <li>비틀림: 접지면에서 가장 크고(붙어 들어와 뒤끝까지 점점 휨), 나오면 풀리며 이웃으로 조금 번짐</li>
+    <li>트레드 홈 간격: 접지면에서 구동은 좁아지고 제동은 넓어짐</li></ul>
+    <b>그림 2</b><ul>
+    <li>브러시 모델(앞뒤 방향), 미끄러지는 고무의 마찰 계수는 슬립률이 커질수록 최대 30 % 줄게 넣어 최대점 뒤 힘이 줄어듦</li>
+    <li>하중 0.5 · 1 · 1.5 · 2 F<sub>z</sub> 곡선과 그 사이 면, 빨간 선 = 하중마다 최대점</li>
+    <li>하중 2배 = 한계 1.7배 · 강성 1.4배</li>
+    <li>끌면 축 상자 중심으로 회전, 3D 배지를 누르면 처음 시점으로</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
-    <p><span class="new">구동 토크가 걸리면 휠이 타이어 고무를 비틀어 접지면 앞쪽 고무가 앞뒤로 눌립니다. 눌린 만큼 한 바퀴에 노면에 놓이는 고무 길이가 짧아져, 바퀴는 똑같이 한 바퀴를 돌아도 차는 그만큼 덜 나아갑니다. 제동 토크는 반대로 고무를 늘여 차가 더 나아갑니다. 그래서 힘을 내는 바퀴의 둘레 속도(rω)와 차 속도(v)는 같지 않고, 그 차이를 차 속도로 나눈 값이 슬립률 κ = (rω − v)/v입니다. 그냥 굴러가면 0, 구동하면 +, 제동하면 −이고, 바퀴가 잠겨 끌리면 −1, 출발할 때처럼 차는 거의 서 있는데 바퀴가 헛돌면 매우 커집니다.</span></p>
-    <p><span class="new">접지면 고무는 앞끝에서 노면에 붙어 들어오지만 바퀴 둘레가 노면보다 빠르게 움직이므로, 뒤로 갈수록 점점 더 앞으로 끌려 늘어나며 힘을 냅니다. 슬립률이 작을 때는 접지면 대부분이 붙어 있어 힘이 슬립률에 비례해 커지고, 슬립률이 커지면 뒤쪽부터 미끄러져 더 늘지 않습니다. 접지면 전체가 미끄러지면 미끄러지는 고무의 마찰이 붙어 있을 때보다 작아 힘이 오히려 줄어듭니다. 그래서 종방향 힘은 슬립률 약 0.1 ~ 0.2에서 가장 큽니다.</span></p>
-    <p><span class="new">하중이 커지면 곡선 전체가 커지지만, 하중 민감도 때문에 하중만큼 커지지는 않습니다. 따라서 최대 구동력은 그 바퀴에 실린 하중으로 정해지고, 그 힘을 다 쓰려면 슬립률을 최대점 근처로 유지해야 합니다. 바퀴마다 모터가 있는 차는 바퀴 속도를 재서 바퀴마다 토크를 따로 줄여 슬립률을 맞출 수 있습니다.</span></p>
+    <p><span class="new">구동 · 제동 토크가 걸린 바퀴는 똑같이 한 바퀴를 돌아도 차가 가는 거리가 달라집니다 (그림 1).</span></p>
+    <ul class="new"><li><b>구동 토크</b>: 휠이 타이어 고무를 비틀어 접지면 고무가 앞뒤로 눌립니다. 한 바퀴에 노면에 놓이는 고무 길이가 짧아져 차는 덜 나아갑니다 (v &lt; rω).</li><li><b>제동 토크</b>: 고무가 반대로 늘어나 차는 더 나아갑니다 (v &gt; rω).</li></ul>
+    <p><span class="new">이 차이를 차 속도로 나눈 값이 <b>슬립률</b>입니다.</span></p>
+    <div class="eq" data-tex="\kappa = \frac{r\omega - v}{v}"></div>
+    <p class="sym new">r 바퀴 유효 반지름 · ω 바퀴 각속도 · v 차 속도</p>
+    <ul class="new"><li><b>0</b>: 그냥 굴러감</li><li><b>+</b>: 구동, 차가 거의 서 있는데 바퀴가 헛돌면 매우 커짐</li><li><b>−</b>: 제동, 바퀴가 잠겨 끌리면 −1</li></ul>
+    <p><span class="new">접지면에서는 이렇게 힘이 생깁니다.</span></p>
+    <ul class="new"><li><b>붙어 들어옴</b>: 고무는 접지면 앞끝에서 노면에 붙습니다.</li><li><b>끌려 늘어남</b>: 바퀴 둘레가 노면보다 빠르게 움직이므로, 뒤로 갈수록 더 앞으로 끌려 늘어나며 힘을 냅니다.</li><li><b>슬립률이 작을 때</b>: 접지면 대부분이 붙어 있어 힘이 슬립률에 비례해 커집니다.</li><li><b>슬립률이 커지면</b>: 뒤쪽부터 미끄러져 힘이 더 늘지 않습니다.</li><li><b>전체가 미끄러지면</b>: 미끄러지는 고무의 마찰이 붙어 있을 때보다 작아 힘이 오히려 줄어듭니다.</li></ul>
+    <p><span class="new">그래서 종방향 힘은 슬립률 약 0.1 ~ 0.2에서 가장 큽니다.</span></p>
+    <ul class="new"><li><b>하중이 커지면</b>: 곡선 전체가 커지지만, 하중 민감도 때문에 하중만큼 커지지는 않습니다 (그림 2).</li><li><b>최대 구동력</b>: 그 바퀴에 실린 하중으로 정해지고, 그 힘을 다 쓰려면 슬립률을 최대점 근처로 유지해야 합니다.</li><li><b>바퀴마다 모터가 있는 차</b>: 바퀴 속도로 슬립률을 재서 바퀴마다 토크를 따로 줄입니다.</li></ul>
     <p><b>FS에서는</b> <span class="new">출발 가속(Acceleration) 이벤트에서 바퀴가 헛돌면 기록을 크게 잃으므로, 슬립률이 최대점을 넘지 않게 런치 컨트롤 · 트랙션 컨트롤을 쓰는 경우가 많습니다.</span></p>
     <p><b>주의</b> <span class="new">종방향 힘이 가장 큰 슬립률은 타이어와 노면 상태에 따라 달라집니다.</span></p>
   </section>
