@@ -24,9 +24,9 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 2 · 하중 민감도: 하중이 옮겨 가면 합 그립이 줄어듦</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 2 (그림용 값, 다른 두 카드와 같음)</b><ul>
-    <li>최대 마찰력 = n(1 − 0.15(n − 1)), n = 하중 배수 → 하중 2배에 1.7배</li>
+    <li>최대 마찰력 = n(1 − 0.25(n − 1)), n = 하중 배수 → 하중 2배에 1.5배 (잘 보이게 키운 값)</li>
     <li>하중 이동 Δ: 0 → 0.8 → 0</li>
-    <li>두 바퀴 합 = 2 − 0.3Δ² → Δ 0.8에서 1.81 (9.6 % 감소)</li></ul></div>
+    <li>두 바퀴 합 = 2 − 0.5Δ² → Δ 0.8에서 1.68 (16 % 감소)</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
     <p>가속 · 제동 · 선회의 힘은 모두 접지면에서 노면이 고무를 붙잡는 마찰력입니다. 서스펜션의 부품들이 결국 무엇을 지키려는지 알려면, 이 힘이 무엇에 따라 커지고 어디서 한계에 닿는지 알아야 합니다.</p>
     <p>고무의 마찰은 딱딱한 물체와 다릅니다. 쇠나 나무는 마찰력이 하중 × 마찰 계수로 정해지고 닿는 면적과는 관계가 없지만, 고무는 노면 요철을 감싸며 닿아 두 가지로 마찰력을 냅니다.</p>
@@ -50,7 +50,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1210a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1210w"></script>
+<script src="../js/figures/ink-figs.js?v=1210z"></script>
 <script>
   const F = INK_PILOT.grip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
