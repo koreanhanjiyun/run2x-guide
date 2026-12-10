@@ -2549,6 +2549,9 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
    - 굴러가는 동안 변형은 땅 쪽에 머물고 고무 결 선만 돎
    - 마찰력(접지면에서 앞으로) → 같은 크기의 힘이 휠 중심에서 차를 앞으로 밂
    ============================================================ */
+/* 12-10: 타이어 변형(눌림 · 비틀림 · 전단)이 시작하는 반지름 = 휠 림 플랜지 바깥 끝 (r4Geo('rim') 최대 반지름 실측 180.1 mm).
+   비드 자리(TIRE_PROF[0][0] = 168.5 mm)부터 플랜지 끝까지는 고무가 림에 물려 림과 같이 움직임 → 림 끝에서 고무 결 간격이 모두 같음 */
+const TIRE_RF = 0.1801;
 const TIRE_LD = { D:0.02, S:0.001, W:0.6, KB:1.6, PER:9, S0:0.008, SP:0.035 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 · S0 사이드월 비틀림 · SP 접지면 전단 (그림용 값) */
 function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접지와 그립」 그림 1): 타이어 · 휠만 (땅 · 격자 · 접지면 점선 · 힘 화살표 · 라벨 없음) */
   const { T, part } = kit, root = new T.Group(); kit.scene.add(root);
@@ -2557,7 +2560,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
   /* 바퀴 중심에서 본 각 th(바로 아래 = 0): 트레드는 땅(y = 0)까지 반지름 방향으로 들어가고, 사이드월은 비드(0) → 트레드(1) 비율 f 만큼 따라 들어가며 가운데가 옆으로 불룩 */
   const press = (src, dst) => { for(let i = 0; i < src.length; i += 3){ const x = src[i] - cx, y = src[i + 1] - h, z = src[i + 2] - cz, r = Math.hypot(x, y);
       if(r < 1e-6){ dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; continue; }
-      const th = Math.atan2(x, -y), c = Math.cos(th), dR = c > 0.2 ? sp(RT - h/c) : 0, f = cl((r - rbd)/(RT - rbd)), rn = r - dR*f,
+      const th = Math.atan2(x, -y), c = Math.cos(th), dR = c > 0.2 ? sp(RT - h/c) : 0, f = cl((r - TIRE_RF)/(RT - TIRE_RF)), rn = r - dR*f,
         B = TIRE_LD.D*TIRE_LD.KB*Math.exp(-(th*th)/(TIRE_LD.W*TIRE_LD.W))*Math.sin(Math.PI*f);
       dst[i] = cx + x/r*rn; dst[i + 1] = Math.max(0, h + y/r*rn); dst[i + 2] = cz + z + Math.sign(z)*B; } };
   /* 구동 토크에 의한 휨 (고무 결 선만): 접지면 고무는 노면에 붙은 채 앞으로 끌리고(브러시 모델: 앞끝 0 → 뒤끝 최대), 사이드월은 휠 쪽이 앞서 비틀림.
@@ -2565,7 +2568,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
   const thP = Math.acos(h/RT), aL = RT*Math.sin(thP);
   const TWS = TIRE_TWIST(RT, TIRE_LD.D);   /* 12-10: 슬립률 그림 1 과 같은 분포 · 크기 (TIRE_TWIST, 구동 TW) */
   const shear = a => { for(let i = 0; i < a.length; i += 3){ const x = a[i] - cx, y = a[i + 1] - h, r = Math.hypot(x, y); if(r < 1e-6) continue;
-      const th = Math.atan2(x, -y), f = cl((r - rbd)/(RT - rbd)), b = th - TWS.tw(-th, f, GRIP_R.TW);   /* th: 아래 = 0, 뒤(+x) = + → ψ = −th. 트레드가 림보다 앞(−x)으로 */
+      const th = Math.atan2(x, -y), f = cl((r - TIRE_RF)/(RT - TIRE_RF)), b = th - TWS.tw(-th, f, GRIP_R.TW);   /* th: 아래 = 0, 뒤(+x) = + → ψ = −th. 트레드가 림보다 앞(−x)으로 */
       a[i] = cx + r*Math.sin(b); a[i + 1] = h - r*Math.cos(b); } };
   /* 타이어 (변형은 땅 쪽에 고정 → 한 번만 계산) */
   const tg = tireGeo(T, 240).translate(cx, h, cz); press(tg.attributes.position.array.slice(), tg.attributes.position.array); tg.computeVertexNormals();
@@ -2660,7 +2663,7 @@ function GRIP_TIRE_BUILD(kit, opt){
   const car = th => -GRIP_C.CC*Fn*Math.exp(-(th*th)/0.5);   /* 카커스 휨 (아래쪽이 안쪽으로) */
   const deform = (src, dst) => { for(let i = 0; i < src.length; i += 3){ const x = src[i] - cx, y = src[i + 1] - h, z = src[i + 2] - cz, r = Math.hypot(x, y);
       if(r < 1e-6){ dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; continue; }
-      const th = Math.atan2(x, -y), c = Math.cos(th), D = RT - h, dR = c > 0.2 ? sp(RT - h/c) : 0, f = cl((r - rbd)/(RT - rbd)), rn = r - dR*f,
+      const th = Math.atan2(x, -y), c = Math.cos(th), D = RT - h, dR = c > 0.2 ? sp(RT - h/c) : 0, f = cl((r - TIRE_RF)/(RT - TIRE_RF)), rn = r - dR*f,
         B = D*TIRE_LD.KB*Math.exp(-(th*th)/(TIRE_LD.W*TIRE_LD.W))*Math.sin(Math.PI*f), X = cx + x/r*rn, Yv = Math.max(0, h + y/r*rn);
       dst[i] = X; dst[i + 1] = Yv; dst[i + 2] = cz + z + Math.sign(z)*B + car(th)*f + cl((f - 0.85)/0.15)*cl(1 - Yv/0.015)*dzT(X); } };
   /* 타이어 (반투명, 매 순간 하중 · 횡력에 따라 다시 변형) */
@@ -2865,7 +2868,7 @@ function GRIP_DRIVE_BUILD(kit){
   const dxT = X0 => { const xs = (cx - X0)/aL; return xs > 1 || xs < -1 ? 0 : GRIP_X.defl(xs, k, 1)/GRIP_X.CX*aL*GRIP_X.GX; };   /* 트레드가 앞(−x)으로 끌린 양 */
   const deform = (src, dst) => { for(let i = 0; i < src.length; i += 3){ let x = src[i] - cx, y = src[i + 1] - h; const z = src[i + 2] - cz; let r = Math.hypot(x, y);
       if(r < 1e-6){ dst[i] = src[i]; dst[i + 1] = src[i + 1]; dst[i + 2] = src[i + 2]; continue; }
-      let th = Math.atan2(x, -y); const f = cl((r - rbd)/(RT - rbd)), sd = f*GRIP_X.S0*Fn + cl((f - 0.85)/0.15)*dxT(cx + r*Math.sin(th));
+      let th = Math.atan2(x, -y); const f = cl((r - TIRE_RF)/(RT - TIRE_RF)), sd = f*GRIP_X.S0*Fn + cl((f - 0.85)/0.15)*dxT(cx + r*Math.sin(th));
       th -= sd/r; x = r*Math.sin(th); y = -r*Math.cos(th);   /* 앞으로 비틀림 (바닥에서 −x) */
       const c = Math.cos(th), dR = c > 0.2 ? sp(RT - h/c) : 0, rn = r - dR*f, B = GRIP_C.D0*TIRE_LD.KB*Math.exp(-(th*th)/(TIRE_LD.W*TIRE_LD.W))*Math.sin(Math.PI*f);
       dst[i] = cx + x/r*rn; dst[i + 1] = Math.max(0, h + y/r*rn); dst[i + 2] = cz + z + Math.sign(z)*B; } };
@@ -3119,12 +3122,12 @@ function GRIP_ROLL_BUILD(kit){
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(new Float32Array(GR0.length), 3)); const gl = new T.LineSegments(gg, lineM(0xf4f6f9)); gl.renderOrder = 3; g.add(gl);
     const spin = new T.Group(); g.add(spin); spin.add(kit.part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
     const dots = [0.112, -0.112].map(z => { const d = new T.Mesh(new T.SphereGeometry(0.026, 18, 12), new T.MeshBasicMaterial({color:0xf2734f})); d.renderOrder = 6; d.userData.z = z; g.add(d); return d; });
-    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - rbd)/(RT - rbd)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
+    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - TIRE_RF)/(RT - TIRE_RF)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
     return { set(X, ang, tw, dm, ds){ g.position.copy(S(X, gy + (RT - D)*sc)); spin.rotation.z = ang;   /* dm = 주황 점의 고무 위 자리(바퀴 좌표 각), ds = 점 크기 (0 = 안 보임) */
         def(T0, tg.attributes.position.array, ang, tw); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
         def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true; def(GR0, gg.attributes.position.array, ang, tw); gg.attributes.position.needsUpdate = true;
         const a0 = dm + ang, a = a0 + dA(a0, FD, tw); dots.forEach(d => { d.visible = ds > 0.01; d.scale.setScalar(Math.max(0.01, ds)); d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z); }); } }; };
-  const FD = cl((RT*0.93 - rbd)/(RT - rbd)), WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
+  const FD = cl((RT*0.93 - TIRE_RF)/(RT - TIRE_RF)), WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
   /* 땅 · 출발선 · 거리 막대 */
   GRIP_R.GY.forEach(gy => { add(new T.Line(new T.BufferGeometry().setFromPoints([S(-1.06, gy), S(1.06, gy)]), lineM(0x3a4550)), 2);
     add(new T.Line(new T.BufferGeometry().setFromPoints([S(GRIP_R.X0, gy - 0.07), S(GRIP_R.X0, gy + 0.02)]), lineM(0xc0392b)), 4); });
