@@ -19,7 +19,7 @@
     <section class="card"><h2>그림 1 · 횡G가 커질 때 바깥 앞바퀴</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 횡력 – 슬립각 – 수직 하중</h2><div id="f2"></div></section>
   </div>
-  <p class="note">그림 1 · 2: 같은 조향에서 횡G 0 → 최대, 바깥 바퀴 하중 F_z → 2F_z. 브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배. 그림 2: 하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 면, 검은 선 = 작동점이 지나온 길. 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키운 그림용 값.</p>
+  <p class="note">그림 1 · 2: 같은 조향에서 횡G 0 → 최대, 바깥 바퀴 하중 F_z → 2F_z. 브러시 모델, 하중 2배 = 한계 1.7배 · 코너링 강성 1.4배. 그림 2: 하중 0.5 · 1 · 1.5 · 2 F_z 곡선과 그 사이 면, 검은 선 = 작동점이 지나온 길. 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키운 그림용 값. 그림 1의 차: REF4 프레임 · 서스 · 바퀴, 앞바퀴 조향 0.30 rad(그림용), 휠로 축소하면 차 전체가 보임.</p>
   <section class="card"><h2>카드 글 (전체)</h2>
     <p><span class="new">선회할 때 차를 선회 중심 쪽으로 미는 횡력도 접지면 마찰력입니다. 바퀴는 옆으로 구르지 않으므로, 횡력을 내려면 바퀴가 향한 방향(휠 방향)과 실제로 나아가는 방향 사이에 작은 각도가 생겨야 합니다. 이 각도가 슬립각입니다.</span></p>
     <p><span class="new">접지면 고무는 앞끝에서 노면에 붙어 들어온 뒤, 바퀴는 휠 방향으로 가는데 고무는 진행 방향을 따라가므로 뒤로 갈수록 점점 더 옆으로 비틀립니다. 이 비틀림을 노면이 붙잡는 힘이 횡력입니다. 슬립각이 작을 때는 접지면 대부분이 붙어 있어 횡력이 슬립각에 비례해 커지고, 슬립각이 커지면 뒤쪽부터 미끄러져 더 늘지 않습니다.</span></p>
@@ -34,7 +34,7 @@
 <script src="../js/figures/ink3d.js?v=1208e"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1210i"></script>
+<script src="../js/figures/ink-figs.js?v=1210l"></script>
 <script>
   const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
