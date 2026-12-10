@@ -155,7 +155,17 @@ const INK3D = (() => {
     const vg = o.syncView ? (VSYNC[o.syncView] = VSYNC[o.syncView] || []) : null, me = { orb, poke:() => { dirty = true; } };
     if(vg){ if(vg.length){ Object.assign(orb.st, vg[0].orb.st); orb.pv.copy(vg[0].orb.pv); } vg.push(me); }
     const share = () => { if(vg) vg.forEach(x => { if(x === me) return; Object.assign(x.orb.st, orb.st); x.orb.pv.copy(orb.pv); x.poke(); }); };
-    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
+    /* 축 상자 그래프 (m.box = [최소, 최대] 모서리, m.root 좌표, 2026-12-10): MATLAB 3D 플롯처럼 상자 중심을 축으로 돌기만 함(이동 없음).
+       각도마다 상자 여덟 꼭짓점이 화면에 들어오게 배율을 다시 맞추되, 처음 시점(정면 2D)에서는 지금 크기 그대로. 3D 배지를 누르면 처음 시점으로 정확히 돌아감 */
+    let fit = null; if(m.box){ kit.scene.updateMatrixWorld(true); const [a, b] = m.box, C = [];
+      for(const x of [a.x, b.x]) for(const y of [a.y, b.y]) for(const z of [a.z, b.z]) C.push(new T.Vector3(x, y, z).applyMatrix4(m.root.matrixWorld));
+      orb.tg.copy(C.reduce((q, p) => q.add(p), new T.Vector3()).multiplyScalar(1/8)); orb.pv.set(0, 0, 0);
+      const need = () => { orb.st.k = 1; const c = orb.cam(); c.updateMatrixWorld(); const iv = c.matrixWorldInverse, asp = (cv.width/cv.height) || 1.6, q = new T.Vector3(); let h = 0;
+        C.forEach(p => { q.copy(p).applyMatrix4(iv); h = Math.max(h, Math.abs(q.y), Math.abs(q.x)/asp); }); return h; };
+      let base = 0; fit = () => { if(!base){ const s0 = {th:orb.st.th, ph:orb.st.ph, r:orb.st.r}; orb.set('iso'); base = need(); Object.assign(orb.st, s0); } orb.st.k = need()/base; };
+      const bd = fig.querySelector('.ink-3d'); if(bd){ bd.style.pointerEvents = 'auto'; bd.style.cursor = 'pointer'; bd.title = '처음 시점으로'; bd.removeAttribute('aria-hidden'); bd.setAttribute('role', 'button');
+        bd.addEventListener('click', () => { orb.set('iso'); dirty = true; }); } }
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { if(fit) return; orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     if(typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(fig);   /* 칸 높이가 글 높이를 따라 바뀌는 카드 */
     /* 화면 밖이면 그리지 않음 */
@@ -163,7 +173,7 @@ const INK3D = (() => {
     function frame(now){ if(dead) return; const dt0 = (now - last)/1000, dt = Math.min(0.05, dt0); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
       if(play && plUI){ clock = (clock + Math.min(0.25, dt0)*speed) % o.anim.period;   /* 그림이 무거워 초당 그림 수가 낮아도 실제 시간대로 (탭 전환 뒤 큰 건너뜀만 막음) */ u = clock/o.anim.period; dirty = true; }
       else if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
-      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
+      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } if(fit) fit(); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     /* 시점 값 줄 (2026-12-08): 시범 페이지(pilot/)에서만 그림 아래에 지금 시점을 view 설정 그대로 보여 줌. 돌려 보고 첫 시점을 정할 때 씀 (누르면 복사) */
     let vi = null; if(/\/pilot\//.test(location.pathname)){ vi = document.createElement('code'); vi.className = 'ink-viewinfo'; vi.title = '누르면 복사'; box.appendChild(vi);
