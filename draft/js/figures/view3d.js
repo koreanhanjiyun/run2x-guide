@@ -33,12 +33,12 @@ const V3D = (() => {
   /* 시점: 3D(원근) · 앞 · 옆 · 위(정투영). 앞 = 차 앞에서 본 모습(차 왼쪽이 화면 오른쪽), 옆 = 왼쪽 면(차 앞이 화면 왼쪽), 위 = 차 앞이 왼쪽 */
   function orbit(T, ren, o){ o = Object.assign({}, o || {}); if(o.real){ if(o.target) o.target = o.target.clone().setZ(-o.target.z); o.th = -(o.th != null ? o.th : 0.75); }
     const pc = new T.PerspectiveCamera(32, 1, 0.05, 200), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 200);
-    const st = {th:o.th != null ? o.th : 0.75, ph:o.ph != null ? o.ph : 1.05, r:o.r || 6, half:o.half || 1.6, zoom:1, mode:'iso'};
+    const st = {th:o.th != null ? o.th : 0.75, ph:o.ph != null ? o.ph : 1.05, r:o.r || 6, half:o.half || 1.6, zoom:1, mode:'iso', k:1};   /* k: 화면 맞춤 배율 (축 상자 그래프, 2026-12-10) */
     const tgt = (o.target || new T.Vector3()).clone(), pan = new T.Vector3();
     const VIEWS = {front:[new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)], side:[new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)], top:[new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]};
     function cam(){ const c = ren.domElement, asp = (c.width/c.height) || 1.6, t = tgt.clone().add(pan);
       if(st.mode==='iso' && o.ortho !== false){ /* 원근 없는 비스듬한 보기 (모든 3D 그림 기본, ortho:false 면 원근): 같은 방향 · 같은 크기(거리 r 의 시야 32° 높이)를 평행 투영으로 */
-        const hh = st.r*Math.tan(16*Math.PI/180)*(o.fovH ? (c.clientHeight || o.fovH)/o.fovH : 1); oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.near = 0.001; oc.far = 100; oc.updateProjectionMatrix();
+        const hh = st.r*Math.tan(16*Math.PI/180)*st.k*(o.fovH ? (c.clientHeight || o.fovH)/o.fovH : 1); oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.near = 0.001; oc.far = 100; oc.updateProjectionMatrix();
         const d = new T.Vector3(Math.sin(st.ph)*Math.cos(st.th), Math.cos(st.ph), Math.sin(st.ph)*Math.sin(st.th)); oc.up.set(0, 1, 0); oc.position.copy(t).addScaledVector(d, 10); oc.lookAt(t); return oc; }
       if(st.mode==='iso'){ pc.aspect = asp; if(o.fovH){ pc.fov = 2*Math.atan(Math.tan(16*Math.PI/180)*(c.clientHeight || o.fovH)/o.fovH)*180/Math.PI; }   /* fovH: 이 높이에서 시야 32°. 칸이 더 높으면 같은 크기로 위아래를 더 보여 줌 */
         pc.near = Math.min(0.05, st.r*0.02); pc.far = 200; pc.updateProjectionMatrix();   /* 가까이 당기면 앞 자르는 거리도 같이 줄임 (부품이 잘리지 않게) */

@@ -15779,12 +15779,12 @@ const V3D = (() => {
   /* 시점: 3D(원근) · 앞 · 옆 · 위(정투영). 앞 = 차 앞에서 본 모습(차 왼쪽이 화면 오른쪽), 옆 = 왼쪽 면(차 앞이 화면 왼쪽), 위 = 차 앞이 왼쪽 */
   function orbit(T, ren, o){ o = Object.assign({}, o || {}); if(o.real){ if(o.target) o.target = o.target.clone().setZ(-o.target.z); o.th = -(o.th != null ? o.th : 0.75); }
     const pc = new T.PerspectiveCamera(32, 1, 0.05, 200), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0.05, 200);
-    const st = {th:o.th != null ? o.th : 0.75, ph:o.ph != null ? o.ph : 1.05, r:o.r || 6, half:o.half || 1.6, zoom:1, mode:'iso'};
+    const st = {th:o.th != null ? o.th : 0.75, ph:o.ph != null ? o.ph : 1.05, r:o.r || 6, half:o.half || 1.6, zoom:1, mode:'iso', k:1};   /* k: 화면 맞춤 배율 (축 상자 그래프, 2026-12-10) */
     const tgt = (o.target || new T.Vector3()).clone(), pan = new T.Vector3();
     const VIEWS = {front:[new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0)], side:[new T.Vector3(0, 0, -1), new T.Vector3(0, 1, 0)], top:[new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]};
     function cam(){ const c = ren.domElement, asp = (c.width/c.height) || 1.6, t = tgt.clone().add(pan);
       if(st.mode==='iso' && o.ortho !== false){ /* 원근 없는 비스듬한 보기 (모든 3D 그림 기본, ortho:false 면 원근): 같은 방향 · 같은 크기(거리 r 의 시야 32° 높이)를 평행 투영으로 */
-        const hh = st.r*Math.tan(16*Math.PI/180)*(o.fovH ? (c.clientHeight || o.fovH)/o.fovH : 1); oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.near = 0.001; oc.far = 100; oc.updateProjectionMatrix();
+        const hh = st.r*Math.tan(16*Math.PI/180)*st.k*(o.fovH ? (c.clientHeight || o.fovH)/o.fovH : 1); oc.left = -hh*asp; oc.right = hh*asp; oc.top = hh; oc.bottom = -hh; oc.near = 0.001; oc.far = 100; oc.updateProjectionMatrix();
         const d = new T.Vector3(Math.sin(st.ph)*Math.cos(st.th), Math.cos(st.ph), Math.sin(st.ph)*Math.sin(st.th)); oc.up.set(0, 1, 0); oc.position.copy(t).addScaledVector(d, 10); oc.lookAt(t); return oc; }
       if(st.mode==='iso'){ pc.aspect = asp; if(o.fovH){ pc.fov = 2*Math.atan(Math.tan(16*Math.PI/180)*(c.clientHeight || o.fovH)/o.fovH)*180/Math.PI; }   /* fovH: 이 높이에서 시야 32°. 칸이 더 높으면 같은 크기로 위아래를 더 보여 줌 */
         pc.near = Math.min(0.05, st.r*0.02); pc.far = 200; pc.updateProjectionMatrix();   /* 가까이 당기면 앞 자르는 거리도 같이 줄임 (부품이 잘리지 않게) */
@@ -16222,7 +16222,17 @@ const INK3D = (() => {
     const vg = o.syncView ? (VSYNC[o.syncView] = VSYNC[o.syncView] || []) : null, me = { orb, poke:() => { dirty = true; } };
     if(vg){ if(vg.length){ Object.assign(orb.st, vg[0].orb.st); orb.pv.copy(vg[0].orb.pv); } vg.push(me); }
     const share = () => { if(vg) vg.forEach(x => { if(x === me) return; Object.assign(x.orb.st, orb.st); x.orb.pv.copy(orb.pv); x.poke(); }); };
-    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
+    /* 축 상자 그래프 (m.box = [최소, 최대] 모서리, m.root 좌표, 2026-12-10): MATLAB 3D 플롯처럼 상자 중심을 축으로 돌기만 함(이동 없음).
+       각도마다 상자 여덟 꼭짓점이 화면에 들어오게 배율을 다시 맞추되, 처음 시점(정면 2D)에서는 지금 크기 그대로. 3D 배지를 누르면 처음 시점으로 정확히 돌아감 */
+    let fit = null; if(m.box){ kit.scene.updateMatrixWorld(true); const [a, b] = m.box, C = [];
+      for(const x of [a.x, b.x]) for(const y of [a.y, b.y]) for(const z of [a.z, b.z]) C.push(new T.Vector3(x, y, z).applyMatrix4(m.root.matrixWorld));
+      orb.tg.copy(C.reduce((q, p) => q.add(p), new T.Vector3()).multiplyScalar(1/8)); orb.pv.set(0, 0, 0);
+      const need = () => { orb.st.k = 1; const c = orb.cam(); c.updateMatrixWorld(); const iv = c.matrixWorldInverse, asp = (cv.width/cv.height) || 1.6, q = new T.Vector3(); let h = 0;
+        C.forEach(p => { q.copy(p).applyMatrix4(iv); h = Math.max(h, Math.abs(q.y), Math.abs(q.x)/asp); }); return h; };
+      let base = 0; fit = () => { if(!base){ const s0 = {th:orb.st.th, ph:orb.st.ph, r:orb.st.r}; orb.set('iso'); base = need(); Object.assign(orb.st, s0); } orb.st.k = need()/base; };
+      const bd = fig.querySelector('.ink-3d'); if(bd){ bd.style.pointerEvents = 'auto'; bd.style.cursor = 'pointer'; bd.title = '처음 시점으로'; bd.removeAttribute('aria-hidden'); bd.setAttribute('role', 'button');
+        bd.addEventListener('click', () => { orb.set('iso'); dirty = true; }); } }
+    let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { orb.rot(dx, dy); sync(); dirty = true; share(); }, pan:(dx, dy) => { if(fit) return; orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
     if(typeof ResizeObserver !== 'undefined') new ResizeObserver(size).observe(fig);   /* 칸 높이가 글 높이를 따라 바뀌는 카드 */
     /* 화면 밖이면 그리지 않음 */
@@ -16230,7 +16240,7 @@ const INK3D = (() => {
     function frame(now){ if(dead) return; const dt0 = (now - last)/1000, dt = Math.min(0.05, dt0); last = now; raf = requestAnimationFrame(frame); if(!seen) return;
       if(play && plUI){ clock = (clock + Math.min(0.25, dt0)*speed) % o.anim.period;   /* 그림이 무거워 초당 그림 수가 낮아도 실제 시간대로 (탭 전환 뒤 큰 건너뜀만 막음) */ u = clock/o.anim.period; dirty = true; }
       else if(play){ t = now/1000; u = (t % o.anim.period)/o.anim.period; dirty = true; }   /* 페이지 공통 시계: 같은 주기의 그림끼리 맞물려 움직임 (2026-12-01) */
-      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
+      if(dirty){ dirty = false; if(m.pose) m.pose(u); if(stEl){ const i = m.stage(u); if(i !== stI){ stI = i; stEl.textContent = m.stages[i]; } } if(fit) fit(); const cam = orb.cam(); kit.outlinePx(cam, o.px || 1.2); kit.renderer.render(kit.scene, cam); labs.update(cam); if(plUI) plUI();
         if(!camTxt.hidden){ const st = orb.st; camTxt.textContent = `${st.mode} th ${st.th.toFixed(2)} ph ${st.ph.toFixed(2)} r ${st.r.toFixed(2)}`; } } }
     /* 시점 값 줄 (2026-12-08): 시범 페이지(pilot/)에서만 그림 아래에 지금 시점을 view 설정 그대로 보여 줌. 돌려 보고 첫 시점을 정할 때 씀 (누르면 복사) */
     let vi = null; if(/\/pilot\//.test(location.pathname)){ vi = document.createElement('code'); vi.className = 'ink-viewinfo'; vi.title = '누르면 복사'; box.appendChild(vi);
@@ -18959,7 +18969,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
      카커스(사이드월)도 횡력만큼 안쪽으로 휨. 그리는 각 tan α_d = KV·t, 비틀림도 같은 배율 → 붙은 트레드가 진행 방향 선 위에 놓임 (그림용 과장 값)
    - 그림 3: F_y–α 그래프. F_z · 2F_z 곡선, 지금 하중의 곡선(회색), 작동점이 지나온 길. 그림 2 와 같은 주기 → 페이지 공통 시계로 맞물림
    ============================================================ */
-const GRIP_C = { PER:10, KV:0.50, DL:0.30, D0:0.02, CC:0.012, FR:0.92, Y0:0.5, TG:1.3,
+const GRIP_C = { PER:10, KV:0.50, D0:0.02, CC:0.012, FR:0.92, Y0:0.5, TG:1.3,
   e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 6 ? sm((s - 0.5)/4.5) : 1 - sm((s - 6)/3.5); },
   lim: n => n*(1 - 0.15*(n - 1)), cs: n => 1 + 0.4*(n - 1),
   defl(x, t, n){ return Math.min((1 - x)*GRIP_C.cs(n)*t, GRIP_C.lim(n)*GRIP_C.Y0*(1 - x*x)); },
@@ -18970,7 +18980,7 @@ function GRIP_TIRE_BUILD(kit, opt){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const [cx, , cz] = SUSP_W.F, RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], cl = v => Math.min(1, Math.max(0, v)), KV = GRIP_C.KV, YG = 0.0015;
   const sp = x => TIRE_LD.S*Math.log1p(Math.exp(x/TIRE_LD.S));
-  let h = RT - GRIP_C.D0, aL = 0.1, S = GRIP_C.at(0), Fn = 0;
+  let h = RT - GRIP_C.D0, aL = 0.1, S = GRIP_C.at(0), Fn = 0; let carPose = null;
   const dzT = X => { const xs = (cx - X)/aL; return xs > 1 || xs < -1 ? 0 : -GRIP_C.defl(xs, S.t, S.n)/GRIP_C.cs(S.n)*KV*aL; };   /* 트레드 비틀림 (안쪽 −z). 붙은 곳 = (앞끝 거리) × tan α_d → 진행 방향 선과 평행. 하중에 따른 강성 증가는 접지면이 길어지는 것으로 보임 */
   const car = th => -GRIP_C.CC*Fn*Math.exp(-(th*th)/0.5);   /* 카커스 휨 (아래쪽이 안쪽으로) */
   const deform = (src, dst) => { for(let i = 0; i < src.length; i += 3){ const x = src[i] - cx, y = src[i + 1] - h, z = src[i + 2] - cz, r = Math.hypot(x, y);
@@ -19025,6 +19035,7 @@ function GRIP_TIRE_BUILD(kit, opt){
   function pose(u){ S = GRIP_C.at(GRIP_C.e(u)); Fn = S.F/(GRIP_C.lim(2)*GRIP_C.Y0*4/3);
     h = RT - GRIP_C.D0*S.n; aL = RT*Math.sin(Math.acos(h/RT));
     const al = Math.atan(KV*S.t), d = [-Math.cos(al), Math.sin(al)];   /* 진행 방향 (x, z): 앞(−x)에서 바깥(+z)으로 α */
+    if(carPose) carPose(al);
     /* 바퀴가 굴러감: 한 주기에 한 바퀴 (유효 반지름 RE), 땅은 같은 거리만큼 −d 로 */
     const RE = 1.6/(2*Math.PI), phi = 2*Math.PI*u; spin.position.set(cx, h, cz); spin.rotation.z = phi;
     const tp = tg.attributes.position.array; for(let i = 0; i < T0.length; i += 3){ tp[i] = T0[i]; tp[i + 1] = T0[i + 1] - RT + h; tp[i + 2] = T0[i + 2]; }
@@ -19070,13 +19081,17 @@ function GRIP_TIRE_BUILD(kit, opt){
       { obj:tSt, text:'점착 영역', color:'#2f6fd0', anchor:[0, 0, 0], dx:-4, dy:16 },
       { obj:tSl, text:'미끄럼 영역', color:'#c0392b', anchor:[0, 0, 0], dx:4, dy:16, end:true },
   ];
-  if(opt.car){   /* 12-10: REF4 차(프레임 · 네 코너 서스 · 바퀴)를 이 바퀴가 오른쪽 앞바퀴가 되게 놓음. 앞바퀴 둘은 킹핀 축으로 왼쪽 조향 δ, 차체는 이 바퀴 방향(−x)에서 δ 만큼 바깥(+z)으로 돎 */
-    const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, DL = GRIP_C.DL, V = (...a) => new T.Vector3(...a);
-    C4.FL.set(0, 0, 0, 0, 0, DL); C4.FR.set(0, 0, 0, 0, 0, DL); C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
-    CH.root.updateMatrixWorld(true); const iw = new T.Matrix4().copy(CH.root.matrixWorld).invert(), wl = o => o.getWorldPosition(V()).applyMatrix4(iw);
-    const c0 = wl(C4.FR.cg), ax = V(0, 0, 1).transformDirection(C4.FR.cg.matrixWorld).transformDirection(iw), hd = V(0, 1, 0).cross(ax).setY(0).normalize(); if(hd.x < 0) hd.negate();
-    const an = v => Math.atan2(-v.z, v.x), th = Math.PI - an(hd);   /* 회전 후 바퀴 방향 = −x */
-    CH.root.matrixAutoUpdate = false; CH.root.matrix.copy(new T.Matrix4().makeTranslation(cx, 0, cz).multiply(new T.Matrix4().makeRotationY(th)).multiply(new T.Matrix4().makeTranslation(-c0.x, 0, -c0.z))); CH.root.matrixWorldNeedsUpdate = true; }
+  if(opt.car){   /* 12-10 (2판): REF4 차(프레임 · 네 코너 서스 · 바퀴), 이 바퀴 = 오른쪽 앞바퀴. 차체는 화면에 고정(앞 = −x), 땅 격자도 차체 방향으로 흐름(차는 차체 방향으로 감).
+                   앞바퀴 둘은 킹핀 축으로 왼쪽 조향 δ = α (요 속도 무시: 바퀴 진행 방향 = 차체 방향이므로 조향각이 곧 슬립각). 상세 타이어 묶음(root)을 바퀴 중심 둘레로 −α 돌려 맞춤 */
+    const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a);
+    C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
+    CH.root.matrixAutoUpdate = false;
+    const loc = () => { CH.root.updateMatrixWorld(true); return new T.Matrix4().copy(CH.root.matrixWorld).invert(); };
+    const yaw = c => { const iw = loc(), ax = V(0, 0, 1).transformDirection(c.cg.matrixWorld).transformDirection(iw), hd = V(0, 1, 0).cross(ax).setY(0).normalize(); if(hd.x < 0) hd.negate(); return Math.atan2(hd.z, hd.x); };   /* 차 좌표 바퀴 방향 (+ = 왼쪽) */
+    const sgn = c => { c.set(0, 0, 0, 0, 0, 0.1); const y = yaw(c); c.set(0, 0, 0, 0, 0, 0); return y > 0 ? 1 : -1; }, sL = sgn(C4.FL), sR = sgn(C4.FR);   /* 왼쪽 · 오른쪽 코너는 거울이라 같은 값이 반대로 돎 → 둘 다 왼쪽이 되게 부호를 따로 */
+    carPose = al => { C4.FL.set(0, 0, 0, 0, 0, sL*al); C4.FR.set(0, 0, 0, 0, 0, sR*al); const c0 = C4.FR.cg.getWorldPosition(V()).applyMatrix4(loc());
+      CH.root.matrix.copy(new T.Matrix4().makeTranslation(cx, 0, cz).multiply(new T.Matrix4().makeRotationY(Math.PI)).multiply(new T.Matrix4().makeTranslation(-c0.x, 0, -c0.z))); CH.root.matrixWorldNeedsUpdate = true;
+      root.matrixAutoUpdate = false; root.matrix.copy(new T.Matrix4().makeTranslation(cx, 0, cz).multiply(new T.Matrix4().makeRotationY(-al)).multiply(new T.Matrix4().makeTranslation(-cx, 0, -cz))); root.matrixWorldNeedsUpdate = true; }; }
   pose(0.45);
   return { root, pose, legends:LG };
 }
@@ -19194,7 +19209,7 @@ function GRIP_G3(kit, c){
     { obj:axY, text:c.yLabel, color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
     { obj:axZ, text:'수직 하중', color:'#3a4550', anchor:[0, 0, 0], dx:-6, dy:14, end:true },
   ];
-  return { T, root, W, P, gx, gy, line, lm, tag, curve, legends, ZL };
+  return { T, root, W, P, gx, gy, line, lm, tag, curve, legends, ZL, box:[W(G[0] + GW + 0.08, G[1], 2.3), W(G[0], G[1] + GH + 0.08, 0)] };   /* 축 상자 (최소 · 최대 모서리): 돌리는 중심 · 화면 맞춤 */
 }
 function GRIP_GRAPH_BUILD(kit){   /* 「슬립각과 횡력」 그림 2: F_y–α–F_z. 작동점이 하중 F_z → 2F_z 를 따라 면 위를 비스듬히 건너감 */
   const g = GRIP_G3(kit, { XG:1.2, FG:2*GRIP_C.Fy(1.0, 1), F:(t, n) => GRIP_C.Fy(t, n), xLabel:'슬립각 α', yLabel:'횡력 F_y' }), { T, root, P, tag, line, lm } = g;
@@ -19207,7 +19222,7 @@ function GRIP_GRAPH_BUILD(kit){   /* 「슬립각과 횡력」 그림 2: F_y–�
     path.geometry.dispose(); path.geometry = new T.BufferGeometry().setFromPoints(PATH.slice(0, k + 1).concat([P(S.t, S.F, S.n)]));
     dot.position.copy(P(S.t, S.F, S.n)); }
   pose(0.45);
-  return { root, pose, legends:g.legends.concat([
+  return { root, pose, box:g.box, legends:g.legends.concat([
       { obj:t1, text:'하중 F_z', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:14, end:true },
       { obj:t2, text:'하중 2F_z', color:'#6a3fb5', anchor:[0, 0, 0], dx:0, dy:-10, end:true },
       { obj:tD, text:'F_z 곡선 × 2', color:'#5b6270', anchor:[0, 0, 0], dx:-8, dy:-6, end:true },
@@ -19224,7 +19239,7 @@ function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2:
     tr.geometry.dispose(); tr.geometry = new T.BufferGeometry().setFromPoints(k > 0.002 ? pts : []);
     dot.position.copy(P(k, GRIP_X.Fx(k, 1), 1)); dot.material.color.set(k > PK.k ? 0xe5482f : 0x2f6fd0); }
   pose(0.25);
-  return { root, pose, legends:g.legends.concat([
+  return { root, pose, box:g.box, legends:g.legends.concat([
       { obj:t1, text:'하중 F_z', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:-10, end:true },
       { obj:t2, text:'하중 2F_z', color:'#6a3fb5', anchor:[0, 0, 0], dx:0, dy:-10 },
       { obj:tD, text:'F_z 곡선 × 2', color:'#5b6270', anchor:[0, 0, 0], dx:6, dy:-8 },
@@ -19328,27 +19343,35 @@ function GRIP_LOAD_BUILD(kit){
    - 토크가 걸리면 휠(림)과 트레드 사이 고무가 비틀림(구동: 림이 앞섬, 제동: 림이 뒤짐). 비틀림 크기는 보이게 키운 값
    - 한 주기 14 s: 구동 7 s (비틀림 0.6 s → 굴러감 5 s → 결과 0.8 s → 풀림 0.6 s), 이어서 제동 7 s
    ============================================================ */
-const GRIP_R = { PER:14, KD:0.25, KB:-0.20, TW:0.35, R:0.20, X0:0.80, GY:[0.16, -0.42] };
+const GRIP_R = { PER:14, KD:0.25, KB:-0.20, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.20, X0:0.80, GY:[0.16, -0.42] };   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
-  const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.012;
+  const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;
+  /* 비틀림 분포 G(ψ): ψ = 바퀴 바로 아래에서 앞쪽(+x)으로 잰 각. 고무는 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례),
+     접지면을 나오면 풀림(LR). 이웃 고무가 같이 끌려 앞뒤로 조금 번짐(SG 가우스). 바퀴 좌표가 아니라 공간에 고정 → 고무 한 조각은 돌면서 휘었다 풀림 */
+  const PC = Math.acos((RT - D)/RT), NG = 720, G = new Float32Array(NG); { const raw = new Float32Array(NG), ps = i => -Math.PI + 2*Math.PI*i/NG;
+    for(let i = 0; i < NG; i++){ const q = ps(i); raw[i] = q > PC ? 0 : q >= -PC ? (PC - q)/(2*PC) : Math.exp((q + PC)/GRIP_R.LR); }
+    let mx = 0; for(let i = 0; i < NG; i++){ let a = 0, w = 0; for(let k = -60; k <= 60; k++){ const e = Math.exp(-0.5*Math.pow(k*2*Math.PI/NG/GRIP_R.SG, 2)); a += e*raw[(i + k + NG) % NG]; w += e; } G[i] = a/w; mx = Math.max(mx, G[i]); }
+    for(let i = 0; i < NG; i++) G[i] /= mx; }
+  const gAt = a => { const q = ((a + Math.PI/2 + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI); return G[Math.min(NG - 1, Math.floor(q/(2*Math.PI)*NG))]; };   /* a = 바퀴 좌표 각 (아래 = −π/2) */
+  const dA = (a, f, tw) => tw*(GRIP_R.TB/GRIP_R.TW*f + gAt(a)*Math.pow(f, 1.4));   /* + = 돌아가는 방향의 반대 = 바닥에서 앞쪽 (구동: 트레드가 림보다 뒤처짐) */
   const add = (o, r) => { if(r != null) o.renderOrder = r; root.add(o); return o; };
   const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
   const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
   /* 바퀴 하나: 타이어(매 순간 비틀림 · 눌림) + 고무 결(옆면 반지름 선) + 휠(돎) + 주황 점 */
   const T0 = tireGeo(T, 160).attributes.position.array.slice();
-  const merl = []; [0.104, -0.104].forEach(z => { for(let j = 0; j < 24; j++){ const a = j/24*2*Math.PI; for(let i = 0; i < 12; i++) [i, i + 1].forEach(k => { const r = rbd + (RT - rbd)*k/12; merl.push(r*Math.cos(a), r*Math.sin(a), z); }); } });   /* 옆면 양쪽 반지름 선 (비틀리면 나선) */
+  const merl = []; [0.104, -0.104].forEach(z => { for(let j = 0; j < 36; j++){ const a = j/36*2*Math.PI; for(let i = 0; i < 12; i++) [i, i + 1].forEach(k => { const r = rbd + (RT - rbd)*k/12; merl.push(r*Math.cos(a), r*Math.sin(a), z); }); } });   /* 옆면 양쪽 반지름 선 (비틀리면 나선) */
   const M0 = new Float32Array(merl);
   const wheel = gy => { const g = new T.Group(); root.add(g); g.scale.setScalar(sc);
     const tg = tireGeo(T, 160); g.add(kit.part(tg, kit.toon(0x3b4049), {edges:0}));
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(M0.length), 3)); const ml = new T.LineSegments(mg, lineM(0xe39a86)); ml.renderOrder = 3; g.add(ml);
     const spin = new T.Group(); g.add(spin); spin.add(kit.part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
     const dots = [0.112, -0.112].map(z => { const d = new T.Mesh(new T.SphereGeometry(0.026, 18, 12), new T.MeshBasicMaterial({color:0xf2734f})); d.renderOrder = 6; d.userData.z = z; g.add(d); return d; });
-    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - rbd)/(RT - rbd)), a = Math.atan2(y, x) + ang + tw*f; dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
+    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - rbd)/(RT - rbd)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
     return { set(X, ang, tw){ g.position.copy(S(X, gy + (RT - D)*sc)); spin.rotation.z = ang;
         def(T0, tg.attributes.position.array, ang, tw); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
         def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true;
-        const a = Math.PI/2 + ang + tw; dots.forEach(d => d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z)); } }; };
+        const a0 = Math.PI/2 + ang, fd = cl((RT*0.93 - rbd)/(RT - rbd)), a = a0 + dA(a0, fd, tw); dots.forEach(d => d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z)); } }; };
   const WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
   /* 땅 · 출발선 · 거리 막대 */
   GRIP_R.GY.forEach(gy => { add(new T.Line(new T.BufferGeometry().setFromPoints([S(-1.06, gy), S(1.06, gy)]), lineM(0x3a4550)), 2);
