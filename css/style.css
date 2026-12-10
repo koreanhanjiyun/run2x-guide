@@ -3928,3 +3928,7 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-player .pl-tick{position:absolute;top:50%;width:2px;height:10px;margin:-5px 0 0 -1px;background:#8a94a3;border-radius:1px}
 .ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
 .ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 카드 설명 블록 수식 아래 기호 설명 (12-10) */
+.cp-desc .eq{margin:.5em 0 .2em}
+.cp-desc .rt-sym{font-size:var(--fs-s);color:var(--muted,#6b7280);margin:0 0 .6em}

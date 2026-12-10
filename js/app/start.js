@@ -8,8 +8,10 @@
 const START = { sys: PREF('startsys','') };
 const bgMark = t => String(t||'').replace(/\[확인 필요\]/g,'<span class="badge b-verify" title="출처로 더 확인해야 하는 문장">확인 필요</span>');
 /* 설명 글: 줄바꿈 뒤 '- ' 로 시작하는 줄은 글머리표 목록, 나머지 줄은 문단 (2026-12-03) */
-const richText = t => { const out=[]; let ul=null; String(t||'').split('\n').forEach(l=>{ const m=l.match(/^\s*-\s+(.*)$/); if(m){ if(!ul){ ul=[]; out.push(ul); } ul.push(m[1]); } else { ul=null; if(l.trim()) out.push(l); } });
-  return out.map(x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:`<p>${bgMark(x)}</p>`).join(''); };
+/* 12-10: '$$ tex $$' 한 줄 = 블록 수식(EQ), 바로 다음 '~ ' 로 시작하는 줄 = 기호 설명 한 줄 */
+const richText = t => { const out=[]; let ul=null; String(t||'').split('\n').forEach(l=>{ const m=l.match(/^\s*-\s+(.*)$/), q=l.match(/^\s*\$\$(.+)\$\$\s*$/), y=l.match(/^\s*~\s+(.*)$/);
+    if(m){ if(!ul){ ul=[]; out.push(ul); } ul.push(m[1]); } else { ul=null; if(q) out.push({eq:q[1].trim()}); else if(y) out.push({sym:y[1]}); else if(l.trim()) out.push(l); } });
+  return out.map(x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:x.eq?EQ(x.eq):x.sym?`<p class="rt-sym">${bgMark(x.sym)}</p>`:`<p>${bgMark(x)}</p>`).join(''); };
 const compOf = p => (typeof COMP!=='undefined' && COMP[p]) || [];
 const techOf = p => { if(typeof F1_TECH==='undefined') return []; const g=F1_TECH.find(x=>x.sys===p); return g ? g.items : []; };
 const firstSent = t => { const s=String(t||'').replace(/<[^>]+>/g,'').replace(/\[확인 필요\]/g,''); const m=s.match(/^.*?[다요]\./); return (m?m[0]:s).slice(0,90); };

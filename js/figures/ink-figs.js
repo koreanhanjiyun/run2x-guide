@@ -2563,16 +2563,16 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
   /* 구동 토크에 의한 휨 (고무 결 선만): 접지면 고무는 노면에 붙은 채 앞으로 끌리고(브러시 모델: 앞끝 0 → 뒤끝 최대), 사이드월은 휠 쪽이 앞서 비틀림.
      바깥쪽(f 큼)일수록 앞(−x, 바닥에서 접선 반대)으로 밀림. thP = 접지면 반각 */
   const thP = Math.acos(h/RT), aL = RT*Math.sin(thP);
+  const TWS = TIRE_TWIST(RT, TIRE_LD.D);   /* 12-10: 슬립률 그림 1 과 같은 분포 · 크기 (TIRE_TWIST, 구동 TW) */
   const shear = a => { for(let i = 0; i < a.length; i += 3){ const x = a[i] - cx, y = a[i + 1] - h, r = Math.hypot(x, y); if(r < 1e-6) continue;
-      const th = Math.atan2(x, -y), f = cl((r - rbd)/(RT - rbd)), q = cl((th + thP)/(2*thP)), p = th <= thP ? q*q*(3 - 2*q) : Math.exp(-(th - thP)/0.12),
-        sd = f*(TIRE_LD.S0 + TIRE_LD.SP*p*Math.exp(-(th*th)/2)), b = th - sd/r;
+      const th = Math.atan2(x, -y), f = cl((r - rbd)/(RT - rbd)), b = th - TWS.tw(-th, f, GRIP_R.TW);   /* th: 아래 = 0, 뒤(+x) = + → ψ = −th. 트레드가 림보다 앞(−x)으로 */
       a[i] = cx + r*Math.sin(b); a[i + 1] = h - r*Math.cos(b); } };
   /* 타이어 (변형은 땅 쪽에 고정 → 한 번만 계산) */
   const tg = tireGeo(T, 240).translate(cx, h, cz); press(tg.attributes.position.array.slice(), tg.attributes.position.array); tg.computeVertexNormals();
   root.add(part(tg, kit.toon(0x3b4049), {edges:0}));
-  /* 고무 결 선 24줄: 바퀴와 같이 돌고, 돈 뒤에 같은 변형 */
+  /* 고무 결 선 36줄 (12-10, 슬립률 그림 1 과 같은 수): 바퀴와 같이 돌고, 돈 뒤에 같은 변형 */
   const mer = []; { const pr = TIRE_PROF.map(([r, w]) => [r*1.004, w*1.01]);
-    for(let j = 0; j < 24; j++){ const th = j/24*Math.PI*2; for(let i = 0; i < pr.length - 1; i++) [pr[i], pr[i + 1]].forEach(([r, w]) => mer.push(cx + r*Math.cos(th), h + r*Math.sin(th), cz + w)); } }
+    for(let j = 0; j < 36; j++){ const th = j/36*Math.PI*2; for(let i = 0; i < pr.length - 1; i++) [pr[i], pr[i + 1]].forEach(([r, w]) => mer.push(cx + r*Math.cos(th), h + r*Math.sin(th), cz + w)); } }
   const M0 = new Float32Array(mer), Mr = new Float32Array(mer.length), mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(mer), 3));
   root.add(new T.LineSegments(mg, new T.LineBasicMaterial({color:0x8a94a6})));
   /* 휠 (림 · 살만) */
@@ -3086,17 +3086,24 @@ function GRIP_LOAD_BUILD(kit){
    - 토크가 걸리면 휠(림)과 트레드 사이 고무가 비틀림(구동: 림이 앞섬, 제동: 림이 뒤짐). 비틀림 크기는 보이게 키운 값
    - 한 주기 14 s: 구동 7 s (비틀림 0.6 s → 굴러감 5 s → 결과 0.8 s → 풀림 0.6 s), 이어서 제동 7 s
    ============================================================ */
+/* 타이어 비틀림 분포 공용 (12-10: 슬립률 그림 1 · 타이어 · 휠 · 접지 그림 1 이 같은 변형). g(ψ): ψ = 바퀴 바로 아래에서 진행 방향(앞)으로 잰 각.
+   고무는 접지면 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례), 접지면을 나오면 LR 로 풀림,
+   이웃 고무가 같이 끌려 SG(가우스)만큼 번짐. 최대 = 1. 비틀림 각 = TW·(TB/TW·f + g·f^1.4), f = 비드 0 → 트레드 1 */
+function TIRE_TWIST(RT, D){ const key = RT.toFixed(5) + '_' + D.toFixed(5); TIRE_TWIST.c = TIRE_TWIST.c || {}; if(TIRE_TWIST.c[key]) return TIRE_TWIST.c[key];
+  const PC = Math.acos((RT - D)/RT), NG = 720, G = new Float32Array(NG), raw = new Float32Array(NG), ps = i => -Math.PI + 2*Math.PI*i/NG;
+  for(let i = 0; i < NG; i++){ const q = ps(i); raw[i] = q > PC ? 0 : q >= -PC ? (PC - q)/(2*PC) : Math.exp((q + PC)/GRIP_R.LR); }
+  let mx = 0; for(let i = 0; i < NG; i++){ let a = 0, w = 0; for(let k = -60; k <= 60; k++){ const e = Math.exp(-0.5*Math.pow(k*2*Math.PI/NG/GRIP_R.SG, 2)); a += e*raw[(i + k + NG) % NG]; w += e; } G[i] = a/w; mx = Math.max(mx, G[i]); }
+  for(let i = 0; i < NG; i++) G[i] /= mx;
+  const g = psi => { const q = ((psi + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI); return G[Math.min(NG - 1, Math.floor(q/(2*Math.PI)*NG))]; };
+  const tw = (psi, f, t) => t*(GRIP_R.TB/GRIP_R.TW*f + g(psi)*Math.pow(f, 1.4));
+  return (TIRE_TWIST.c[key] = { g, tw, PC }); }
 const GRIP_R = { PER:14, KD:0.25, KB:-0.20, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.20, X0:0.80, GY:[0.16, -0.42] };   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;
   /* 비틀림 분포 G(ψ): ψ = 바퀴 바로 아래에서 앞쪽(+x)으로 잰 각. 고무는 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례),
      접지면을 나오면 풀림(LR). 이웃 고무가 같이 끌려 앞뒤로 조금 번짐(SG 가우스). 바퀴 좌표가 아니라 공간에 고정 → 고무 한 조각은 돌면서 휘었다 풀림 */
-  const PC = Math.acos((RT - D)/RT), NG = 720, G = new Float32Array(NG); { const raw = new Float32Array(NG), ps = i => -Math.PI + 2*Math.PI*i/NG;
-    for(let i = 0; i < NG; i++){ const q = ps(i); raw[i] = q > PC ? 0 : q >= -PC ? (PC - q)/(2*PC) : Math.exp((q + PC)/GRIP_R.LR); }
-    let mx = 0; for(let i = 0; i < NG; i++){ let a = 0, w = 0; for(let k = -60; k <= 60; k++){ const e = Math.exp(-0.5*Math.pow(k*2*Math.PI/NG/GRIP_R.SG, 2)); a += e*raw[(i + k + NG) % NG]; w += e; } G[i] = a/w; mx = Math.max(mx, G[i]); }
-    for(let i = 0; i < NG; i++) G[i] /= mx; }
-  const gAt = a => { const q = ((a + Math.PI/2 + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI); return G[Math.min(NG - 1, Math.floor(q/(2*Math.PI)*NG))]; };   /* a = 바퀴 좌표 각 (아래 = −π/2) */
+  const TWS = TIRE_TWIST(RT, D), gAt = a => TWS.g(a + Math.PI/2);   /* a = 바퀴 좌표 각 (아래 = −π/2), 공용 분포 */
   const dA = (a, f, tw) => tw*(GRIP_R.TB/GRIP_R.TW*f + gAt(a)*Math.pow(f, 1.4));   /* + = 돌아가는 방향의 반대 = 바닥에서 앞쪽 (구동: 트레드가 림보다 뒤처짐) */
   const add = (o, r) => { if(r != null) o.renderOrder = r; root.add(o); return o; };
   const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
