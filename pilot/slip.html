@@ -25,9 +25,10 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   </div>
   <div class="note"><b>그림 1 (값은 그림용)</b><ul>
     <li>차: REF4 프레임 · 서스 · 바퀴, 차체는 화면에 고정. 휠로 축소하면 차 전체가 보임</li>
-    <li>조향 0.30 rad 고정, 뒤 슬립각 = 앞의 0.5배 (언더)</li>
+    <li>조향 0.30 rad 고정, 뒤 슬립각 = 앞의 0.2배 (언더)</li>
     <li>땅: 횡력 0일 때 조향만으로 정해지는 선회 반경(약 5.5 m)의 동심원 10 cm, 지금 선회 중심 둘레로 흐름</li>
-    <li>횡력이 커질수록 차가 원 바깥으로 벗어남 (한 주기 약 0.67 m)</li>
+    <li>진한 원 = 조향만으로 도는 원, 빨간 선 = 앞바퀴가 지나온 길 (땅에 남음)</li>
+    <li>횡력이 커질수록 지나온 길이 원 바깥으로 벗어남 (한 주기 약 0.78 m)</li>
     <li>차 속도는 일정, 횡력만 키움 (실제로는 횡력 = 질량 × 속도² / 반경)</li>
     <li>바깥 바퀴 하중 F<sub>z</sub> → 2F<sub>z</sub>, 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키움</li></ul>
     <b>그림 2</b><ul>
@@ -54,7 +55,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1210a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1210u"></script>
+<script src="../js/figures/ink-figs.js?v=1210w"></script>
 <script>
   const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
