@@ -19085,7 +19085,7 @@ function GRIP_TIRE_BUILD(kit, opt){
        조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (KR < 1 → 언더).
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
        땅 = 처음(횡력 0, 조향만으로 정해지는) 선회 중심 둘레 동심원 10 cm + 반지름 선. 땅은 그 무늬 그대로 지금 선회 중심 둘레로 돎 → 차가 원 바깥으로 벗어남.
-       차 속도 ∝ √(횡력 × R) (횡력 = 속도² / R), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 끝에 땅이 처음으로 돌아갈 때 잠깐 흐려짐 */
+       차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 끝에 땅이 처음으로 돌아갈 때 잠깐 흐려짐 */
     const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0.5, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
     C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
     CH.root.matrixAutoUpdate = false;
@@ -19104,7 +19104,7 @@ function GRIP_TIRE_BUILD(kit, opt){
         dx = Pr[0] - Pf[0], dz = Pr[1] - Pf[1], det = -nf[0]*nr[1] + nr[0]*nf[1], a = (-dx*nr[1] + nr[0]*dz)/det; return { C:[Pf[0] + a*nf[0], Pf[1] + a*nf[1]], tf }; };
     const AF = [], EE = []; for(let i = 0; i <= NT; i++){ const q = GRIP_C.at(GRIP_C.e(i/NT)); AF.push(Math.atan(KV*q.t)); EE.push(q.e); }
     const RD = i => { const C = cen(AF[i]).C; return Math.hypot(Pf[0] - C[0], Pf[1] - C[1]); }, R0 = RD(0), du = 1/NT;
-    const vr = AF.map((a, i) => Math.sqrt(0.15 + 0.85*EE[i]*RD(i)/R0)); let Sr = 0; for(let i = 0; i < NT; i++) Sr += (vr[i] + vr[i + 1])/2*du;
+    const vr = AF.map(() => 1); let Sr = 0;   /* 12-10: 속도 일정 (지윤 결정: 언더를 직관적으로 보이려 횡력만 키움, 물리적으로는 횡력 = 속도²/반경과 안 맞음) */ for(let i = 0; i < NT; i++) Sr += (vr[i] + vr[i + 1])/2*du;
     const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[] };
     { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0; const an = { FL:0, RL:0, RR:0 };
       for(let i = 0; i <= NT; i++){ const { C, tf } = cen(AF[i]), v = KV2*vr[i], r = [Pf[0] - C[0], Pf[1] - C[1]], rl = Math.hypot(r[0], r[1]), w = Math.sign(-r[1]*tf[0] + r[0]*tf[1])*v/rl;   /* 땅 속도 (w r_z, −w r_x) = −v t_f */
