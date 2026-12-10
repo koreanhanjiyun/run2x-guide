@@ -19082,11 +19082,12 @@ function GRIP_TIRE_BUILD(kit, opt){
       { obj:tSl, text:'미끄럼 영역', color:'#c0392b', anchor:[0, 0, 0], dx:4, dy:16, end:true },
   ];
   if(opt.car){   /* 12-10 (3판): REF4 차(프레임 · 네 코너 서스 · 바퀴), 이 바퀴 = 오른쪽 앞바퀴. 차체는 화면에 고정(앞 = −x, 선회 안쪽 = −z).
-       조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (KR < 1 → 언더).
+       조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (KR < 1 → 언더. 0.5 는 뒤가 미끄러져 보여 0.2, 12-10).
+       앞바퀴가 지나온 길(빨강, 땅에 남음)과 조향만으로 도는 원(진한 선) → 나선으로 벗어나는 것이 보임.
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
        땅 = 처음(횡력 0, 조향만으로 정해지는) 선회 중심 둘레 동심원 10 cm + 반지름 선. 땅은 그 무늬 그대로 지금 선회 중심 둘레로 돎 → 차가 원 바깥으로 벗어남.
        차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 끝에 땅이 처음으로 돌아갈 때 잠깐 흐려짐 */
-    const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0.5, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
+    const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0.2, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
     C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
     CH.root.matrixAutoUpdate = false;
     const upd = () => CH.root.updateMatrixWorld(true), loc = () => { upd(); return new T.Matrix4().copy(CH.root.matrixWorld).invert(); }, sl = o => kit.scene.worldToLocal(o.getWorldPosition(V()));
@@ -19105,28 +19106,43 @@ function GRIP_TIRE_BUILD(kit, opt){
     const AF = [], EE = []; for(let i = 0; i <= NT; i++){ const q = GRIP_C.at(GRIP_C.e(i/NT)); AF.push(Math.atan(KV*q.t)); EE.push(q.e); }
     const RD = i => { const C = cen(AF[i]).C; return Math.hypot(Pf[0] - C[0], Pf[1] - C[1]); }, R0 = RD(0), du = 1/NT;
     const vr = AF.map(() => 1); let Sr = 0;   /* 12-10: 속도 일정 (지윤 결정: 언더를 직관적으로 보이려 횡력만 키움, 물리적으로는 횡력 = 속도²/반경과 안 맞음) */ for(let i = 0; i < NT; i++) Sr += (vr[i] + vr[i + 1])/2*du;
-    const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[] };
+    const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[], gx:[], gz:[] };   /* gx, gz: 앞바퀴 중심이 지난 땅 위 자리 (처음 땅 좌표) */
     { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0; const an = { FL:0, RL:0, RR:0 };
       for(let i = 0; i <= NT; i++){ const { C, tf } = cen(AF[i]), v = KV2*vr[i], r = [Pf[0] - C[0], Pf[1] - C[1]], rl = Math.hypot(r[0], r[1]), w = Math.sign(-r[1]*tf[0] + r[0]*tf[1])*v/rl;   /* 땅 속도 (w r_z, −w r_x) = −v t_f */
         TB.x.push(ox); TB.z.push(oz); TB.ph.push(ph); TB.phi.push(phi); TB.R.push(rl); WK.forEach(q => TB[q].push(an[q]));
+        { const dx = Pf[0] - ox, dz = Pf[1] - oz, c = Math.cos(ph), s2 = Math.sin(ph); TB.gx.push(TB.x[0] + dx*c - dz*s2); TB.gz.push(TB.z[0] + dx*s2 + dz*c); }
         const nx = ox + du*w*(oz - C[1]), nz = oz - du*w*(ox - C[0]); ox = nx; oz = nz; ph += w*du; phi += v/RE0*du;
         WK.forEach(q => { an[q] += SS[q]*Math.abs(w)*Math.hypot(PW[q][0] - C[0], PW[q][1] - C[1])/RE0*du; }); } }
     const at = (A, u) => { const f = Math.min(NT, Math.max(0, u*NT)), i = Math.min(NT - 1, Math.floor(f)), t = f - i; return A[i]*(1 - t) + A[i + 1]*t; };
     carPhi = u => at(TB.phi, u);
     const NV = 16000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
     kit.scene.add(new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.75})));
-    const gc = new T.Color();
+    const gc = new T.Color(), cRing = new T.Color(0x5b6270);
+    /* 지나온 길: 폭 1.4 cm 띠 (땅 위) */
+    const trM = new T.MeshBasicMaterial({color:0xd8432b, transparent:true, depthWrite:false, side:T.DoubleSide}), trG = new T.BufferGeometry(), trP = new Float32Array((NT + 1)*6*3); trG.setAttribute('position', new T.BufferAttribute(trP, 3));
+    const trL = new T.Mesh(trG, trM); trL.renderOrder = 1; kit.scene.add(trL);
+    const tRing = new T.Object3D(), tTrail = new T.Object3D(); kit.scene.add(tRing, tTrail);
+    LG.push({ obj:tRing, text:'조향만으로 도는 원', color:'#3a4550', anchor:[0, 0, 0], dx:-4, dy:-10, end:true }, { obj:tTrail, text:'지나온 길', color:'#c0392b', anchor:[0, 0, 0], dx:-4, dy:14, end:true });
     carPose = u => { WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u), ST[q]));
       const ox = at(TB.x, u), oz = at(TB.z, u), ph = at(TB.ph, u), D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox), fc = cl(Math.min(u, 1 - u)/0.02); let k = 0;
-      const put = (x0, z0, x1, z1) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RG && r1 > RG) || k + 2 > NV) return;
-        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(gC, cl((RG - r)/0.5)*fc); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
+      const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RG && r1 > RG) || k + 2 > NV) return;
+        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RG - r)/0.5)*fc); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
       for(let j = Math.ceil((D - RG - R0)/0.1); j <= Math.floor((D + RG - R0)/0.1); j++){ const rho = R0 + j*0.1; if(rho < 0.05) continue;   /* 동심원 (처음 선회 중심 둘레, 이 바퀴가 처음 지나는 원 = j 0) */
         const cs = (rho*rho + D*D - RG*RG)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 60;
-        for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1)); } }
+        for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1), j === 0 ? cRing : null); } }
       const dT = 0.1/R0, hM = D > RG ? Math.asin(RG/D) : Math.PI, r1 = Math.max(0.02, D - RG), r2 = D + RG;   /* 반지름 선 (처음 원에서 10 cm 간격), 땅과 같이 돎 */
       for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 30;
         for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2); } }
-      pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true; }; }
+      pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+      /* 지나온 길: 땅 좌표 → 지금 화면 (땅과 같이 움직임) */
+      const c = Math.cos(ph), s3 = Math.sin(ph), X0 = TB.x[0], Z0 = TB.z[0], W = i => { const dx = TB.gx[i] - X0, dz = TB.gz[i] - Z0; return [ox + dx*c + dz*s3, oz - dx*s3 + dz*c]; };
+      const n = Math.min(NT, Math.floor(u*NT)), pts = []; for(let i = 0; i <= n; i++) pts.push(W(i)); pts.push([cx, cz]); let m = 0; const hw = 0.007, YT = 0.001;
+      for(let i = 0; i < pts.length - 1; i++){ const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if(L < 1e-6) continue; const nx = -(z1 - z0)/L*hw, nz = (x1 - x0)/L*hw;
+        trP.set([x0 + nx, YT, z0 + nz, x0 - nx, YT, z0 - nz, x1 - nx, YT, z1 - nz, x0 + nx, YT, z0 + nz, x1 - nx, YT, z1 - nz, x1 + nx, YT, z1 + nz], m*18); m++; }
+      trG.setDrawRange(0, m*6); trG.attributes.position.needsUpdate = true; trM.opacity = 0.9*fc;
+      /* 라벨: 바퀴 뒤 0.45 m (길 아래 · 처음 원 위), 글은 뒤쪽(화면 왼쪽)으로 */
+      const back = Math.max(0, n - Math.round(0.45/(KV2*du))); tTrail.visible = n - back > 20 && fc > 0.5; if(tTrail.visible){ const q = W(back); tTrail.position.set(q[0], 0, q[1]); }
+      { const a = Math.atan2(cz - oz, cx - ox) - 0.45/R0; tRing.position.set(ox + R0*Math.cos(a), 0, oz + R0*Math.sin(a)); tRing.visible = fc > 0.5; } }; }
   pose(0.45);
   return { root, pose, legends:LG };
 }
