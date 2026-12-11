@@ -18702,7 +18702,8 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
   const tw = (v, th) => { const a = th*frac(v.x), c = Math.cos(a), s = Math.sin(a), y = v.y - yA, z = v.z; v.y = yA + c*y + s*z; v.z = -s*y + c*z; return v; };
   const twM = a => new T.Matrix4().makeTranslation(0, yA, 0).multiply(new T.Matrix4().makeRotationX(-a)).multiply(new T.Matrix4().makeTranslation(0, -yA, 0));
   /* 차체 강체 운동: 피치 pc(앞 올라감 +, 뒤 차축 x = 0 둘레) · 롤 ro(왼쪽 올라감 +) */
-  const bodyM = (pc, ro) => new T.Matrix4().makeTranslation(0, yA, 0).multiply(new T.Matrix4().makeRotationZ(pc)).multiply(new T.Matrix4().makeRotationX(-ro)).multiply(new T.Matrix4().makeTranslation(0, -yA, 0));
+  const PX = opt.pivotX || 0;   /* 12-11 「하중 이동」 시안: 피치 중심 x (기본 0 = 뒤 차축) */
+  const bodyM = (pc, ro) => new T.Matrix4().makeTranslation(PX, yA, 0).multiply(new T.Matrix4().makeRotationZ(pc)).multiply(new T.Matrix4().makeRotationX(-ro)).multiply(new T.Matrix4().makeTranslation(-PX, -yA, 0));
   const orange = kit.toon(0xf2a65a);
   /* 고스트 (REF4 메시): 모서리를 면 번호로 셈 → 단순화 메시의 잔선 없음 */
   const gLine = new T.LineBasicMaterial({color:kit.INK, transparent:true, opacity:0.26});   /* 짧은 모서리가 많은 부품은 점선이 점 가루처럼 보여 얇은 실선 */
@@ -18727,7 +18728,7 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
   /* ST0 2 · 3 = 「서스펜션이란?」 시안 (12-08): 2 = 서스펜션 없음(바퀴가 차체에 고정, 강체 차가 뒤 차축 · 연석 바퀴로 들림), 3 = 서스펜션 있음(강성 충분과 같고 링크 · 스프링 · 댐퍼 라벨) */
   const RIG = ST0 === 2, SUS = ST0 >= 2, SP = SUS ? CH_T.SS : CH_T.SC;   /* SP = 이 그림의 한 바퀴 시간 */
   const DEF = [], FCOL = [0xf4bdb6, 0xb6cdef, 0xd3d7de, 0xd3d7de], frameMat = kit.toon(FCOL[ST0]);   /* 강성 충분 = 연한 빨강 · 강성 부족 = 연한 파랑 (지윤 지정 12-03) */
-  const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, P0:Float32Array.from(g.attributes.position.array) }); return p; };
+  const defPart = (g, mat, o) => { const p = part(g, mat, o || {edges:0}); root.add(p); DEF.push({ g, p, P0:Float32Array.from(g.attributes.position.array) }); return p; };
   defPart(weld('frame_all', tubes, ['M', 'F']).clone(), frameMat);
   const near = (p, a, b) => { const A = L(a), d = L(b).sub(A), t = cl(p.clone().sub(A).dot(d)/d.lengthSq(), 0, 1); return A.addScaledVector(d, t); };
   const PIV = V(1.5997, 0.5525, 0.2526), DIN = V(1.5997, 0.6312, 0.0485);   /* REF4 벨크랭크 축 구멍 · 댐퍼 안쪽 눈 (ref4car.glb 에서 잰 값) */
@@ -18876,8 +18877,12 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
     const k = h/cH; ar.position.set(cL.p.x, h - 0.30, cL.p.z + 0.25); ar.scale.setScalar(0.3 + 0.7*k); ar.visible = tagC.visible = !SUS && k > 0.03; tagC.position.set(cL.p.x, h - 0.18, cL.p.z + 0.25);
     Object.assign(dbg, { t, h, w, a, aC, ro, pc, trL:cL.travel, trR:cR.travel, trRL:cRL.travel, trRR:cRR.travel, camL:(cL.cam - FL.cam0)*180/Math.PI, camR:(cR.cam - FR.cam0)*180/Math.PI }); }
   pose(0);
+  /* 12-11 「하중 이동」 시안: 차체를 피치 pc · 롤 ro 로 강체 회전(프레임은 행렬만), 네 바퀴는 땅(높이 0)에 닿게 서스를 풂. 반환 = 네 코너 접지 정보 [FL, FR, RL, RR] */
+  function body(pc, ro, ang){ const BM = bodyM(pc, ro); DEF.forEach(o => { if(!o.fixed){ const arr = o.g.attributes.position.array; arr.set(o.P0); o.g.attributes.position.needsUpdate = true; o.g.computeVertexNormals(); o.g.computeBoundingSphere(); o.fixed = true; }
+      o.p.matrixAutoUpdate = false; o.p.matrix.copy(BM); o.p.matrixWorldNeedsUpdate = true; }); last = null;
+    return [FL, FR, RL, RR].map(K => K.set(0, pc, ro, 0, ang || 0)); }
   if(opt.bare){ [gnd, curb, ar, tagC, pL, pR, pRL, pRR].forEach(o => { o.visible = false; }); dash.forEach(o => { o.m.visible = false; }); SH.forEach(m => { m.visible = false; }); TL.forEach(o => { o.ax.visible = o.ref.visible = false; }); }
-  return { root, pose, corners:{ FL, FR, RL, RR },
+  return { root, pose, body, corners:{ FL, FR, RL, RR },
     callouts:ST0 === 3 ? [   /* 「서스펜션이란?」: 핵심 구성 세 가지 (앞 왼쪽 코너) */
       { name:'링크 (A암)', obj:FL.arm.L, at:v => v.set(...H.LIf).lerp(V(...H.LBJ), 0.55) },
       { name:'스프링', obj:FL.coil, at:v => v.copy(CO_F.c) },
@@ -19544,7 +19549,70 @@ function GRIP_ROLL_BUILD(kit){
   pose(0.3);
   return { root, pose, legends:LG };
 }
+/* ============================================================
+   「하중 이동」 카드 시안 (12-11): REF4 차, 그림 1 = 선회(뒤에서 비스듬히), 그림 2 = 제동(옆에서)
+   - 가속도 a 가 0 → 1.5 g → 0. 타이어 힘(노면 높이) · 관성력(무게중심 높이 h)이 짝을 이뤄 차를 넘기려 함 → 바퀴 하중이 그쪽으로 옮겨 가 받침
+   - 하중 · 힘 숫자 = 카드 글의 예시 값 (330 kg, h 0.29 m, t 1.2 m, L 1.55 m, 앞뒤 50:50, 선회 하중 이동도 앞뒤 50:50 가정). 그림 차는 REF4 형상
+   - 바퀴별 타이어 힘 = 그 바퀴 하중 × a/g (네 바퀴가 같은 비율로 씀 → 합 = m·a). 롤 · 피치 각은 보이게 키운 그림용 값
+   ============================================================ */
+const LOADTR = { PER:10, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5, RO:0.065, PC:0.04,
+  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); } };
+function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
+  const xF = SUSP_W.F[0], xR = SUSP_W.R[0], xm = (xF + xR)/2, CH = CHASSIS_BUILD(kit, 3, { bare:true, pivotX:xm }), root = CH.root;
+  root.add(kit.ghost(new T.PlaneGeometry(3.6, 2.4).rotateX(-Math.PI/2).translate(xm, 0, 0), 20));
+  const arrow = (col, r, top) => { const m = new T.MeshBasicMaterial({color:col, depthTest:!top, depthWrite:false}), g = new T.Group(), hl = r*7,
+      sh = new T.Mesh(new T.CylinderGeometry(r, r, 1, 12).translate(0, 0.5, 0), m), hd = new T.Mesh(new T.ConeGeometry(r*2.6, hl, 16).translate(0, -hl/2, 0), m);
+    sh.renderOrder = hd.renderOrder = top ? 30 : 5; g.add(sh, hd); root.add(g);
+    return { g, set(a, b){ const d = b.clone().sub(a), L = d.length(); g.visible = L > hl*1.2; if(!g.visible) return; g.position.copy(a); g.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1/L)); sh.scale.set(1, L - hl*0.9, 1); hd.position.set(0, L, 0); } }; };
+  const line = (col, dash) => { const l = new T.Line(new T.BufferGeometry().setFromPoints([V(), V()]), dash ? new T.LineDashedMaterial({color:col, dashSize:0.025, gapSize:0.018, depthTest:false}) : new T.LineBasicMaterial({color:col, depthTest:false}));
+    l.renderOrder = 29; root.add(l); return { set(pts){ l.geometry.setFromPoints(pts); if(dash) l.computeLineDistances(); } }; };
+  const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
+  /* 무게중심 기호 (원 + 십자, 2 · 4 사분면 검정), 늘 화면을 봄 */
+  const CG = V(xm, LOADTR.H, 0), cgS = new T.Group(); cgS.position.copy(CG); root.add(cgS);
+  { const cr = 0.045, mm = c => new T.MeshBasicMaterial({color:c, depthTest:false, depthWrite:false, side:T.DoubleSide});
+    [[0, 0xffffff], [Math.PI/2, 0x161b26], [Math.PI, 0xffffff], [1.5*Math.PI, 0x161b26]].forEach(([a0, c]) => { const m = new T.Mesh(new T.CircleGeometry(cr, 12, a0, Math.PI/2), mm(c)); m.renderOrder = 31; cgS.add(m);
+      m.onBeforeRender = (r, s, cam) => { cgS.quaternion.copy(cam.quaternion); cgS.updateMatrixWorld(true); }; });
+    const ring = new T.Mesh(new T.RingGeometry(cr*0.9, cr*1.08, 32), mm(0x161b26)); ring.renderOrder = 32; cgS.add(ring); }
+  const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(() => arrow(0x6a3fb5, 0.011)), ft = WK.map(() => arrow(0x2f6fd0, 0.011)), inA = arrow(0x5b6270, 0.014, true);
+  const hL = line(0x3a4550, true), dL = line(0x3a4550, false), tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tFt = tag(), tSum = tag(), tFz = WK.map(tag);
+  const W0 = LOADTR.M*LOADTR.G/4, KZ = 0.30/W0, KT = 0.30/W0;   /* 화살표 길이: 정적 한 바퀴 하중 = 0.30 m */
+  const OZ = -1, sd = q => (q[1] === 'L' ? 1 : -1)*OZ;   /* 바깥 = -z 쪽(차 오른쪽 바퀴 FR · RR). sd = 1 바깥 · -1 안쪽 */
+  const R0 = SUSP_W.R0;
+  function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = -u*LOADTR.PER*1.2/R0;
+    const C = CH.body(LAT ? 0 : -LOADTR.PC*e, LAT ? -OZ*LOADTR.RO*e : 0, ang);   /* ro + = +z 쪽 올라감 → 바깥(-z) 내려감. pc + = 앞 올라감 → 제동은 - */
+    const dF = LAT ? LOADTR.M*a*LOADTR.G*LOADTR.H/LOADTR.T : LOADTR.M*a*LOADTR.G*LOADTR.H/LOADTR.L;   /* 옮겨 간 하중 총량 */
+    const Fz = WK.map(q => W0 + (LAT ? sd(q) : (q[0] === 'F' ? 1 : -1))*dF/2);   /* 총량 dF 가 두 바퀴에 반씩: 선회 = 앞뒤 차축에 반씩(가정), 제동 = 좌우 바퀴에 반씩 */
+    WK.forEach((q, i) => { const p = C[i].p, s = sd(q), o = LAT ? V(p.x - 0.5, 0.003, p.z) : V(p.x + (q[0] === 'F' ? 0.33 : -0.33), 0.003, p.z), vis = LAT || q[1] === 'L';   /* 하중 화살표 = 바퀴 앞뒤 옆 (선회: 바퀴 뒤 = 카메라 쪽, 제동: 앞바퀴 앞 · 뒷바퀴 뒤) */   /* 제동(옆에서): 먼 쪽 바퀴 표시는 가려져 겹치므로 뺌 */
+      fz[i].g.visible = ft[i].g.visible = vis; if(LG[5 + i].el) LG[5 + i].el.style.display = vis ? '' : 'none'; if(!vis) return;   /* 하중 화살표 = 바퀴 바깥 옆, 땅에서 위로 */
+      fz[i].set(o, o.clone().add(V(0, KZ*Fz[i], 0))); tFz[i].position.copy(o).add(V(0, KZ*Fz[i], 0));
+      const Ft = Fz[i]*a, c = V(p.x, 0.004, p.z), dir = LAT ? V(0, 0, -OZ) : V(-1, 0, 0);   /* 타이어 힘: 선회 = 안쪽, 제동 = 뒤 */
+      ft[i].set(c, c.clone().addScaledVector(dir, KT*Ft)); });
+    const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KT*LOADTR.M*LOADTR.G*a/3);   /* 관성력 m·a: 길이 = 타이어 힘 네 개 합의 1/3 (다 그리면 너무 길어 그림용으로 줄임) */
+    inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).add(fin);
+    hL.set([V(CG.x, 0.004, CG.z), CG]); tH.position.set(CG.x, CG.y*0.5, CG.z);
+    if(LAT){ const A2 = C[2].p, B2 = C[3].p; dL.set([V(A2.x - 0.25, 0.004, A2.z), V(B2.x - 0.25, 0.004, B2.z)]); tD.position.set(A2.x - 0.25, 0.004, (A2.z + B2.z)/2); }
+    else { const A2 = C[0].p, B2 = C[2].p; dL.set([V(A2.x, 0.004, A2.z + 0.6), V(B2.x, 0.004, B2.z + 0.6)]); tD.position.set((A2.x + B2.x)/2, 0.004, A2.z + 0.6); }
+    tCG.position.copy(CG); { const i = LAT ? 2 : 0; tFt.position.copy(C[i].p).addScaledVector(LAT ? V(0, 0, -1) : V(-1, 0, 0), KT*Fz[i]*a*0.6); }
+    WK.forEach((q, i) => { const l = LG[5 + i]; if(l.el && (LAT || q[1] === 'L')) l.el.textContent = Math.round(Fz[i]).toLocaleString('ko-KR') + ' N'; });
+    if(LG[0].el) LG[0].el.textContent = (LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · 옮겨 간 하중 ' + Math.round(dF).toLocaleString('ko-KR') + ' N';
+    tSum.position.copy(LAT ? V(xF + 0.95, 0, 2.55) : V(xm, 1.25, 0)); }   /* 선회 그림: 왼쪽 위 빈 곳 */
+  const LG = [
+    { obj:tSum, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:-10, dy:LAT ? -14 : 16, end:true },
+    { obj:tIn, text:'관성력 m·a', color:'#5b6270', anchor:[0, 0, 0], dx:LAT ? 4 : -4, dy:-14, end:!LAT },
+    { obj:tFt, text:'타이어 힘', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:LAT ? 16 : -12 },
+    { obj:tH, text:'h', color:'#3a4550', anchor:[0, 0, 0], dx:6, dy:0 },
+  ].concat(WK.map((q, i) => { const R = LAT ? false : q[0] === 'R'; return { obj:tFz[i], text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:R ? 6 : -6, dy:-6, end:!R }; }), [
+    { obj:tD, text:LAT ? 't' : 'L', color:'#3a4550', anchor:[0, 0, 0], dx:6, dy:10 },
+  ]);
+  pose(0.45);
+  return { root, pose, legends:LG };
+}
 const INK_PILOT = {
+  load: () => [   /* 「하중 이동」 시안 12-11: 그림 1 선회(뒤에서), 그림 2 제동(옆에서), 같은 시계 */
+    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.30, 0.0), th:-2.75, ph:1.05, r:4, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'선회하는 REF4 차를 뒤에서 비스듬히 봄: 횡가속도가 커지면 노면의 타이어 힘과 무게중심 높이의 관성력이 차를 바깥으로 넘기려 해, 바깥 바퀴 하중이 늘고 안쪽 바퀴 하중이 줄며 차체가 바깥으로 기욺. 숫자는 카드 글의 예시 값, 롤 각은 그림용 과장 (끌면 회전)' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.30, 0.0), th:1.5708, ph:1.35, r:4, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'제동하는 REF4 차를 옆에서 봄: 감속도가 커지면 앞바퀴 하중이 늘고 뒷바퀴 하중이 줄며 차체 앞이 숙여짐. 숫자는 카드 글의 예시 값, 피치 각은 그림용 과장 (끌면 회전)' },
+  ],
   grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
     { build:GRIP_LOAD_BUILD, view:{ target:new THREE.Vector3(-0.96, 0.43, 0), half:0.62, mode:'side' }, anim:{ period:GRIP_L.PER }, margin:10, controls:false, fixed:true, aria:'코너를 도는 FS 차를 앞에서 본 그림과 최대 마찰력–하중 곡선: 하중이 바깥 바퀴로 옮겨 가면 바깥 바퀴 마찰력은 조금 늘고 안쪽은 많이 줄어, 두 바퀴 합 그립이 줄어듦. 곡선은 그림용 값' },
