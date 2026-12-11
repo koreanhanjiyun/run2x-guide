@@ -25,7 +25,8 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   </div>
   <div class="note"><b>그림 (그림용 값)</b><ul>
     <li>가속도 0 → 1.5 g → 0 (한 주기 10 s). 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
-    <li>모멘트 중심 O = 무게중심 바로 아래 노면 점. 회색 = 넘기는 쪽 (팔 h + 관성력 m·a → m·a·h), 보라 = 받치는 쪽 (팔 t · L + 접지면 수직력 → ΔF·t · ΔF·L). 두 작은 원호는 같은 크기 · 반대 방향</li>
+    <li>모멘트 중심 O = 무게중심 바로 아래 노면 점 (무게 · 타이어 옆 힘은 O 에 대한 팔이 0). O 에 대한 모멘트 세 개를 따로: 보라 = 바깥(앞) 바퀴 하중 × t/2 (L/2), 파랑 = 안쪽(뒤) 바퀴 하중 × t/2 (L/2), 회색 = 관성력 m·a × h</li>
+    <li>원호 각도 ∝ 모멘트 크기 (0.165°/N·m, 두 그림 공통). 위(h 팔)에서 보라가 받치는 방향으로 가고, 이어서 파랑 · 회색이 넘기는 방향으로 돌아와 정확히 처음 선에 닿음 = 합 0, 곧 바깥 − 안쪽 = m·a·h. 가는 검정 선 = 각 원호의 시작 · 끝 반지름 선. 제동 팔 L/2 는 앞뒤 무게 50:50 가정</li>
     <li>수직력 = 한쪽 두 바퀴 합 (선회: 바깥 · 안쪽, 제동: 앞 · 뒤), 접지면 중앙에 화살촉. 타이어 힘은 O 에 대한 모멘트가 없어 그림에서 뺌. 힘 화살표는 모두 같은 축척</li>
     <li>차체 변위는 일부러 뺌 (식에 스프링 · 롤 각이 없음). 스프링 · 댐퍼를 같은 두 눈 사이 5 mm 강판 링크로 바꿔 강체 차로 그림. 시점 고정. 제동 그림은 감속도만큼 바퀴 회전이 느려짐(반복 직전에 처음 속도로 복귀). 선회 그림은 바깥 바퀴가 1.14 배 빨리 돎 (스키드패드 주행선 반경 9.125 m, (R + t/2)/(R − t/2)), 타이어 홈 무늬로 보임. 스프링이 있어도 옮겨 가는 하중의 총량은 거의 같음. 차 형상은 REF4</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
@@ -42,7 +43,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1212d"></script>
+<script src="../js/figures/ink-figs.js?v=1212e"></script>
 <script>
   const F = INK_PILOT.load(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
