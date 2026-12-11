@@ -21,14 +21,14 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <p class="sub">실제 카드 그림 크기(526 × 329 px). 파란 글 = 새로 쓰거나 고친 문장. 두 그림은 같은 시계로 움직임. 서스펜션이란? 다음, 타이어 · 휠 앞에 들어갈 카드.</p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 선회: 바깥 바퀴로 옮겨 가는 하중</h2><div id="f1"></div></section>
-    <section class="card"><h2>그림 2 · 제동: 앞바퀴로 옮겨 가는 하중</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 2 · 가속 · 제동: 뒤 · 앞바퀴로 옮겨 가는 하중</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 (그림용 값)</b><ul>
-    <li>가속도 0 → 1.5 g → 0 (한 주기 10 s). 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
+    <li>그림 1 선회: 횡가속도 0 → 1.5 g → 0. 그림 2 종방향: 정지 → 가속 (최대 1.0 g, 그림용 값) → 정속 → 제동 (최대 1.5 g) → 정지, 두 넓이가 같아 끝 속도 0 (최고 약 79 km/h). 한 주기 10 s. 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
     <li>모멘트 중심 O = 무게중심 바로 아래 노면 점 (무게 · 타이어 옆 힘은 O 에 대한 팔이 0). O 에 대한 모멘트 세 개를 따로: 보라 = 바깥(앞) 바퀴 하중 × t/2 (L/2), 파랑 = 안쪽(뒤) 바퀴 하중 × t/2 (L/2), 회색 = 관성력 m·a × h</li>
     <li>원호 각도 ∝ 모멘트 크기 (0.09°/N·m, 두 그림 공통). 보라는 늘 위 가운데 정렬 (0 g 에서도 대칭). 보라 끝에서 파랑이 되돌아오고, 보라 시작 ~ 파랑 끝 구간에 회색이 같은 각도 · 반대 방향으로 놓임 = 바깥 − 안쪽 = m·a·h. 가는 검정 선 = 원호 시작 · 끝 반지름 선. 제동 팔 L/2 는 앞뒤 무게 50:50 가정</li>
     <li>수직력 = 한쪽 두 바퀴 합 (선회: 바깥 · 안쪽, 제동: 앞 · 뒤), 접지면 중앙에 화살촉. 타이어 힘은 O 에 대한 모멘트가 없어 그림에서 뺌. 힘 화살표는 모두 같은 축척</li>
-    <li>차체 변위는 일부러 뺌 (식에 스프링 · 롤 각이 없음). 스프링 · 댐퍼를 같은 두 눈 사이 5 mm 강판 링크로 바꿔 강체 차로 그림. 시점 고정. 제동 그림은 감속도만큼 바퀴 회전이 처음의 10 % 까지 느려짐(반복 직전에 처음 속도로 복귀). 선회 그림은 바깥 바퀴가 1.14 배 빨리 돎 (빨간 홈이 6 칸마다) (스키드패드 주행선 반경 9.125 m, (R + t/2)/(R − t/2)), 타이어 홈 무늬로 보임. 스프링이 있어도 옮겨 가는 하중의 총량은 거의 같음. 차 형상은 REF4</li></ul></div>
+    <li>차체 변위는 일부러 뺌 (식에 스프링 · 롤 각이 없음). 스프링 · 댐퍼를 같은 두 눈 사이 5 mm 강판 링크로 바꿔 강체 차로 그림. 시점 고정. 종방향 그림의 바퀴 회전 = 가속도를 적분한 차 속도에 비례 (화면은 실제의 약 1/14 빠르기). 가속 땐 하중 · 관성력 · 원호 방향이 제동과 반대. 선회 그림은 바깥 바퀴가 1.14 배 빨리 돎 (빨간 홈이 6 칸마다) (스키드패드 주행선 반경 9.125 m, (R + t/2)/(R − t/2)), 타이어 홈 무늬로 보임. 스프링이 있어도 옮겨 가는 하중의 총량은 거의 같음. 차 형상은 REF4</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
     <div class="rt-g"><p class="new">차가 선회 · 가속 · 제동할 때 네 바퀴에 실린 하중은 그대로가 아닙니다. 하중이 바깥 · 앞 · 뒤 바퀴로 옮겨 가는데, 이를 <b>하중 이동</b>이라고 합니다. 스프링 · 안티롤바 같은 서스 부품의 상당수가 이 하중 이동을 다루므로 먼저 알아야 합니다.</p></div>
     <div class="rt-g"><p class="new">하중이 옮겨 가는 이유는 힘이 걸리는 높이가 다르기 때문입니다.</p><ul class="new"><li><b>힘의 높이가 다름</b>: 차를 돌리고 세우는 타이어 힘은 노면에서 작용하지만, 차의 관성(관성력 m·a)은 무게중심 높이에서 버팁니다.</li><li><b>넘기는 모멘트</b>: 무게중심 높이 h 에서 걸리는 관성력 m·a 가, 무게중심 바로 아래 노면 점을 중심으로 차를 바깥(선회) · 앞(제동) · 뒤(가속)로 넘기려 합니다. 크기는 m·a·h 입니다.</li><li><b>받치는 모멘트</b>: 그쪽 바퀴들 하중이 ΔF 늘고 반대쪽이 ΔF 줄어, ΔF × 트레드(휠베이스)만큼 반대로 받칩니다.</li><li><b>두 모멘트가 같음</b>: 차가 넘어가지 않으니 두 모멘트는 크기가 같고 방향만 반대입니다 (그림 1 · 2). 여기서 ΔF 가 나옵니다.</li></ul><div class="rt-eqr new"><div class="eq" data-tex="\Delta F_z\,t = m\,a_y\,h \;\Rightarrow\; \Delta F_z = \frac{m\,a_y\,h}{t} \qquad \Delta F_z\,L = m\,a_x\,h \;\Rightarrow\; \Delta F_z = \frac{m\,a_x\,h}{L}"></div><p class="sym">m 차량 질량 · a<sub>y</sub>, a<sub>x</sub> 횡 · 종가속도 · h 무게중심 높이 · t 트레드 · L 휠베이스 · ΔF<sub>z</sub> 한쪽 바퀴들에서 반대쪽으로 옮겨 간 하중</p></div></div>
@@ -43,7 +43,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1212i"></script>
+<script src="../js/figures/ink-figs.js?v=1212j"></script>
 <script>
   const F = INK_PILOT.load(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
