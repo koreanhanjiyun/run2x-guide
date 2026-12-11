@@ -3255,7 +3255,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const U = LAT ? V(0, 0, 1) : V(1, 0, 0), P = (O, R, th) => O.clone().addScaledVector(U, R*Math.cos(th)).addScaledVector(Y, R*Math.sin(th));
   const arc = (col, R, r) => { const m = mat(col), tb = new T.Mesh(new T.BufferGeometry(), m), hl = r*7,
       hd = new T.Mesh(new T.ConeGeometry(r*2.8, hl, 16).translate(0, -hl/2, 0), m); tb.renderOrder = hd.renderOrder = 33; root.add(tb, hd);
-    return { set(O, a0, a1){ const on = Math.abs(a1 - a0)*R > hl*1.6; tb.visible = hd.visible = on; if(!on) return; const sg = Math.sign(a1 - a0), b1 = a1 - sg*hl/R, N = 48, pts = [];
+    return { set(O, a0, a1){ const Ls = Math.abs(a1 - a0)*R, on = Ls > 0.006; tb.visible = hd.visible = on; if(!on) return; const kh = Math.min(1, Ls/(hl*1.6)), sg = Math.sign(a1 - a0), b1 = a1 - sg*hl*kh/R, N = 48, pts = []; hd.scale.setScalar(kh);   /* 짧은 원호는 화살촉도 같이 줄임 (사라지지 않음) */
       for(let k = 0; k <= N; k++) pts.push(P(O, R, a0 + (b1 - a0)*k/N));
       tb.geometry.dispose(); tb.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(pts), N, r, 8, false);
       const e1 = P(O, R, a1), tg = e1.clone().sub(P(O, R, b1)).normalize(); hd.position.copy(e1); hd.quaternion.setFromUnitVectors(Y, tg); } }; };
@@ -3272,8 +3272,9 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const VIS = q => LAT ? q[0] === 'R' : q[1] === 'L', SIDE = q => LAT ? ((q[1] === 'L' ? 1 : -1)*OZ) : (q[0] === 'F' ? 1 : -1);   /* +1 = 늘어나는 쪽(바깥 · 앞) */
   const WC = q => SIDE(q) > 0 ? PUR : BLU, hex = c => '#' + c.toString(16).padStart(6, '0');
   const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(q => arrow(WC(q), 0.012)), inA = arrow(GRY, 0.013);
-  /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.165°/N·m (두 그림 공통). 위(기준선)에서 바깥 몫 → 안쪽 몫 → 관성력 몫 순으로 이어 그리면 기준선으로 돌아옴 (합 = 0) */
-  const SC = LAT ? 1 : 1.3, R1 = 0.12*SC, R2 = 0.155*SC, R3 = 0.19*SC, KA = 0.165*Math.PI/180;
+  /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.09°/N·m (두 그림 공통). 회색(관성력)은 위 가운데 정렬로 자람.
+     보라(바깥) → 이어서 파랑(안쪽)이 되돌아와, 보라 시작 ~ 파랑 끝 = 회색과 같은 각도 · 반대 방향 (바깥 − 안쪽 = m·a·h). 반지름 선 = 세 원호의 시작 · 끝 */
+  const SC = LAT ? 1 : 1.3, R1 = 0.12*SC, R2 = 0.155*SC, R3 = 0.19*SC, KA = 0.09*Math.PI/180;
   const mO = arc(PUR, R3, 0.008*SC), mI = arc(BLU, R2, 0.008*SC), mA = arc(GRY, R1, 0.008*SC), rad = [0, 1, 2].map(() => bar(0x3a4550, 0.0028));   /* rad = 반지름 방향 기준선 (각도 치수 보조선처럼) */
   const armH = bar(GRY, 0.012), armO = bar(PUR, 0.012), armI = bar(BLU, 0.012), gL = line(0x9aa3ae);
   const tH = tag(), tCG = tag(), tIn = tag(), tFz = WK.map(tag), tO = tag(), tAO = tag(), tAI = tag(), tS = [0, 1, 2, 3, 4].map(tag);
@@ -3303,9 +3304,9 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KF*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a, 무게중심에서 */
     inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).addScaledVector(fin, 0.5);   /* 글 = 화살표 가운데 위 */
     /* 세 모멘트 (O 기준). dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽). 바깥 몫 = 받침(−dv), 안쪽 몫 · 관성력 몫 = 넘김(+dv) */
-    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, t0 = Math.PI/2, t1 = t0 - dv*KA*MOw, t2 = t1 + dv*KA*MIw, t3 = t2 + dv*KA*Ma;   /* t3 = t0 (MOw − MIw = Ma) */
-    mO.set(O, t0, t1); mI.set(O, t1, t2); mA.set(O, t2, t3);
-    [t0, t1, t2].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
+    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, ta = Math.PI/2 + dv*KA*Ma/2, tb = ta - dv*KA*MOw, tc = tb + dv*KA*MIw;   /* tc = π/2 − dv·KA·Ma/2 (MOw − MIw = Ma) */
+    mA.set(O, Math.PI - ta, ta); mO.set(O, ta, tb); mI.set(O, tb, tc);   /* 회색: tc → ta (넘기는 방향), 보라: ta → tb (받치는 방향), 파랑: tb → tc (넘기는 방향) */
+    [ta, tb, tc].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
     tO.position.copy(O); tIn.visible = e > 0.05;
     if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
     tCG.position.copy(CG);
