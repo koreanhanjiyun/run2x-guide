@@ -3218,7 +3218,12 @@ function GRIP_ROLL_BUILD(kit){
    - 숫자 = 카드 글의 예시 값 (330 kg, h 0.29 m, t 1.2 m, L 1.55 m). 힘 화살표는 모두 같은 축척
    ============================================================ */
 const LOADTR = { PER:10, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
-  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); } };
+  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); },
+  /* 종방향 한 주기 (12-12): 정지 0–1 s → 가속 1–4 s (최대 1.0 g) → 정속 4–5.5 s → 제동 5.5–7.75 s (최대 1.5 g) → 정지.
+     부호 + = 감속(하중 앞으로), − = 가속(하중 뒤로). 넓이(속도 변화) 같음: 1.0 × (0.75 + 1.5) = 1.5 × (0.75 + 0.75) = 2.25 g·s → 끝 속도 0 */
+  ax(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }, pl = (s0, r, h) => s < s0 + r ? sm((s - s0)/r) : s < s0 + r + h ? 1 : 1 - sm((s - s0 - r - h)/r);
+    return -1.0*pl(1, 0.75, 1.5) + 1.5*pl(5.5, 0.75, 0.75); },
+  phase(u){ const s = u*10; return s < 1 ? '정지' : s < 4 ? '가속' : s < 5.5 ? '정속' : s < 7.75 ? '제동' : '정지'; } };
 function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
   const xF = SUSP_W.F[0], xR = SUSP_W.R[0], xm = (xF + xR)/2, CH = CHASSIS_BUILD(kit, 3, { bare:true, pivotX:xm }), root = CH.root;
   /* 스프링 · 댐퍼 → 같은 두 눈 사이 5 mm 강판 링크(끝 둥근 판 + 구멍 · 볼트): 서스펜션이 움직이지 않는 강체 차임을 보임. 재질 · 윤곽선은 차 부품과 같게(kit.part) */
@@ -3282,16 +3287,15 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
   const R0 = SUSP_W.R0;
   /* 바퀴 회전각: 제동 = 감속도를 적분해 회전이 느려짐(최대 90 % 감소), 0.95 이후 가속도 0 구간에서 처음 속도로 되돌아감(반복용). 한 주기 회전 = 정수 바퀴 → 이음매 없음 */
-  const ANG = (() => { const N = 2000, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }, I = new Float64Array(N + 1), F = new Float64Array(N + 1);
-    for(let k = 1; k <= N; k++){ const u = k/N; I[k] = I[k - 1] + (u <= 0.95 ? LOADTR.e(u) : 0)/N; }
-    const f = k => { const u = k/N; if(LAT) return 1; const lo = 1 - 0.9*Math.min(1, I[k]/(0.55*I[N])); return u <= 0.95 ? lo : lo + (1 - lo)*sm((u - 0.95)/0.05); };   /* 감속도 적분 절반 남짓에서 처음 속도의 10 % 까지 */
-    for(let k = 1; k <= N; k++) F[k] = F[k - 1] + 0.5*(f(k - 1) + f(k))/N;
-    const rev = Math.max(1, Math.round(LOADTR.PER*1.8/R0*F[N]/(2*Math.PI))), w = 2*Math.PI*rev/F[N];
-    return u => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return -w*(F[k] + (F[k + 1] - F[k])*(x - k)); }; })();
+  /* 종방향 바퀴: 차 속도 v = 가속도 적분 (정지에서 시작 · 정지로 끝), 회전각 ∝ 간 거리. 화면 회전 = 실제의 약 1/15 (정수 바퀴로 맞춰 이음매 없음) */
+  const ANG = (() => { const N = 4000, dt = LOADTR.PER/N, Vv = new Float64Array(N + 1), D = new Float64Array(N + 1);
+    for(let k = 1; k <= N; k++){ Vv[k] = Math.max(0, Vv[k - 1] - LOADTR.G*0.5*(LOADTR.ax((k - 1)/N) + LOADTR.ax(k/N))*dt); D[k] = D[k - 1] + 0.5*(Vv[k - 1] + Vv[k])*dt; }
+    const n = Math.max(1, Math.round(D[N]/(2*Math.PI*R0)/15)), c = 2*Math.PI*n/D[N], at = (A, u) => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return A[k] + (A[k + 1] - A[k])*(x - k); };
+    return { ang:u => LAT ? -2*Math.PI*u*7 : -c*at(D, u), v:u => at(Vv, u) }; })();
   /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 48 : 42 (= 1.143, 빨간 홈 주기 6 칸의 배수라 이음매 없음), 초당 홈 4.2 ~ 4.8 칸으로 느리게 */
   const RSK = 9.125, MI = 42, MO = 48;
   const nm = v => Math.round(v).toLocaleString('ko-KR');
-  function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = ANG(u);
+  function pose(u){ const e = LAT ? LOADTR.e(u) : Math.abs(LOADTR.ax(u))/LOADTR.A, a = LAT ? LOADTR.A*e : LOADTR.ax(u), ang = ANG.ang(u);   /* a: 선회 = 횡가속도, 종방향 = 부호 있는 감속도 (+ 제동 · − 가속) */
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
     if(LAT) WK.forEach(q => { CH.corners[q].spin.rotation.z = -2*Math.PI*(SIDE(q) > 0 ? MO : MI)/NG*u; });   /* 선회: 바깥 바퀴가 더 빨리 돎 (한 주기 = 홈 정수 칸 → 이음매 없음) */
     const B = LAT ? LOADTR.T : LOADTR.L, Ma = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Ma/B;   /* 관성력 몫 m·a·h = ΔF·t(L) */
@@ -3305,22 +3309,24 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KF*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a, 무게중심에서 */
     inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).addScaledVector(fin, 0.5);   /* 글 = 화살표 가운데 위 */
     /* 세 모멘트 (O 기준). dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽). 바깥 몫 = 받침(−dv), 안쪽 몫 · 관성력 몫 = 넘김(+dv) */
-    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, ta = Math.PI/2 + dv*KA*MOw/2, tb = ta - dv*KA*MOw, tc = tb + dv*KA*MIw;   /* 보라 = 늘 위 가운데 정렬. tc = ta − dv·KA·Ma (MOw − MIw = Ma) */
-    mA.set(O, tc, ta); mO.set(O, ta, tb); mI.set(O, tb, tc);   /* 회색: tc → ta (넘기는 방향, 보라 시작 ~ 파랑 끝과 같은 각도), 보라: ta → tb (받치는 방향), 파랑: tb → tc (넘기는 방향) */
+    /* 하중이 늘어난 쪽(가속 땐 뒤) 원호를 가운데 정렬, 그 끝에서 반대쪽 원호가 되돌아옴. 회색 = 그 사이, 넘기는 방향. sg = 넘기는 방향 부호 (가속 땐 반대) */
+    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, sg = Ma < 0 ? -1 : 1, d = dv*sg, MOw = FO*B/2, MIw = FI*B/2, ML = sg > 0 ? MOw : MIw, MU = sg > 0 ? MIw : MOw, mL = sg > 0 ? mO : mI, mU = sg > 0 ? mI : mO;
+    const ta = Math.PI/2 + d*KA*ML/2, tb = ta - d*KA*ML, tc = tb + d*KA*MU;   /* tc = ta − d·KA·|Ma| */
+    mA.set(O, tc, ta); mL.set(O, ta, tb); mU.set(O, tb, tc);
     [ta, tb, tc].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
-    tO.position.copy(O); tIn.visible = e > 0.05;
+    tO.position.copy(O); tIn.visible = Math.abs(a) > 0.07;
     if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
     tCG.position.copy(CG);
-    const hb = LAT ? 't/2' : 'L/2', tx = [(LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N',
-      (LAT ? '바깥' : '앞') + ' 바퀴 N·' + hb + ' = ' + nm(MOw) + ' N·m', (LAT ? '안쪽' : '뒤') + ' 바퀴 N·' + hb + ' = ' + nm(MIw) + ' N·m', '관성력 m·a·h = ' + nm(Ma) + ' N·m',
+    const hb = LAT ? 't/2' : 'L/2', tx = [LAT ? '횡가속도 ' + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N' : LOADTR.phase(u) + ' ' + Math.abs(a).toFixed(2) + ' g · ' + nm(ANG.v(u)*3.6) + ' km/h · ΔF ' + nm(Math.abs(dF)) + ' N',
+      (LAT ? '바깥' : '앞') + ' 바퀴 N·' + hb + ' = ' + nm(MOw) + ' N·m', (LAT ? '안쪽' : '뒤') + ' 바퀴 N·' + hb + ' = ' + nm(MIw) + ' N·m', '관성력 m·a·h = ' + nm(Math.abs(Ma)) + ' N·m',
       LAT ? '회전 속도 바깥 : 안쪽 = ' + ((RSK + LOADTR.T/2)/(RSK - LOADTR.T/2)).toFixed(2) : ''];
     const top = LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0), dy = LAT ? 0.1 : 0.12;
     tS.forEach((o, k) => { o.position.copy(top).add(V(0, -dy*k, 0)); o.visible = !!tx[k]; if(LG[10 + k].el) LG[10 + k].el.textContent = tx[k]; }); }   /* 화면 왼쪽 위 숫자 줄 (색 = 원호 색) */
   const LG = [
     { obj:tO, text:'O', color:'#1d2433', anchor:[0, 0, 0], dx:-4, dy:14 },
-    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? 12 : -14, end:LAT },
+    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:12, end:LAT },   /* 종방향: 관성력이 앞뒤로 번갈아 나가므로 아래쪽 */
     { obj:tIn, text:'관성력 m·a', color:hex(GRY), anchor:[0, 0, 0], dx:-34, dy:-19 },
-    { obj:tH, text:'h', color:hex(GRY), anchor:[0, 0, 0], dx:8, dy:0 },
+    { obj:tH, text:'h', color:hex(GRY), anchor:[0, 0, 0], dx:LAT ? 8 : -8, dy:0, end:!LAT },
   ].concat(WK.map(q => { const L = LAT ? SIDE(q) < 0 : SIDE(q) > 0; return { obj:null, text:'', color:hex(WC(q)), anchor:[0, 0, 0], dx:L ? -6 : 6, dy:-2, end:L }; }), [
     { obj:tAO, text:LAT ? 't/2' : 'L/2', color:hex(PUR), anchor:[0, 0, 0], dx:-8, dy:15 },
     { obj:tAI, text:LAT ? 't/2' : 'L/2', color:hex(BLU), anchor:[0, 0, 0], dx:-8, dy:15 },
@@ -3337,7 +3343,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
 const INK_PILOT = {
   load: () => [   /* 「하중 이동」 시안 12-12: 그림 1 선회(정후방), 그림 2 제동(정좌측), 같은 시계 */
     { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'선회하는 REF4 차를 바로 뒤에서 봄: 무게중심 아래 노면 점 O 에 대해, 무게중심 높이 h 의 관성력이 만드는 넘기는 모멘트 m·a·h 와 트레드 t 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·t 가 같은 크기 · 반대 방향으로 자람. 바깥 두 바퀴 하중이 늘고 안쪽이 줆. 숫자는 카드 글의 예시 값. 스프링 · 댐퍼는 강판 링크로 바꿔 강체 차로 그림' },
-    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'제동하는 REF4 차를 바로 왼쪽에서 봄: 무게중심 아래 노면 점 O 에 대해, 넘기는 모멘트 m·a·h 와 휠베이스 L 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·L 이 같은 크기 · 반대 방향으로 자람. 앞 두 바퀴 하중이 늘고 뒤가 줆. 숫자는 카드 글의 예시 값. 스프링 · 댐퍼는 강판 링크로 바꿔 강체 차로 그림' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'가속하고 제동하는 REF4 차를 바로 왼쪽에서 봄: 정지 → 가속 → 정속 → 제동 → 정지. 가속 땐 뒤 두 바퀴, 제동 땐 앞 두 바퀴 하중이 늘고, 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 앞뒤 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 바퀴 회전은 차 속도에 비례. 숫자는 카드 글의 예시 값' },
   ],
   grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
