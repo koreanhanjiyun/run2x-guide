@@ -19115,7 +19115,7 @@ function GRIP_TIRE_BUILD(kit, opt){
        조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (12-10 지윤: 뒤 슬립각은 고려하지 않음 → KR 0, 선회 중심이 늘 뒤 차축 연장선 위).
        앞바퀴가 지나온 길(빨강, 땅에 남음)과 조향만으로 도는 원(진한 선) → 나선으로 벗어나는 것이 보임.
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
-       땅 = 처음(횡력 0, 조향만으로 정해지는) 선회 중심 둘레 동심원 10 cm + 반지름 선. 땅은 그 무늬 그대로 지금 선회 중심 둘레로 돎 → 차가 원 바깥으로 벗어남.
+       원 무늬 = 지금의 선회 원(12-11 지윤): 중심이 매 장면 지금 선회 중심을 따라감(5판, 아래). 이전 판은 땅에 고정 → 중심이 연장선에서 벗어나 보였음.
        차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 사이는 끊김 없이 이어 감(아래 4판) */
     const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
     C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
@@ -19136,12 +19136,12 @@ function GRIP_TIRE_BUILD(kit, opt){
     const AF = [], EE = []; for(let i = 0; i <= NT; i++){ const q = GRIP_C.at(GRIP_C.e(i/NT)); AF.push(Math.atan(KV*q.t)); EE.push(q.e); }
     const RD = i => { const C = cen(AF[i]).C; return Math.hypot(Pf[0] - C[0], Pf[1] - C[1]); }, R0 = RD(0), du = 1/NT;
     const vr = AF.map(() => 1); let Sr = 0;   /* 12-10: 속도 일정 (지윤 결정: 언더를 직관적으로 보이려 횡력만 키움, 물리적으로는 횡력 = 속도²/반경과 안 맞음) */ for(let i = 0; i < NT; i++) Sr += (vr[i] + vr[i + 1])/2*du;
-    const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[], gx:[], gz:[] };   /* gx, gz: 앞바퀴 중심이 지난 땅 위 자리 (처음 땅 좌표) */
-    { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0; const an = { FL:0, RL:0, RR:0 };
+    const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[], gx:[], gz:[], cx:[], cz:[], sr:[] };   /* cx, cz: 지금 선회 중심(화면 좌표), sr: 뒤 차축 중심이 간 거리(부호 = 회전 방향) */   /* gx, gz: 앞바퀴 중심이 지난 땅 위 자리 (처음 땅 좌표) */
+    { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0, sr = 0; const an = { FL:0, RL:0, RR:0 };
       for(let i = 0; i <= NT; i++){ const { C, tf } = cen(AF[i]), v = KV2*vr[i], r = [Pf[0] - C[0], Pf[1] - C[1]], rl = Math.hypot(r[0], r[1]), w = Math.sign(-r[1]*tf[0] + r[0]*tf[1])*v/rl;   /* 땅 속도 (w r_z, −w r_x) = −v t_f */
-        TB.x.push(ox); TB.z.push(oz); TB.ph.push(ph); TB.phi.push(phi); TB.R.push(rl); WK.forEach(q => TB[q].push(an[q]));
+        TB.x.push(ox); TB.z.push(oz); TB.ph.push(ph); TB.phi.push(phi); TB.R.push(rl); TB.cx.push(C[0]); TB.cz.push(C[1]); TB.sr.push(sr); WK.forEach(q => TB[q].push(an[q]));
         { const dx = Pf[0] - ox, dz = Pf[1] - oz, c = Math.cos(ph), s2 = Math.sin(ph); TB.gx.push(TB.x[0] + dx*c - dz*s2); TB.gz.push(TB.z[0] + dx*s2 + dz*c); }
-        const nx = ox + du*w*(oz - C[1]), nz = oz - du*w*(ox - C[0]); ox = nx; oz = nz; ph += w*du; phi += v/RE0*du;
+        const nx = ox + du*w*(oz - C[1]), nz = oz - du*w*(ox - C[0]); ox = nx; oz = nz; ph += w*du; phi += v/RE0*du; sr += w*Math.hypot(Pr[0] - C[0], Pr[1] - C[1])*du;
         WK.forEach(q => { an[q] += SS[q]*Math.abs(w)*Math.hypot(PW[q][0] - C[0], PW[q][1] - C[1])/RE0*du; }); } }
     const at = (A, u) => { const f = Math.min(NT, Math.max(0, u*NT)), i = Math.min(NT - 1, Math.floor(f)), t = f - i; return A[i]*(1 - t) + A[i + 1]*t; };
     carPhi = u => at(TB.phi, u);
@@ -19167,14 +19167,17 @@ function GRIP_TIRE_BUILD(kit, opt){
     carPose = u => {
       if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
       WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
-      const M = cmp(Tu(u), K), [ox, oz] = app(M, X0, Z0), ph = M.a, D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
+      /* 12-11 (5판, 지윤): 원 무늬 = 지금의 선회 원. 중심은 매 장면 지금 선회 중심(늘 뒤 차축 연장선 위)으로 옮기고, 동심원은 그 둘레 10 cm 간격(0.5 m 마다 진하게).
+         반지름 선은 뒤 차축 중심 반경에서 10 cm 간격, 뒤 차축이 간 거리만큼 흘러감(= 차 속도). 땅에 고정된 무늬가 아님 → 빨간 '지나온 길'은 이 원 밖으로 벗어남 */
+      const ox = at(TB.cx, u), oz = at(TB.cz, u), Rr = Math.hypot(Pr[0] - ox, Pr[1] - oz), Sr = at(TB.sr, u) + kN*TB.sr[NT], thP = Math.atan2(Pr[1] - oz, Pr[0] - ox);
+      const D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
       const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
         [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RGc - r)/0.6)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
-      for(let j = Math.ceil((D - RGc - R0)/0.1); j <= Math.floor((D + RGc - R0)/0.1); j++){ const rho = R0 + j*0.1; if(rho < 0.05) continue;   /* 동심원 10 cm, 0.5 m 마다 진하게 */
-        const cs = (rho*rho + D*D - RGc*RGc)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 80, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
+      for(let j = Math.ceil((D - RGc)/0.1); j <= Math.floor((D + RGc)/0.1); j++){ const rho = j*0.1; if(rho < 0.05) continue;
+        const cs = (rho*rho + D*D - RGc*RGc)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 80, hc = j % 5 === 0 ? cBold : null;
         for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1), hc); } }
-      const dT = 0.1/R0, hM = D > RGc ? Math.asin(RGc/D) : Math.PI, r1 = Math.max(0.02, D - RGc), r2 = D + RGc;   /* 반지름 선 (처음 원에서 10 cm 간격, 5 개마다 진하게) */
-      for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 40, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
+      const dT = 0.1/Rr, hM = D > RGc ? Math.asin(RGc/D) : Math.PI, r1 = Math.max(0.02, D - RGc), r2 = D + RGc, sh = Sr/Rr;   /* 반지름 선: 각 = thP + j·dT − sh */
+      for(let j = Math.ceil((tq - hM - thP + sh)/dT); j <= Math.floor((tq + hM - thP + sh)/dT); j++){ const wa = thP + j*dT - sh, c = Math.cos(wa), s2 = Math.sin(wa), n = 40, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
         for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2, hc); } }
       pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
       /* 지나온 길: 지난 주기 (u, 1] 는 T_u∘T_1, 이번 주기 [0, u] 는 T_u (점 = 처음 땅 좌표) */
