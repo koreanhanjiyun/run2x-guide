@@ -3221,13 +3221,18 @@ const LOADTR = { PER:10, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
   e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); } };
 function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
   const xF = SUSP_W.F[0], xR = SUSP_W.R[0], xm = (xF + xR)/2, CH = CHASSIS_BUILD(kit, 3, { bare:true, pivotX:xm }), root = CH.root;
-  /* 스프링 · 댐퍼 → 같은 두 눈 사이 쇠막대(일자 판): 서스펜션이 움직이지 않는 강체 차임을 보임 */
-  { const sM = kit.toon(0x7d8591);
+  /* 스프링 · 댐퍼 → 같은 두 눈 사이 5 mm 강판 링크(끝 둥근 판 + 구멍 · 볼트): 서스펜션이 움직이지 않는 강체 차임을 보임. 재질 · 윤곽선은 차 부품과 같게(kit.part) */
+  { const PT = 0.005, PW = 0.028, HR = 0.0055;
     Object.values(CH.corners).forEach(c => { [c.shU, c.shL, c.coil].forEach(g => { g.visible = false; });
-      const A = c.DIN, B = c.DO0, d = B.clone().sub(A), L = d.length(), g = new T.Group();
-      g.add(new T.Mesh(new T.BoxGeometry(0.012, L, 0.026).translate(0, L/2, 0), sM));
-      [0, L].forEach(y => g.add(new T.Mesh(new T.CylinderGeometry(0.017, 0.017, 0.014, 20).rotateZ(Math.PI/2).translate(0, y, 0), sM)));   /* 양 끝 눈 */
-      g.position.copy(A); g.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); c.G.add(g); }); }
+      const A = c.DIN, B = c.DO0, d = B.clone().sub(A), L = d.length(); d.normalize();
+      const sh = new T.Shape(); sh.moveTo(PW/2, 0); sh.lineTo(PW/2, L); sh.absarc(0, L, PW/2, 0, Math.PI, false); sh.lineTo(-PW/2, 0); sh.absarc(0, 0, PW/2, Math.PI, 2*Math.PI, false);
+      [0, L].forEach(y => { const h = new T.Path(); h.absarc(0, y, HR, 0, 2*Math.PI, true); sh.holes.push(h); });
+      const pg = new T.ExtrudeGeometry(sh, { depth:PT, bevelEnabled:false, curveSegments:24 }).translate(0, 0, -PT/2);
+      const bolts = [0, L].map(y => new T.CylinderGeometry(HR*0.92, HR*0.92, PT*4.4, 20).rotateX(Math.PI/2).translate(0, y, 0));
+      const zA = Math.abs(d.x) < 0.9 ? V(1, 0, 0) : V(0, 1, 0); zA.addScaledVector(d, -zA.dot(d)).normalize();   /* 판 두께 방향 = 차 앞뒤(x) → 뒤 · 옆에서 판 면이 보임 */
+      const xA = d.clone().cross(zA), g = new T.Group(); g.matrixAutoUpdate = false;
+      g.matrix.makeBasis(xA, d, zA).setPosition(A);
+      g.add(kit.part(pg, kit.M.steel, {edges:30})); bolts.forEach(b => g.add(kit.part(b, kit.M.dark || kit.M.steel, {edges:30}))); c.G.add(g); }); }
   const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
   /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
   const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
@@ -3266,7 +3271,14 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const R0 = SUSP_W.R0;
   /* 보이는 바퀴 = 겹친 앞뒤(선회) · 좌우(제동) 중 카메라 쪽 하나. 그 바퀴에 한쪽 두 바퀴 합을 표시 */
   const VIS = q => LAT ? q[0] === 'R' : q[1] === 'L', SIDE = q => LAT ? ((q[1] === 'L' ? 1 : -1)*OZ) : (q[0] === 'F' ? 1 : -1);   /* +1 = 늘어나는 쪽(바깥 · 앞) */
-  function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = -u*LOADTR.PER*1.2/R0;
+  /* 바퀴 회전각: 제동 = 감속도를 적분해 회전이 느려짐(최대 60 % 감소), 0.95 이후 가속도 0 구간에서 처음 속도로 되돌아감(반복용). 한 주기 회전 = 정수 바퀴 → 이음매 없음 */
+  const ANG = (() => { const N = 2000, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }, I = new Float64Array(N + 1), F = new Float64Array(N + 1);
+    for(let k = 1; k <= N; k++){ const u = k/N; I[k] = I[k - 1] + (u <= 0.95 ? LOADTR.e(u) : 0)/N; }
+    const f = k => { const u = k/N; if(LAT) return 1; const lo = 1 - 0.6*I[k]/I[N]; return u <= 0.95 ? lo : lo + (1 - lo)*sm((u - 0.95)/0.05); };
+    for(let k = 1; k <= N; k++) F[k] = F[k - 1] + 0.5*(f(k - 1) + f(k))/N;
+    const rev = Math.max(1, Math.round(LOADTR.PER*1.2/R0*F[N]/(2*Math.PI))), w = 2*Math.PI*rev/F[N];
+    return u => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return -w*(F[k] + (F[k + 1] - F[k])*(x - k)); }; })();
+  function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = ANG(u);
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
     const B = LAT ? LOADTR.T : LOADTR.L, Mo = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Mo/B;   /* 넘기는 모멘트 m·a·h = 받치는 모멘트 ΔF·t(L) */
     const cp = [];
@@ -3309,8 +3321,8 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
 }
 const INK_PILOT = {
   load: () => [   /* 「하중 이동」 시안 12-12: 그림 1 선회(정후방), 그림 2 제동(정좌측), 같은 시계 */
-    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'선회하는 REF4 차를 바로 뒤에서 봄: 무게중심 아래 노면 점 O 에 대해, 무게중심 높이 h 의 관성력이 만드는 넘기는 모멘트 m·a·h 와 트레드 t 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·t 가 같은 크기 · 반대 방향으로 자람. 바깥 두 바퀴 하중이 늘고 안쪽이 줆. 숫자는 카드 글의 예시 값' },
-    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'제동하는 REF4 차를 바로 왼쪽에서 봄: 무게중심 아래 노면 점 O 에 대해, 넘기는 모멘트 m·a·h 와 휠베이스 L 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·L 이 같은 크기 · 반대 방향으로 자람. 앞 두 바퀴 하중이 늘고 뒤가 줆. 숫자는 카드 글의 예시 값' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'선회하는 REF4 차를 바로 뒤에서 봄: 무게중심 아래 노면 점 O 에 대해, 무게중심 높이 h 의 관성력이 만드는 넘기는 모멘트 m·a·h 와 트레드 t 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·t 가 같은 크기 · 반대 방향으로 자람. 바깥 두 바퀴 하중이 늘고 안쪽이 줆. 숫자는 카드 글의 예시 값. 스프링 · 댐퍼는 강판 링크로 바꿔 강체 차로 그림' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'제동하는 REF4 차를 바로 왼쪽에서 봄: 무게중심 아래 노면 점 O 에 대해, 넘기는 모멘트 m·a·h 와 휠베이스 L 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·L 이 같은 크기 · 반대 방향으로 자람. 앞 두 바퀴 하중이 늘고 뒤가 줆. 숫자는 카드 글의 예시 값. 스프링 · 댐퍼는 강판 링크로 바꿔 강체 차로 그림' },
   ],
   grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
