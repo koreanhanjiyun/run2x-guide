@@ -2552,7 +2552,8 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
 /* 12-10: 타이어 변형(눌림 · 비틀림 · 전단)이 시작하는 반지름 = 휠 림 플랜지 바깥 끝 (r4Geo('rim') 최대 반지름 실측 180.1 mm).
    비드 자리(TIRE_PROF[0][0] = 168.5 mm)부터 플랜지 끝까지는 고무가 림에 물려 림과 같이 움직임 → 림 끝에서 고무 결 간격이 모두 같음 */
 const TIRE_RF = 0.1801;
-const TIRE_LD = { KAP:2*Math.PI*0.2632/1.3 - 1, D:0.02, S:0.001, W:0.6, KB:1.6, PER:15, S0:0.008, SP:0.035 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 · S0 사이드월 비틀림 · SP 접지면 전단 (그림용 값) */
+const TIRE_LD = { KAP:2*Math.PI*0.2632/1.1 - 1,   /* 12-11 지윤: 더 변형 → 노면 한 바퀴 1.3 → 1.1 m (κ 0.50, 최대 비틀림 28.5°) */
+  D:0.02, S:0.001, W:0.6, KB:1.6, PER:15, S0:0.008, SP:0.035 };   /* D 눌림 · S 접지면 끝 부드럽게 · W 불룩 범위(rad) · KB 불룩 배율 · S0 사이드월 비틀림 · SP 접지면 전단 (그림용 값) */
 function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접지와 그립」 그림 1): 타이어 · 휠만 (땅 · 격자 · 접지면 점선 · 힘 화살표 · 라벨 없음) */
   const { T, part } = kit, root = new T.Group(); kit.scene.add(root);
   const [cx, , cz] = SUSP_W.F, RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], h = RT - TIRE_LD.D, cl = v => Math.min(1, Math.max(0, v));
@@ -2566,7 +2567,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
   /* 구동 토크에 의한 휨 (고무 결 선만): 접지면 고무는 노면에 붙은 채 앞으로 끌리고(브러시 모델: 앞끝 0 → 뒤끝 최대), 사이드월은 휠 쪽이 앞서 비틀림.
      바깥쪽(f 큼)일수록 앞(−x, 바닥에서 접선 반대)으로 밀림. thP = 접지면 반각 */
   const thP = Math.acos(h/RT), aL = RT*Math.sin(thP);
-  const TWS = TIRE_TWIST(RT, TIRE_LD.D, TIRE_LD.KAP, 'tan');   /* 12-10: 슬립률 그림 1 과 같은 운동학 비틀림 (구동 κ = KAP, 노면 = 한 바퀴에 1.3 m) */
+  const TWS = TIRE_TWIST(RT, TIRE_LD.D, TIRE_LD.KAP, 'tan');   /* 12-10: 슬립률 그림 1 과 같은 운동학 비틀림 (구동 κ = KAP, 노면 = 한 바퀴에 1.1 m) */
   const shear = a => { for(let i = 0; i < a.length; i += 3){ const x = a[i] - cx, y = a[i + 1] - h, r = Math.hypot(x, y); if(r < 1e-6) continue;
       const th = Math.atan2(x, -y), f = cl((r - TIRE_RF)/(RT - TIRE_RF)), b = th - TWS.tw(th, f);   /* th: 아래 = 0, 뒤(+x) = + = φm. 트레드가 림보다 앞(−x)으로 */
       a[i] = cx + r*Math.sin(b); a[i + 1] = h - r*Math.cos(b); } };
@@ -2585,7 +2586,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
      유효 구름 반지름 RE = 한 바퀴에 1.6 m (= 10 cm 의 정수배 → 처음과 끝이 이어짐). 눌린 반지름과 자유 반지름 사이 값. 양 끝은 땅 색으로 흐려져 나타나고 사라짐 */
   let ground = () => {};
   if(!opt.bare){
-  const RE = 1.3/(2*Math.PI), GX0 = -0.55, GX1 = 0.75, NG = 13, gC = new T.Color(0xb7c0cf), bgC = new T.Color(0xf1f3f6);
+  const RE = 1.1/(2*Math.PI), GX0 = -0.55, GX1 = 0.75, NG = 13, gC = new T.Color(0xb7c0cf), bgC = new T.Color(0xf1f3f6);
   root.add(new T.Mesh(new T.PlaneGeometry(1.3, 0.9).rotateX(-Math.PI/2).translate(cx + 0.1, -0.002, cz - 0.05), new T.MeshBasicMaterial({color:0xdfe3ea, transparent:true, opacity:0.45, depthWrite:false, side:T.DoubleSide})));
   { const g = []; for(let j = -5; j <= 4; j++){ g.push(new T.Vector3(cx + GX0, -0.0025, cz + j*0.1), new T.Vector3(cx + GX1, -0.0025, cz + j*0.1)); }
     root.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(g), new T.LineBasicMaterial({color:0xb7c0cf, transparent:true, opacity:0.7}))); }
