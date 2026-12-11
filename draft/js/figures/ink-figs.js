@@ -1935,6 +1935,7 @@ const INK_FIGS = {
   headrest: () => [
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
   ],
+  load: () => INK_PILOT.load(),   /* 12-12 카드 반영: 하중 이동 그림 2장 (좌 · 우 선회 · 가속 · 제동, 시범 페이지와 같은 정의) */
   tire: () => INK_PILOT.tire(),   /* 12-09 카드 반영: 하중이 실린 타이어 (시범 페이지와 같은 정의) */
   grip: () => [   /* 12-08: 타이어 카드의 슬립 그림 2장을 「접지와 그립」 카드로 옮김 (두 그림 같은 시계) */
     { build:kit => TIRE_BUILD(kit, { slip:true }), view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'아래에서 올려다본 앞바퀴 접지면: 슬립각 α 만큼 휠 평면이 진행 방향에서 돌면 고무가 옆으로 비틀려 횡력 F_y 를 냄 (끌면 회전)' },
