@@ -3235,9 +3235,10 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
       g.add(kit.part(pg, kit.M.steel, {edges:30})); bolts.forEach(b => g.add(kit.part(b, kit.M.dark || kit.M.steel, {edges:30}))); c.G.add(g); }); }
   /* 타이어 홈 무늬 (회전이 보이게): 트레드 둘레 NG 개 가로 홈, 바퀴와 함께 돎 */
   const NG = 24;
-  { const gM = kit.toon(0x8b93a1), gG = [];
-    for(let k = 0; k < NG; k++){ const f = 2*Math.PI*k/NG; gG.push(new T.BoxGeometry(0.009, 0.004, 0.15).translate(0, SUSP_W.R0 + 0.0008, 0).rotateZ(f)); }
-    const gg = mergeGeo(T, gG); Object.values(CH.corners).forEach(c => c.spin.add(new T.Mesh(gg, gM))); }
+  { const gM = kit.toon(0x8b93a1), hM = kit.toon(0xd8432b), gG = [], hG = [], HI = LAT ? 6 : 0;   /* 선회 그림: 6 칸마다 빨간 홈 (빠르기 차이가 보이게) */
+    for(let k = 0; k < NG; k++){ const f = 2*Math.PI*k/NG, g = new T.BoxGeometry(0.009, 0.004, 0.15).translate(0, SUSP_W.R0 + 0.0008, 0).rotateZ(f); (HI && k % HI === 0 ? hG : gG).push(g); }
+    const gg = mergeGeo(T, gG), hg = hG.length ? mergeGeo(T, hG) : null;
+    Object.values(CH.corners).forEach(c => { c.spin.add(new T.Mesh(gg, gM)); if(hg) c.spin.add(new T.Mesh(hg, hM)); }); }
   const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
   /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
   const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
@@ -3272,7 +3273,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const VIS = q => LAT ? q[0] === 'R' : q[1] === 'L', SIDE = q => LAT ? ((q[1] === 'L' ? 1 : -1)*OZ) : (q[0] === 'F' ? 1 : -1);   /* +1 = 늘어나는 쪽(바깥 · 앞) */
   const WC = q => SIDE(q) > 0 ? PUR : BLU, hex = c => '#' + c.toString(16).padStart(6, '0');
   const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(q => arrow(WC(q), 0.012)), inA = arrow(GRY, 0.013);
-  /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.09°/N·m (두 그림 공통). 회색(관성력)은 위 가운데 정렬로 자람.
+  /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.09°/N·m (두 그림 공통). 보라(바깥)는 늘 위 가운데 정렬 (0 g 에서도 대칭).
      보라(바깥) → 이어서 파랑(안쪽)이 되돌아와, 보라 시작 ~ 파랑 끝 = 회색과 같은 각도 · 반대 방향 (바깥 − 안쪽 = m·a·h). 반지름 선 = 세 원호의 시작 · 끝 */
   const SC = LAT ? 1 : 1.3, R1 = 0.12*SC, R2 = 0.155*SC, R3 = 0.19*SC, KA = 0.09*Math.PI/180;
   const mO = arc(PUR, R3, 0.008*SC), mI = arc(BLU, R2, 0.008*SC), mA = arc(GRY, R1, 0.008*SC), rad = [0, 1, 2].map(() => bar(0x3a4550, 0.0028));   /* rad = 반지름 방향 기준선 (각도 치수 보조선처럼) */
@@ -3287,8 +3288,8 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     for(let k = 1; k <= N; k++) F[k] = F[k - 1] + 0.5*(f(k - 1) + f(k))/N;
     const rev = Math.max(1, Math.round(LOADTR.PER*1.8/R0*F[N]/(2*Math.PI))), w = 2*Math.PI*rev/F[N];
     return u => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return -w*(F[k] + (F[k + 1] - F[k])*(x - k)); }; })();
-  /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 57 : 50 (= 1.14), 초당 홈 5 ~ 5.7 칸으로 느리게(무늬 차이가 보이게) */
-  const RSK = 9.125, MI = 50, MO = 57;
+  /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 48 : 42 (= 1.143, 빨간 홈 주기 6 칸의 배수라 이음매 없음), 초당 홈 4.2 ~ 4.8 칸으로 느리게 */
+  const RSK = 9.125, MI = 42, MO = 48;
   const nm = v => Math.round(v).toLocaleString('ko-KR');
   function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = ANG(u);
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
@@ -3304,8 +3305,8 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KF*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a, 무게중심에서 */
     inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).addScaledVector(fin, 0.5);   /* 글 = 화살표 가운데 위 */
     /* 세 모멘트 (O 기준). dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽). 바깥 몫 = 받침(−dv), 안쪽 몫 · 관성력 몫 = 넘김(+dv) */
-    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, ta = Math.PI/2 + dv*KA*Ma/2, tb = ta - dv*KA*MOw, tc = tb + dv*KA*MIw;   /* tc = π/2 − dv·KA·Ma/2 (MOw − MIw = Ma) */
-    mA.set(O, Math.PI - ta, ta); mO.set(O, ta, tb); mI.set(O, tb, tc);   /* 회색: tc → ta (넘기는 방향), 보라: ta → tb (받치는 방향), 파랑: tb → tc (넘기는 방향) */
+    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, ta = Math.PI/2 + dv*KA*MOw/2, tb = ta - dv*KA*MOw, tc = tb + dv*KA*MIw;   /* 보라 = 늘 위 가운데 정렬. tc = ta − dv·KA·Ma (MOw − MIw = Ma) */
+    mA.set(O, tc, ta); mO.set(O, ta, tb); mI.set(O, tb, tc);   /* 회색: tc → ta (넘기는 방향, 보라 시작 ~ 파랑 끝과 같은 각도), 보라: ta → tb (받치는 방향), 파랑: tb → tc (넘기는 방향) */
     [ta, tb, tc].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
     tO.position.copy(O); tIn.visible = e > 0.05;
     if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
