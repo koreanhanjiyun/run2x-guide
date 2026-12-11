@@ -24,7 +24,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 2 · 가속 · 제동: 뒤 · 앞바퀴로 옮겨 가는 하중</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 (그림용 값)</b><ul>
-    <li>그림 1 선회: 직진 → 좌회전 (최대 1.5 g) → 직진 → 우회전 (최대 1.5 g) → 직진. 그림 2 종방향: 정지 → 가속 (최대 1.0 g, 그림용 값) → 정속 → 제동 (최대 1.5 g) → 정지, 두 넓이가 같아 끝 속도 0 (최고 100 km/h). 한 주기 21 s. 가속 · 제동 그림은 약 2 배 느린 화면 (속도 숫자는 실제 값). 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
+    <li>그림 1 선회: 직진 → 좌회전 (최대 1.5 g) → 직진 → 우회전 (최대 1.5 g) → 직진. 그림 2 종방향: 정지 → 가속 (최대 1.0 g, 그림용 값) → 정속 → 제동 (최대 1.5 g) → 정지, 두 넓이가 같아 끝 속도 0 (최고 100 km/h). 한 주기 16 s. 가속 · 제동 그림은 약 1.6 배 느린 화면 (속도 숫자는 실제 값). 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
     <li>모멘트 중심 O = 무게중심 바로 아래 노면 점 (무게 · 타이어 옆 힘은 O 에 대한 팔이 0). O 에 대한 모멘트 세 개를 따로: 보라 = 오른쪽(앞) 바퀴 하중 × t/2 (L/2), 파랑 = 왼쪽(뒤) 바퀴 하중 × t/2 (L/2). 하중이 늘어난 쪽 원호가 가운데 정렬, 회색 = 관성력 m·a × h</li>
     <li>원호 각도 ∝ 모멘트 크기 (0.09°/N·m, 두 그림 공통). 원 두 개: 하중이 는 쪽 원호(받치는 방향, 위 가운데 정렬) 하나와, 같은 각도를 반대 방향으로 채우는 하중이 준 쪽 원호 + 회색 관성력 원호(둘 다 넘기는 방향이라 같은 원에 이어 붙임). 곧 는 쪽 = 준 쪽 + m·a·h. 가는 검정 선 = 원호 시작 · 이음 · 끝 반지름 선. 제동 팔 L/2 는 앞뒤 무게 50:50 가정</li>
     <li>수직력 = 한쪽 두 바퀴 합 (선회: 바깥 · 안쪽, 제동: 앞 · 뒤), 접지면 중앙에 화살촉. 타이어 힘은 O 에 대한 모멘트가 없어 그림에서 뺌. 힘 화살표는 모두 같은 축척</li>
@@ -43,7 +43,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1212p"></script>
+<script src="../js/figures/ink-figs.js?v=1212q"></script>
 <script>
   const F = INK_PILOT.load(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
