@@ -18886,7 +18886,7 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
       o.p.matrixAutoUpdate = false; o.p.matrix.copy(BM); o.p.matrixWorldNeedsUpdate = true; }); last = null;
     return [FL, FR, RL, RR].map(K => K.set(0, pc, ro, 0, ang || 0)); }
   if(opt.bare){ [gnd, curb, ar, tagC, pL, pR, pRL, pRR].forEach(o => { o.visible = false; }); dash.forEach(o => { o.m.visible = false; }); SH.forEach(m => { m.visible = false; }); TL.forEach(o => { o.ax.visible = o.ref.visible = false; }); }
-  return { root, pose, body, corners:{ FL, FR, RL, RR },
+  return { root, pose, body, bodyM, corners:{ FL, FR, RL, RR },
     callouts:ST0 === 3 ? [   /* 「서스펜션이란?」: 핵심 구성 세 가지 (앞 왼쪽 코너) */
       { name:'링크 (A암)', obj:FL.arm.L, at:v => v.set(...H.LIf).lerp(V(...H.LBJ), 0.55) },
       { name:'스프링', obj:FL.coil, at:v => v.copy(CO_F.c) },
@@ -19393,7 +19393,7 @@ function GRIP_XGRAPH_BUILD(kit){   /* 「슬립률과 종방향 힘」 그림 2:
    ============================================================ */
 const GRIP_L = { PER:8, DM:0.8, f: n => n*(1 - 0.25*(n - 1)),
   d(u){ const s = u*8, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return GRIP_L.DM*(s < 4.5 ? sm((s - 0.5)/3.0) : 1 - sm((s - 5.0)/2.5)); } };
-function GRIP_LOAD_BUILD(kit){
+function GRIP_LOAD_BUILD(kit, opt){ opt = opt || {}; const REAL = !!opt.real;   /* real (12-12 시안): 왼쪽 차를 REF4 실제 모델(CHASSIS_BUILD, 앞에서 봄)로 */
   const { T, scene } = kit, root = new T.Group(); scene.add(root);
   const W = (x, y) => new T.Vector3(-x, y, 0);   /* 화면 오른쪽 = +x */
   const mat = c => new T.MeshBasicMaterial({color:c, side:T.DoubleSide, depthTest:false, depthWrite:false});
@@ -19412,13 +19412,19 @@ function GRIP_LOAD_BUILD(kit){
   const GY = 0.16, XC = 0.42, TW = 0.31, RW = 0.115, TWd = 0.10, RC = [XC, GY + 0.05];
   lineObj([[0.04, GY], [0.82, GY]], 0x3a4550, 2);
   const wheel = x => { const r = [[x - TWd/2, GY], [x + TWd/2, GY], [x + TWd/2, GY + 2*RW], [x - TWd/2, GY], [x + TWd/2, GY + 2*RW], [x - TWd/2, GY + 2*RW]]; setM(mesh(0x3b4049, 4), r); lineObj([[x - TWd/2, GY], [x + TWd/2, GY], [x + TWd/2, GY + 2*RW], [x - TWd/2, GY + 2*RW], [x - TWd/2, GY]], 0x161b26, 5); };
-  wheel(XC - TW); wheel(XC + TW);
+  if(!REAL){ wheel(XC - TW); wheel(XC + TW); }
   /* 차체(회전): 모노코크 단면 · 헤드레스트 쪽 롤후프 · 헬멧 · 위시본 차체 쪽 점 */
   const body = { hull:[[-0.13, 0.05], [0.13, 0.05], [0.10, 0.19], [-0.10, 0.19]], hoop:[[-0.09, 0.19], [-0.075, 0.34], [0.075, 0.34], [0.09, 0.19]], helmet:[0, 0.27], arms:[[-0.12, 0.08], [-0.105, 0.16], [0.12, 0.08], [0.105, 0.16]] };
   const hullM = mesh(0xd6dbe3, 3), hullL = lineObj([], 0x3a4550, 6), hoopL = lineObj([], 0x3a4550, 6), helmM = mesh(0x5b6270, 7), helmL = lineObj([], 0x161b26, 8), arms = [0, 1, 2, 3].map(() => lineObj([], 0x5b6270, 5));
+  /* REF4 차 (앞에서 봄): 2D 그림 좌표 1 = 실제 SC m. 차 좌표 z(옆) → 그림 x, 앞바퀴가 카메라 쪽. 롤은 CHASSIS_BUILD.body 가 차체를 돌리고 네 바퀴를 땅에 붙게 서스를 풂 */
+  const SC = 0.52, RO = 0.07/GRIP_L.DM,   /* 최대 롤 약 4° (보이게 키움, 실제 FS 1.5 g 롤은 약 1 ~ 2°) */ OPT_ROS = opt.ros || 1, CH = REAL ? CHASSIS_BUILD(kit, 3, { bare:true }) : null, hold = new T.Group();
+  if(REAL){ scene.remove(CH.root); hold.add(CH.root); root.add(hold); hold.scale.setScalar(SC); hold.rotation.y = Math.PI/2; hold.position.set(-XC, GY, 0);
+    [hullM, hullL, hoopL, helmM, helmL].concat(arms).forEach(o => { o.visible = false; }); }
+  const toD = v => { const w = v.clone().applyMatrix4(CH.root.matrixWorld); return [-w.x, w.y]; };
   const upr = [[XC - TW + TWd/2, GY + 0.07], [XC - TW + TWd/2, GY + 0.16], [XC + TW - TWd/2, GY + 0.07], [XC + TW - TWd/2, GY + 0.16]];
   const Fz = [mesh(0x6a3fb5, 9), mesh(0x6a3fb5, 9)], Fy = [mesh(0x2f6fd0, 9), mesh(0x2f6fd0, 9)], tFz = [tag(), tag()], tFy = [tag(), tag()], tLat = tag(), tWi = tag(), tWo = tag();
   const latA = mesh(0x5b6270, 9), cgS = new T.Group(); cgS.renderOrder = 10; root.add(cgS);
+  if(REAL) latA.material.color.setHex(0x2b3340);   /* REF4 차: 프레임 관 위에서도 보이게 진하게 */
   { const cr = 0.022, q = (a0) => { const v = [[0, 0]]; for(let j = 0; j <= 8; j++){ const a = a0 + j/8*Math.PI/2; v.push([cr*Math.cos(a), cr*Math.sin(a)]); } const t = []; for(let j = 1; j < v.length - 1; j++) t.push(v[0], v[j], v[j + 1]); return t; };
     [[0, 0xffffff], [Math.PI/2, 0x161b26], [Math.PI, 0xffffff], [1.5*Math.PI, 0x161b26]].forEach(([a, c]) => { const m = new T.Mesh(new T.BufferGeometry().setFromPoints(q(a).map(p => new T.Vector3(-p[0], p[1], 0))), mat(c)); m.renderOrder = 10; cgS.add(m); });
     const o = new T.Line(new T.BufferGeometry().setFromPoints(circ(0, 0, cr, 24).map(p => new T.Vector3(-p[0], p[1], 0))), new T.LineBasicMaterial({color:0x161b26, depthTest:false})); o.renderOrder = 11; cgS.add(o); }
@@ -19439,14 +19445,19 @@ function GRIP_LOAD_BUILD(kit){
   const BX = [G[0] + 0.05, G[0] + 0.45], BY = G[1] + GH - 0.035, BH = 0.022, bar = (x0, x1) => [[x0, BY - BH/2], [x1, BY - BH/2], [x1, BY + BH/2], [x0, BY - BH/2], [x1, BY + BH/2], [x0, BY + BH/2]];
   const barT = mesh(0xe5e8ee, 3), barF = mesh(0x2f6fd0, 4), barL = mesh(0xe5482f, 4); setM(barT, bar(BX[0], BX[1]));
   function pose(u){ const d = GRIP_L.d(u), n = [1 - d, 1 + d], f = n.map(GRIP_L.f), phi = -0.10*d;   /* 차체 바깥(오른쪽)으로 기욺 */
+    let WX = [XC - TW, XC + TW], CGd = null;
+    if(REAL){ const ro = OPT_ROS*RO*d, C = CH.body(0, ro, 0); hold.updateMatrixWorld(true);
+      WX = [toD(C[0].p)[0], toD(C[1].p)[0]].sort((a, b) => a - b);
+      CGd = toD(new T.Vector3((SUSP_W.F[0] + SUSP_W.R[0])/2, 0.29, 0).applyMatrix4(CH.bodyM(0, ro)));
+      tWi.position.copy(W(WX[0], GY + 0.29)); tWo.position.copy(W(WX[1], GY + 0.29)); }
     const R = ([x, y]) => [RC[0] + x*Math.cos(phi) - (y - 0.05 + GY + 0.05 - RC[1] - 0.0)*0 - (y + GY - RC[1])*Math.sin(phi), RC[1] + x*Math.sin(phi) + (y + GY - RC[1])*Math.cos(phi)];
     const hull = body.hull.map(R); setM(hullM, [hull[0], hull[1], hull[2], hull[0], hull[2], hull[3]]); setL(hullL, hull.concat([hull[0]])); setL(hoopL, body.hoop.map(R));
     const hc = R(body.helmet); setM(helmM, circ(hc[0], hc[1], 0.045, 24).flatMap((p, i, a) => i ? [hc, a[i - 1], p] : [])); setL(helmL, circ(hc[0], hc[1], 0.045, 24));
-    body.arms.forEach((a, i) => setL(arms[i], [R(a), upr[i]]));
-    [XC - TW, XC + TW].forEach((x, i) => { const L = 0.09*n[i], Lf = 0.10*f[i];
+    if(!REAL) body.arms.forEach((a, i) => setL(arms[i], [R(a), upr[i]]));
+    WX.forEach((x, i) => { const L = 0.09*n[i], Lf = 0.10*f[i];
       setM(Fz[i], arrowTris([x, GY - 0.03 - L], [x, GY - 0.03], 0.011, 0.03)); Fz[i].visible = L > 0.02; tFz[i].position.copy(W(x + 0.012, GY - 0.03 - L*0.5));
       setM(Fy[i], arrowTris([x + Lf, GY + 0.012], [x, GY + 0.012], 0.010, 0.03)); Fy[i].visible = Lf > 0.02; tFy[i].position.copy(W(x - 0.01, GY)); });   /* 머리 = 접지 중앙 */
-    const cg = R([0, 0.12]); setM(latA, arrowTris(cg, [cg[0] + 0.11, cg[1]], 0.009, 0.03)); tLat.position.copy(W(cg[0] + 0.11, cg[1])); cgS.position.copy(W(...cg));
+    const cg = CGd || R([0, 0.12]), LA = REAL ? 0.17 : 0.11; setM(latA, arrowTris(cg, [cg[0] + LA, cg[1]], REAL ? 0.014 : 0.009, REAL ? 0.042 : 0.03)); tLat.position.copy(W(cg[0] + LA, cg[1]));   /* REF4 차: 화살촉이 프레임 밖으로 나오게 길게 */ cgS.position.copy(W(...cg));
     const pi = [gx(n[0]), gy(f[0])], po = [gx(n[1]), gy(f[1])], pa = [gx(1), gy((f[0] + f[1])/2)], p1 = [gx(1), gy(1)];
     setL(chord, d > 0.01 ? [pi, po] : []); dots[0].position.copy(W(...pi)); dots[1].position.copy(W(...po)); dots[2].position.copy(W(...pa)); dots[3].position.copy(W(...p1)); ring.position.copy(W(...p1)).add(W(0, 0)).setX(-p1[0]); ring.position.y = p1[1];
     setM(lost, d > 0.05 ? ribbon([pa, p1], 0.008) : []); tIn.position.copy(W(...pi)); tOut.position.copy(W(...po)); tAvg.position.copy(W(...pa)); tLost.position.copy(W(p1[0], (pa[1] + p1[1])/2)); tNo.position.copy(W(...p1));
@@ -19698,16 +19709,16 @@ const INK_PILOT = {
     { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'좌우로 번갈아 선회하는 REF4 차를 바로 뒤에서 봄: 직진 → 좌회전 → 직진 → 우회전. 선회 때 바깥 두 바퀴 하중이 늘고 바깥 바퀴가 더 빨리 돎. 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 좌우 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 숫자는 카드 글의 예시 값' },
     { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'가속하고 제동하는 REF4 차를 바로 왼쪽에서 봄: 정지 → 가속 → 정속 → 제동 → 정지. 가속 땐 뒤 두 바퀴, 제동 땐 앞 두 바퀴 하중이 늘고, 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 앞뒤 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 바퀴 회전은 차 속도에 비례. 숫자는 카드 글의 예시 값' },
   ],
-  grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
+  grip: (o) => [   /* o.real (12-12 시안): 그림 2 왼쪽 차를 REF4 모델로. 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
-    { build:GRIP_LOAD_BUILD, view:{ target:new THREE.Vector3(-0.96, 0.43, 0), half:0.62, mode:'side' }, anim:{ period:GRIP_L.PER }, margin:10, controls:false, fixed:true, aria:'코너를 도는 FS 차를 앞에서 본 그림과 최대 마찰력–하중 곡선: 하중이 바깥 바퀴로 옮겨 가면 바깥 바퀴 마찰력은 조금 늘고 안쪽은 많이 줄어, 두 바퀴 합 그립이 줄어듦. 곡선은 그림용 값' },
+    { build:kit => GRIP_LOAD_BUILD(kit, o), view:{ target:new THREE.Vector3(-0.96, 0.43, 0), half:0.62, mode:'side' }, anim:{ period:GRIP_L.PER }, margin:10, controls:false, fixed:true, aria:'코너를 도는 FS 차를 앞에서 본 그림과 최대 마찰력–하중 곡선: 하중이 바깥 바퀴로 옮겨 가면 바깥 바퀴 마찰력은 조금 늘고 안쪽은 많이 줄어, 두 바퀴 합 그립이 줄어듦. 곡선은 그림용 값' },
   ],
   long: () => [   /* 「슬립률과 종방향 힘」 시안 12-10: 그림 1 같은 한 바퀴 · 다른 거리(구동 · 제동), 그림 2 F_x–κ–F_z 3D (시계 따로) */
     { build:GRIP_ROLL_BUILD, view:{ target:new THREE.Vector3(-0.01, 0.0, 0), half:0.66, mode:'side' }, anim:{ period:GRIP_R.PER }, margin:10, controls:false, fixed:true, aria:'옆에서 본 두 바퀴: 위는 구동 · 제동 토크로 고무가 비틀린 바퀴, 아래는 비틀리지 않은 바퀴. 위 바퀴만 먼저 비틀린 뒤 둘 다 꼭대기에 점을 찍고 함께 정확히 한 바퀴 돎. 구동일 때 위 바퀴는 덜 가고(v < rω), 제동일 때는 더 감(v > rω). 접지면 트레드 홈 간격이 구동은 좁아지고 제동은 넓어짐. 값은 그림용' },
     { build:GRIP_XGRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동력 F_x – 슬립률 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 슬립률이 작을 때는 비례해 커지고 약 0.1 에서 최대, 그 뒤 접지면 전체가 미끄러지며 줄어듦. 하중 2배 곡선은 2배에 못 미침' },
   ],
   slip: () => [   /* 「슬립각과 횡력」 시안 12-09: 그림 1 조향된 바깥 앞바퀴(위에서), 그림 2 F_y–α (같은 시계) */
-    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:9.0 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:7.5 },   /* 12-12: 9.0 → 7.5 조금 확대 */ anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
     { build:GRIP_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'횡력 F_y – 슬립각 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 횡G 가 커지면 작동점이 하중 F_z 곡선에서 2F_z 곡선 쪽으로 옮겨 가며, 같은 횡G 증가에 α 가 점점 더 크게 늘어남' },
   ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
