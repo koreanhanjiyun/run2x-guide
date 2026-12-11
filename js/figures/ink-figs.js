@@ -2775,7 +2775,7 @@ function GRIP_TIRE_BUILD(kit, opt){
     Object.assign(LG[3], { dx:-10, dy:20, end:true }); Object.assign(LG[4], { dx:12, dy:22 }); Object.assign(LG[5], { dx:12, dy:-8, end:false }); Object.assign(LG[6], { dx:12, dy:6, end:false }); }
   if(opt.car){   /* 12-10 (3판): REF4 차(프레임 · 네 코너 서스 · 바퀴), 이 바퀴 = 오른쪽 앞바퀴. 차체는 화면에 고정(앞 = −x, 선회 안쪽 = −z).
        조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (12-10 지윤: 뒤 슬립각은 고려하지 않음 → KR 0, 선회 중심이 늘 뒤 차축 연장선 위).
-       앞바퀴가 지나온 길(빨강, 땅에 남음)과 조향만으로 도는 원(진한 선) → 나선으로 벗어나는 것이 보임.
+       빨간 원 = 지금의 회전 반경(12-11 8판, 지나온 길 대신).
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
        바닥 무늬(12-11 지윤): 처음 선회 중심에 화면 고정 · 일정 속도로 돎, 차가 바깥 원으로 나가는 만큼 원들이 중심 쪽으로 오그라듦(7판, 아래).
        차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 사이는 끊김 없이 이어 감(아래 4판) */
@@ -2820,19 +2820,19 @@ function GRIP_TIRE_BUILD(kit, opt){
     const NV = 160000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
     kit.scene.add(new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.75})));
     const gc = new T.Color(), cBold = new T.Color(0x5b6270);
-    /* 지나온 길: 폭 1.4 cm 띠 (땅 위), 점마다 투명도 */
+    /* 빨간 선 띠 (땅 위), 점마다 투명도: 8판부터 회전 반경 원 */
     const trM = new T.MeshBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}), trG = new T.BufferGeometry(), NTR = 2*NT + 4, trP = new Float32Array(NTR*6*3), trC = new Float32Array(NTR*6*4);
     trG.setAttribute('position', new T.BufferAttribute(trP, 3)); trG.setAttribute('color', new T.BufferAttribute(trC, 4));
     const trL = new T.Mesh(trG, trM); trL.renderOrder = 1; kit.scene.add(trL);
     const tTrail = new T.Object3D(); kit.scene.add(tTrail);
-    LG.push({ obj:tTrail, text:'지나온 길', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 });
+    LG.push({ obj:tTrail, text:'회전 반경', color:'#c0392b', anchor:[0, 0, 0], dx:8, dy:0 });
     const G0 = [TB.gx, TB.gz], RGc = 9.0;   /* 12-11: 바닥 보이는 반경 3.4 → 9 m (지윤: 많이 넓게) */
     carPose = u => {
       if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
       WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
       /* 12-11 (7판, 지윤 그림): 회색 원 무늬 = 처음(횡력 0) 선회 중심(뒤 차축 연장선 위)에 화면 고정, 처음 각속도(차 속도 / R0)로 일정하게 돎.
          슬립각으로 선회 반경이 커져 차가 바깥 원으로 나가는 만큼(TB.dd, 쌓임), 차를 옮기는 대신 원들이 중심 쪽으로 오그라듦(동심원 반지름 − S).
-         지나온 길도 같은 규칙: 앞바퀴가 지난 자리 = 무늬 좌표 (반지름 R0 + S_i, 각 θF + ph_i) → 지금 화면 (R0 + S_i − S, θF + ph_i − ph) */
+         (7판의 지나온 길은 8판에서 회전 반경 원으로 바뀜) */
       const ox = TB.cx[0], oz = TB.cz[0], W0 = Math.sign(TB.ph[NT])*KV2/R0, ph = W0*(u + kN), D1 = TB.dd[NT], Sg = at(TB.dd, u), S = Sg + kN*D1;
       const D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
       const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
@@ -2844,19 +2844,17 @@ function GRIP_TIRE_BUILD(kit, opt){
       for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 40, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
         for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2, hc); } }
       pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
-      /* 지나온 길: 지난 주기 (u, 1] 는 T_u∘T_1, 이번 주기 [0, u] 는 T_u (점 = 처음 땅 좌표) */
-      const thF = Math.atan2(cz - oz, cx - ox), n0 = Math.min(NT, Math.floor(u*NT)), pts = [];
-      const gp = (si, ui) => { const r = R0 + si - Sg, a = thF + W0*(ui - u); return [ox + r*Math.cos(a), oz + r*Math.sin(a)]; };   /* 무늬 좌표 → 지금 화면 */
-      for(let i = n0 + 1; i <= NT; i++) pts.push(gp(TB.dd[i] - D1, i/NT - 1).concat([1 + u - i/NT]));
-      for(let i = 0; i <= n0; i++) pts.push(gp(TB.dd[i], i/NT).concat([u - i/NT]));
-      pts.push([cx, cz, 0]); let m = 0; const YT = 0.001;
-      for(let i = 0; i < pts.length - 1; i++){ const [x0, z0, g0] = pts[i], [x1, z1, g1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if(L < 1e-6) continue;
-        const w0 = 0.007*(0.35 + 0.65*(1 - g0)), w1 = 0.007*(0.35 + 0.65*(1 - g1)), ex = -(z1 - z0)/L, ez = (x1 - x0)/L, A0 = 0.9*Math.pow(1 - g0, 0.8), A1 = 0.9*Math.pow(1 - g1, 0.8);
-        trP.set([x0 + ex*w0, YT, z0 + ez*w0, x0 - ex*w0, YT, z0 - ez*w0, x1 - ex*w1, YT, z1 - ez*w1, x0 + ex*w0, YT, z0 + ez*w0, x1 - ex*w1, YT, z1 - ez*w1, x1 + ex*w1, YT, z1 + ez*w1], m*18);
-        const c0 = [0.85, 0.26, 0.17, A0], c1 = [0.85, 0.26, 0.17, A1]; trC.set(c0.concat(c0, c1, c0, c1, c1), m*24); m++; }
+      /* 12-11 (8판, 지윤): 지나온 길 대신 지금의 회전 반경 원(빨강). 중심 = 지금 선회 중심(뒤 차축 연장선 위), 반지름 = 앞바퀴까지 거리.
+         슬립각이 커지면 원이 커지고(최대 약 396 m, 거의 직선), 횡력이 빠지면 다시 작아짐. 바닥 무늬 보이는 범위(RGc) 안만 그림 */
+      const qx = at(TB.cx, u), qz = at(TB.cz, u), Rf = Math.hypot(cx - qx, cz - qz), tf0 = Math.atan2(cz - qz, cx - qx);
+      const hsC = (() => { const c2 = (Rf*Rf + Rf*Rf - RGc*RGc)/(2*Rf*Rf); return c2 <= -1 ? Math.PI : Math.acos(Math.min(1, c2)); })(), NC = 600, WC = 0.011, YT = 0.001; let m = 0;
+      for(let i = 0; i < NC; i++){ const a0 = tf0 - hsC + 2*hsC*i/NC, a1 = tf0 - hsC + 2*hsC*(i + 1)/NC, x0 = qx + Rf*Math.cos(a0), z0 = qz + Rf*Math.sin(a0), x1 = qx + Rf*Math.cos(a1), z1 = qz + Rf*Math.sin(a1);
+        const L = Math.hypot(x1 - x0, z1 - z0) || 1, ex = -(z1 - z0)/L*WC, ez = (x1 - x0)/L*WC, g0 = cl((RGc - Math.hypot(x0 - cx, z0 - cz))/1.5), g1 = cl((RGc - Math.hypot(x1 - cx, z1 - cz))/1.5);
+        trP.set([x0 + ex, YT, z0 + ez, x0 - ex, YT, z0 - ez, x1 - ex, YT, z1 - ez, x0 + ex, YT, z0 + ez, x1 - ex, YT, z1 - ez, x1 + ex, YT, z1 + ez], m*18);
+        const c0 = [0.85, 0.26, 0.17, 0.9*g0], c1 = [0.85, 0.26, 0.17, 0.9*g1]; trC.set(c0.concat(c0, c1, c0, c1, c1), m*24); m++; }
       trG.setDrawRange(0, m*6); trG.attributes.position.needsUpdate = trG.attributes.color.needsUpdate = true;
-      /* 라벨: 바퀴 뒤 1.2 m 쯤 길 위 */
-      { const s = u - 1.2/KV2, q = s >= 0 ? gp(at(TB.dd, s), s) : gp(at(TB.dd, s + 1) - D1, s); tTrail.position.set(q[0], 0, q[1]); } }; }
+      /* 라벨: 원 위, 앞바퀴 뒤 2.5 m */
+      { const a = tf0 - Math.sign(TB.ph[NT])*2.5/Rf; tTrail.position.set(qx + Rf*Math.cos(a), 0, qz + Rf*Math.sin(a)); } }; }
   pose(0.45);
   return { root, pose, legends:LG };
 }
