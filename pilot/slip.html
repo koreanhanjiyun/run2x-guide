@@ -28,7 +28,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <li>조향 0.30 rad 고정, 뒤 슬립각은 고려하지 않음 → 선회 중심은 늘 뒤 차축 연장선 위</li>
     <li>바닥 무늬: 처음(횡력 0) 선회 중심(뒤 차축 연장선 위) 둘레 동심원 · 반지름 선 10 cm, 0.5 m마다 진한 선. 중심 고정, 같은 속도로 계속 돎</li>
     <li>빨간 선 = 앞바퀴가 최근 한 주기 동안 지나온 길 (오래될수록 옅음)</li>
-    <li>횡력이 커져 선회 반경이 커지면 차가 바깥 원으로 나가는 만큼 원들이 중심 쪽으로 오그라듦(한 주기 0.81 m), 횡력이 빠지면 멈춤. 주기 사이 끊김 없이 이어짐</li>
+    <li>횡력이 커져 선회 반경이 커지면 차가 바깥 원으로 나가는 만큼 원들이 중심 쪽으로 오그라듦(한 주기 3.05 m, 시험: 최대 머무름 10초 · 주기 18.5초), 횡력이 빠지면 멈춤. 주기 사이 끊김 없이 이어짐</li>
     <li>차 속도는 일정, 횡력만 키움 (실제로는 횡력 = 질량 × 속도² / 반경)</li>
     <li>바깥 바퀴 하중 F<sub>z</sub> → 2F<sub>z</sub>, 슬립각 · 고무 비틀림 · 눌림 크기는 보이게 키움</li></ul>
     <b>그림 2</b><ul>
@@ -49,7 +49,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1210a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1211h"></script>
+<script src="../js/figures/ink-figs.js?v=1211i"></script>
 <script>
   const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
