@@ -1937,10 +1937,9 @@ const INK_FIGS = {
   ],
   load: () => INK_PILOT.load(),   /* 12-12 카드 반영: 하중 이동 그림 2장 (좌 · 우 선회 · 가속 · 제동, 시범 페이지와 같은 정의) */
   tire: () => INK_PILOT.tire(),   /* 12-09 카드 반영: 하중이 실린 타이어 (시범 페이지와 같은 정의) */
-  grip: () => [   /* 12-08: 타이어 카드의 슬립 그림 2장을 「접지와 그립」 카드로 옮김 (두 그림 같은 시계) */
-    { build:kit => TIRE_BUILD(kit, { slip:true }), view:{ target:new THREE.Vector3(1.66, 0.10, 0.58), th:1.6, ph:2.35, r:1.35 }, anim:{ period:9 }, margin:10, px:0.75, controls:false, aria:'아래에서 올려다본 앞바퀴 접지면: 슬립각 α 만큼 휠 평면이 진행 방향에서 돌면 고무가 옆으로 비틀려 횡력 F_y 를 냄 (끌면 회전)' },
-    { build:TIRE_SLIP_BUILD, view:{ target:new THREE.Vector3(-0.83, 0.49, 0), half:0.60, mode:'side' }, anim:{ period:9 }, margin:10, controls:false, fixed:true, aria:'위에서 본 접지면: 슬립각이 커지면 고무가 붙은 채 옆으로 비틀려 횡력을 내고, 뒤쪽부터 미끄러지면 횡력이 더 늘지 않음. 오른쪽은 슬립각–횡력 그래프' },
-  ],
+  grip: () => INK_PILOT.grip(),   /* 12-12 카드 반영: 접지와 그립 (고무 마찰 · 하중 민감도, 시범 페이지와 같은 정의) */
+  slipratio: () => INK_PILOT.long(),   /* 12-12 카드 반영: 슬립률과 종방향 힘 */
+  slipangle: () => INK_PILOT.slip(),   /* 12-12 카드 반영: 슬립각과 횡력 */
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
