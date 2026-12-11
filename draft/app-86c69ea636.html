@@ -19624,7 +19624,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.09°/N·m (두 그림 공통). 보라(바깥)는 늘 위 가운데 정렬 (0 g 에서도 대칭).
      보라(바깥) → 이어서 파랑(안쪽)이 되돌아와, 보라 시작 ~ 파랑 끝 = 회색과 같은 각도 · 반대 방향 (바깥 − 안쪽 = m·a·h). 반지름 선 = 세 원호의 시작 · 끝 */
   const SC = LAT ? 1 : 1.3, R1 = 0.12*SC, R2 = 0.155*SC, R3 = 0.19*SC, KA = 0.09*Math.PI/180;
-  const mO = arc(PUR, R3, 0.008*SC), mI = arc(BLU, R2, 0.008*SC), mA = arc(GRY, R1, 0.008*SC), rad = [0, 1, 2].map(() => bar(0x3a4550, 0.0028));   /* rad = 반지름 방향 기준선 (각도 치수 보조선처럼) */
+  const mO = arc(PUR, R3, 0.008*SC), mI = arc(BLU, R2, 0.008*SC), mA2 = arc(GRY, R2, 0.008*SC), mA3 = arc(GRY, R3, 0.008*SC), rad = [0, 1, 2].map(() => bar(0x3a4550, 0.0028));   /* rad = 반지름 방향 기준선 (각도 치수 보조선처럼) */
   const armH = bar(GRY, 0.012), armO = bar(PUR, 0.012), armI = bar(BLU, 0.012), gL = line(0x9aa3ae);
   const tH = tag(), tCG = tag(), tIn = tag(), tFz = WK.map(tag), tO = tag(), tAO = tag(), tAI = tag(), tS = [0, 1, 2, 3, 4].map(tag);
   const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
@@ -19657,7 +19657,8 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     /* 하중이 늘어난 쪽(가속 땐 뒤) 원호를 가운데 정렬, 그 끝에서 반대쪽 원호가 되돌아옴. 회색 = 그 사이, 넘기는 방향. sg = 넘기는 방향 부호 (가속 땐 반대) */
     const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, sg = Ma < 0 ? -1 : 1, d = dv*sg, MOw = FO*B/2, MIw = FI*B/2, ML = sg > 0 ? MOw : MIw, MU = sg > 0 ? MIw : MOw, mL = sg > 0 ? mO : mI, mU = sg > 0 ? mI : mO;
     const ta = Math.PI/2 + d*KA*ML/2, tb = ta - d*KA*ML, tc = tb + d*KA*MU;   /* tc = ta − d·KA·|Ma| */
-    mA.set(O, tc, ta); mL.set(O, ta, tb); mU.set(O, tb, tc);
+    mL.set(O, ta, tb); mU.set(O, tb, tc);   /* 같은 방향(넘기는 쪽) 모멘트 = 같은 원: 하중이 준 쪽 원호 끝에 회색이 이어 붙음 → 그 원의 두 원호 합 = 하중이 는 쪽 원호 */
+    const onR3 = mU === mO; (onR3 ? mA3 : mA2).set(O, tc, ta); (onR3 ? mA2 : mA3).set(O, ta, ta);
     [ta, tb, tc].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
     tO.position.copy(O); tIn.visible = Math.abs(a) > 0.07;
     if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
