@@ -25,11 +25,11 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   </div>
   <div class="note"><b>그림 (그림용 값)</b><ul>
     <li>가속도 0 → 1.5 g → 0 (한 주기 10 s). 숫자 = 카드 글 예시 값: 330 kg, 무게중심 높이 0.29 m, 트레드 1.2 m, 휠베이스 1.55 m, 앞뒤 무게 50:50</li>
-    <li>선회 하중 이동은 앞뒤 차축에 반씩 나뉜다고 가정 (실제 배분은 앞뒤 롤 강성으로 정해짐)</li>
-    <li>바퀴별 타이어 힘 = 그 바퀴 하중 × a/g (네 바퀴 합 = m·a). 롤 · 피치 각은 보이게 키운 값, 차 형상은 REF4</li></ul></div>
+    <li>하중 숫자 = 한쪽 두 바퀴 합 (선회: 바깥 · 안쪽, 제동: 앞 · 뒤). 모멘트 중심 = 무게중심 바로 아래 노면 점: 넘기는 m·a·h (회색) = 받치는 ΔF·t · ΔF·L (보라). 타이어 힘은 노면에 있어 이 점에 대한 모멘트가 없음</li>
+    <li>차체 변위는 일부러 뺌 (식에 스프링 · 롤 각이 없음). 타이어 힘 · 관성력 화살표는 같은 축척 (타이어 힘 합 = m·a). 차 형상은 REF4</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
     <div class="rt-g"><p class="new">차가 선회 · 가속 · 제동할 때 네 바퀴에 실린 하중은 그대로가 아닙니다. 하중이 바깥 · 앞 · 뒤 바퀴로 옮겨 가는데, 이를 <b>하중 이동</b>이라고 합니다. 스프링 · 안티롤바 같은 서스 부품의 상당수가 이 하중 이동을 다루므로 먼저 알아야 합니다.</p></div>
-    <div class="rt-g"><p class="new">하중이 옮겨 가는 이유는 힘이 걸리는 높이가 다르기 때문입니다.</p><ul class="new"><li><b>힘의 높이가 다름</b>: 차를 돌리고 세우는 타이어 힘은 노면에서 작용하지만, 차의 관성은 무게중심 높이에서 버팁니다.</li><li><b>넘기려는 모멘트</b>: 이 높이 차이 때문에 차를 바깥(선회) · 앞(제동) · 뒤(가속)로 넘기려는 모멘트가 생깁니다.</li><li><b>바퀴 하중이 받침</b>: 그쪽 바퀴 하중이 늘고 반대쪽이 줄어, 그 차이로 이 모멘트를 받칩니다 (그림 1 · 2).</li></ul><div class="rt-eqr new"><div class="eq" data-tex="\Delta F_z = \frac{m\,a_y\,h}{t} \qquad \Delta F_z = \frac{m\,a_x\,h}{L}"></div><p class="sym">m 차량 질량 · a<sub>y</sub>, a<sub>x</sub> 횡 · 종가속도 · h 무게중심 높이 · t 트레드 · L 휠베이스</p></div></div>
+    <div class="rt-g"><p class="new">하중이 옮겨 가는 이유는 힘이 걸리는 높이가 다르기 때문입니다.</p><ul class="new"><li><b>힘의 높이가 다름</b>: 차를 돌리고 세우는 타이어 힘은 노면에서 작용하지만, 차의 관성(관성력 m·a)은 무게중심 높이에서 버팁니다.</li><li><b>넘기는 모멘트</b>: 무게중심 높이 h 에서 걸리는 관성력 m·a 가, 무게중심 바로 아래 노면 점을 중심으로 차를 바깥(선회) · 앞(제동) · 뒤(가속)로 넘기려 합니다. 크기는 m·a·h 입니다.</li><li><b>받치는 모멘트</b>: 그쪽 바퀴들 하중이 ΔF 늘고 반대쪽이 ΔF 줄어, ΔF × 트레드(휠베이스)만큼 반대로 받칩니다.</li><li><b>두 모멘트가 같음</b>: 차가 넘어가지 않으니 두 모멘트는 크기가 같고 방향만 반대입니다 (그림 1 · 2). 여기서 ΔF 가 나옵니다.</li></ul><div class="rt-eqr new"><div class="eq" data-tex="\Delta F_z\,t = m\,a_y\,h \;\Rightarrow\; \Delta F_z = \frac{m\,a_y\,h}{t} \qquad \Delta F_z\,L = m\,a_x\,h \;\Rightarrow\; \Delta F_z = \frac{m\,a_x\,h}{L}"></div><p class="sym">m 차량 질량 · a<sub>y</sub>, a<sub>x</sub> 횡 · 종가속도 · h 무게중심 높이 · t 트레드 · L 휠베이스 · ΔF<sub>z</sub> 한쪽 바퀴들에서 반대쪽으로 옮겨 간 하중</p></div></div>
     <div class="rt-g"><p class="new">하중이 옮겨 가면 눈에 보이는 일이 생깁니다.</p><ul class="new"><li><b>차체가 기욺</b>: 하중이 늘어난 쪽 스프링이 눌려 선회 때는 바깥으로(롤), 제동 때는 앞으로(피치) 기웁니다.</li><li><b>반대쪽 바퀴가 가벼워짐</b>: 옮겨 간 하중이 그 바퀴의 정적 하중만큼 커지면 바퀴가 들립니다.</li></ul></div>
     <div class="rt-g"><p class="new">서스펜션이 바꿀 수 있는 것과 없는 것이 나뉩니다.</p><ul class="new"><li><b>총량</b>: 질량 · 무게중심 높이 · 트레드(휠베이스)로 정해지고, 서스펜션으로는 거의 바뀌지 않습니다.</li><li><b>배분 · 속도</b>: 서스펜션은 이 총량을 앞뒤 차축에 어떻게 나누고 얼마나 빨리 옮길지를 정합니다.</li><li><b>그립과의 관계</b>: 하중이 옮겨 가면 그립이 어떻게 줄어드는지는 접지와 그립 카드에서 봅니다.</li></ul></div>
     <div class="rt-g"><p><b>FS에서는</b> <span class="new">차가 가벼워도 옮겨 가는 하중의 비율은 큽니다. 예를 들어 330 kg, 횡가속도 1.5 g, 무게중심 높이 0.29 m, 트레드 1.2 m이면 안쪽 두 바퀴에서 바깥 두 바퀴로 약 1,170 N, 차 무게(약 3,240 N)의 약 36 %가 옮겨 갑니다. 앞뒤 차축에 반씩 나뉜다면 안쪽 바퀴 하중은 정적 하중(약 810 N)의 약 28 %(약 220 N)까지 줄어듭니다.</span></p></div>
@@ -41,7 +41,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1211v"></script>
+<script src="../js/figures/ink-figs.js?v=1211w"></script>
 <script>
   const F = INK_PILOT.load(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
