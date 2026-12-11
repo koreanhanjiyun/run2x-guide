@@ -30,7 +30,7 @@ function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
     ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<div class="rt-g">${richText(t)}</div>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
-    <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
+    <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd${String(c.fs||'').includes('\n')?' class="dd-rt"':''}>${String(c.fs||'').includes('\n')?richText(c.fs):bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
     ${go.length?`<div class="cp-go"><span class="sec-label">이 부품을 정하는 설계 항목</span><div class="chips">${go.map(id=>`<button type="button" class="chip" data-goto="${id}"><span class="dot" style="background:${pc(IT[id].p)}"></span>${IT[id].s} · ${IT[id].n}</button>`).join('')}</div></div>`:''}
   </div></article>`; }
 
