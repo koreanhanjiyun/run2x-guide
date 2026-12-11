@@ -3952,9 +3952,11 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
 .ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* 카드 설명 블록 수식 아래 기호 설명 (12-10) */
-.cp-desc .eq{margin:.5em 0 .2em}
-.cp-desc .rt-sym{font-size:var(--fs-s);color:var(--muted,#6b7280);margin:0 0 .6em}
+/* 카드 설명 블록 수식 (12-11 지윤: 상자 없이 논문처럼 가운데, 기호 설명은 오른쪽 정렬) */
+.cp-desc .eq{margin:.4em 0 .1em;padding:2px 0;background:none;border:0;border-radius:0;overflow-x:auto;text-align:center}
+.cp-desc .eq mjx-container{text-align:center!important}
+.cp-desc .eq math{text-align:center}
+.cp-desc .rt-sym{font-size:var(--fs-s);color:var(--muted,#6b7280);margin:0 0 .7em;text-align:right}
 </style>
 
 <a class="skip" href="#main">본문으로 건너뛰기</a>
