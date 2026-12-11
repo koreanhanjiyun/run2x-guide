@@ -28,7 +28,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <li>조향 0.30 rad 고정, 뒤 슬립각은 고려하지 않음 → 선회 중심은 늘 뒤 차축 연장선 위</li>
     <li>바닥 무늬: 처음(횡력 0) 선회 중심(뒤 차축 연장선 위) 둘레 동심원 · 반지름 선 10 cm, 0.5 m마다 진한 선. 중심 고정, 같은 속도로 계속 돎</li>
     <li>주황 원 = 지금의 회전 반경(중심 = 지금 선회 중심, 뒤 차축 연장선 위 · 반지름 = 앞바퀴까지). 슬립각이 커지면 5.47 m → 13.66 m(2.5배), 횡력이 빠지면 다시 작아짐. 빨간 선 = 네 바퀴가 지나온 길(라벨 없음)</li>
-    <li>횡력이 커져 선회 반경이 커지면 차가 바깥 원으로 나가는 만큼 원들이 중심 쪽으로 오그라듦(한 주기 1.92 m, 시험: 최대 머무름 10초 · 주기 18.5초), 횡력이 빠지면 멈춤. 주기 사이 끊김 없이 이어짐</li>
+    <li>횡력이 커져 선회 반경이 커지면 차가 바깥 원으로 나가는 만큼 원들이 중심 쪽으로 오그라듦(한 주기 1.48 m, 최대 머무름 8초 · 횡력 0 머무름 5.3초 · 주기 20.8초), 횡력이 빠지면 멈춤. 주기 사이 끊김 없이 이어짐</li>
     <li>차 속도는 일정, 횡력만 키움 (실제로는 횡력 = 질량 × 속도² / 반경)</li>
     <li>상세 타이어 = 오른쪽 앞바퀴(최대 슬립각 10.4°). 지나온 길은 네 바퀴 모두</li><li>하중은 F<sub>z</sub> 고정(횡력만 다룸, 슬립률 카드와 같은 조건). 고무 비틀림 · 눌림 크기는 보이게 키움</li><li>바퀴 라벨(휠 방향 · 진행 방향 · α · 점착 · 미끄럼 · 하중)은 r 4.1 이하로 확대했을 때만, 횡력 · 회전 반경 라벨은 늘</li></ul>
     <b>그림 2</b><ul>
@@ -49,7 +49,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1211s"></script>
+<script src="../js/figures/ink-figs.js?v=1211t"></script>
 <script>
   const F = INK_PILOT.slip(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
