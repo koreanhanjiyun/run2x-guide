@@ -3929,8 +3929,16 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
 .ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* 카드 설명 블록 수식 (12-11 지윤: 상자 없이 논문처럼 가운데, 기호 설명은 오른쪽 정렬) */
-.cp-desc .eq{margin:.4em 0 .1em;padding:2px 0;background:none;border:0;border-radius:0;overflow-x:auto;text-align:center}
-.cp-desc .eq mjx-container{text-align:center!important}
-.cp-desc .eq math{text-align:center}
-.cp-desc .rt-sym{font-size:var(--fs-s);color:var(--muted,#6b7280);margin:0 0 .7em;text-align:right}
+/* 카드 설명 글 (12-11 지윤): desc 한 칸 = 한 묶음(rt-g). 묶음 안은 촘촘히, 묶음 사이는 넓게. 글머리표는 들여씀.
+   수식은 들여쓰기 두 번 자리에 왼쪽 정렬, 기호 설명은 그 오른쪽에 나란히 */
+.cp-desc .rt-g{margin:0 0 1.3em}
+.cp-desc .rt-g:last-child{margin-bottom:0}
+.cp-desc .rt-g p{margin:0 0 .3em}
+.cp-desc .rt-g .rt-ul{margin:.1em 0 .35em;padding-left:2.4em}
+.cp-desc .rt-g .rt-ul li{margin:.1em 0}
+.cp-desc .rt-g > :last-child{margin-bottom:0}
+.cp-desc .eq{margin:.3em 0 .4em;padding:0 0 0 2.4em;background:none;border:0;border-radius:0;overflow-x:auto;text-align:left;font-size:90%}
+.cp-desc .eq mjx-container{text-align:left!important;margin:0!important}
+.cp-desc .rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}
+.cp-desc .rt-eqr .eq{margin:0;flex:none}
+.cp-desc .rt-sym{font-size:12.5px;color:var(--muted,#6b7280);margin:0;line-height:1.5}

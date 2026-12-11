@@ -11,7 +11,9 @@ const bgMark = t => String(t||'').replace(/\[확인 필요\]/g,'<span class="bad
 /* 12-10: '$$ tex $$' 한 줄 = 블록 수식(EQ), 바로 다음 '~ ' 로 시작하는 줄 = 기호 설명 한 줄 */
 const richText = t => { const out=[]; let ul=null; String(t||'').split('\n').forEach(l=>{ const m=l.match(/^\s*-\s+(.*)$/), q=l.match(/^\s*\$\$(.+)\$\$\s*$/), y=l.match(/^\s*~\s+(.*)$/);
     if(m){ if(!ul){ ul=[]; out.push(ul); } ul.push(m[1]); } else { ul=null; if(q) out.push({eq:q[1].trim()}); else if(y) out.push({sym:y[1]}); else if(l.trim()) out.push(l); } });
-  return out.map(x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:x.eq?EQ(x.eq):x.sym?`<p class="rt-sym">${bgMark(x.sym)}</p>`:`<p>${bgMark(x)}</p>`).join(''); };
+  /* 12-11: 수식 + 기호 설명은 한 줄에 나란히(rt-eqr) */
+  const h=x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:x.eq?EQ(x.eq):x.sym?`<p class="rt-sym">${bgMark(x.sym)}</p>`:`<p>${bgMark(x)}</p>`;
+  return out.map((x,i)=>x.eq&&out[i+1]&&out[i+1].sym?`<div class="rt-eqr">${h(x)}${h(out[i+1])}</div>`:x.sym&&i&&out[i-1].eq?'':h(x)).join(''); };
 const compOf = p => (typeof COMP!=='undefined' && COMP[p]) || [];
 const techOf = p => { if(typeof F1_TECH==='undefined') return []; const g=F1_TECH.find(x=>x.sys===p); return g ? g.items : []; };
 const firstSent = t => { const s=String(t||'').replace(/<[^>]+>/g,'').replace(/\[확인 필요\]/g,''); const m=s.match(/^.*?[다요]\./); return (m?m[0]:s).slice(0,90); };
@@ -27,7 +29,7 @@ function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
-    ${c.desc?`<div class="cp-desc">${c.desc.map(richText).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
+    ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<div class="rt-g">${richText(t)}</div>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
     <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
     ${go.length?`<div class="cp-go"><span class="sec-label">이 부품을 정하는 설계 항목</span><div class="chips">${go.map(id=>`<button type="button" class="chip" data-goto="${id}"><span class="dot" style="background:${pc(IT[id].p)}"></span>${IT[id].s} · ${IT[id].n}</button>`).join('')}</div></div>`:''}
   </div></article>`; }
