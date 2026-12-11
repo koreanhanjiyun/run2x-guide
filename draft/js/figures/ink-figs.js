@@ -2801,9 +2801,6 @@ function GRIP_TIRE_BUILD(kit, opt){
     CH.root.matrix.copy(new T.Matrix4().makeTranslation(cx, 0, cz).multiply(new T.Matrix4().makeRotationY(Math.PI)).multiply(new T.Matrix4().makeTranslation(-c0.x, 0, -c0.z))); upd();
     root.matrixAutoUpdate = false; root.matrix.copy(new T.Matrix4().makeTranslation(cx, 0, cz).multiply(new T.Matrix4().makeRotationY(-yF)).multiply(new T.Matrix4().makeTranslation(-cx, 0, -cz))); root.matrixWorldNeedsUpdate = true;   /* 상세 타이어를 조향각만큼 */
     const WK = ['FL', 'RL', 'RR'], PW = {}; WK.forEach(q => { const p = sl(C4[q].cg); PW[q] = [p.x, p.z]; });
-    /* 12-11 (지윤 (나)): 나머지 세 바퀴도 같은 상세 타이어(mkTire). 코너 자리 · 방향으로 옮긴 그룹. 앞 왼쪽 = 오른쪽 앞과 같은 슬립각 · 횡력(안쪽 바퀴 기하 차이는 무시), 뒤 = 슬립각 0 · 횡력 0 */
-    const XT = {}, S0 = GRIP_C.at(0); WK.forEach(q => { C4[q].spin.visible = false; const g = new T.Group(); g.matrixAutoUpdate = false; kit.scene.add(g);
-      const pq = sl(C4[q].cg), yq = yaw(C4[q]); g.matrix.copy(new T.Matrix4().makeTranslation(pq.x, 0, pq.z).multiply(new T.Matrix4().makeRotationY(-yq)).multiply(new T.Matrix4().makeTranslation(-cx, 0, -cz))); g.matrixWorldNeedsUpdate = true; XT[q] = mkTire(g); });
     const Pf = [cx, cz], Pr = [(PW.RL[0] + PW.RR[0])/2, (PW.RL[1] + PW.RR[1])/2];
     const SS = {}; WK.forEach(q => { const c = C4[q], ctr = sl(c.cg), lp = c.spin.worldToLocal(kit.scene.localToWorld(ctr.clone().add(V(0, -0.2, 0))));   /* 앞으로 구를 때 바닥 점이 뒤(+x)로 가는 회전 부호 */
       c.set(0, 0, 0, 0, 0.05, ST[q]); upd(); const p = kit.scene.worldToLocal(c.spin.localToWorld(lp.clone())); c.set(0, 0, 0, 0, 0, ST[q]); upd(); SS[q] = p.x > ctr.x ? 1 : -1; });
@@ -2844,7 +2841,7 @@ function GRIP_TIRE_BUILD(kit, opt){
     const G0 = [TB.gx, TB.gz], RGc = 9.0;   /* 12-11: 바닥 보이는 반경 3.4 → 9 m (지윤: 많이 넓게) */
     carPose = (u, SC) => {
       if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
-      WK.forEach(q => { const a = at(TB[q], u) + kN*AE[q]; C4[q].set(0, 0, 0, 0, a, ST[q]); XT[q].upd(q === 'FL' ? SC : S0, Math.abs(a)); });
+      WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
       /* 12-11 (7판, 지윤 그림): 회색 원 무늬 = 처음(횡력 0) 선회 중심(뒤 차축 연장선 위)에 화면 고정, 처음 각속도(차 속도 / R0)로 일정하게 돎.
          슬립각으로 선회 반경이 커져 차가 바깥 원으로 나가는 만큼(TB.dd, 쌓임), 차를 옮기는 대신 원들이 중심 쪽으로 오그라듦(동심원 반지름 − S).
          (7판의 지나온 길은 8판에서 회전 반경 원으로 바뀜) */
