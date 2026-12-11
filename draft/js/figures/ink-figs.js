@@ -3326,7 +3326,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     tCG.position.copy(CG);
     const hb = LAT ? 't/2' : 'L/2', tx = [LAT ? LOADTR.latPhase(u) + ' ' + Math.abs(a).toFixed(2) + ' g · ΔF ' + nm(Math.abs(dF)) + ' N' : LOADTR.phase(u) + ' ' + Math.abs(a).toFixed(2) + ' g · ' + nm(ANG.v(u)*3.6) + ' km/h · ΔF ' + nm(Math.abs(dF)) + ' N',
       (LAT ? '오른쪽' : '앞') + ' 바퀴 N·' + hb + ' = ' + nm(MOw) + ' N·m', (LAT ? '왼쪽' : '뒤') + ' 바퀴 N·' + hb + ' = ' + nm(MIw) + ' N·m', '관성력 m·a·h = ' + nm(Math.abs(Ma)) + ' N·m',
-      LAT ? '회전 속도 바깥 : 안쪽 = ' + ((1 + KW*Math.abs(LOADTR.lat(u)))/(1 - KW*Math.abs(LOADTR.lat(u)))).toFixed(2) : ''];
+      ''];   /* 12-12: 회전 속도 비 줄 뺌 */
     const top = LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0), dy = LAT ? 0.1 : 0.12;
     tS.forEach((o, k) => { o.position.copy(top).add(V(0, -dy*k, 0)); o.visible = !!tx[k]; if(LG[10 + k].el) LG[10 + k].el.textContent = tx[k]; }); }   /* 화면 왼쪽 위 숫자 줄 (색 = 원호 색) */
   const LG = [
