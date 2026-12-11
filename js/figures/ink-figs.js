@@ -3266,16 +3266,19 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
       m.onBeforeRender = (r, s, cam) => { cgS.quaternion.copy(cam.quaternion); cgS.updateMatrixWorld(true); }; });
     const ring = new T.Mesh(new T.RingGeometry(cr*0.9, cr*1.08, 32), mm(0x161b26)); ring.renderOrder = 32; cgS.add(ring); }
   { const d = new T.Mesh(new T.SphereGeometry(0.014, 16, 12), mat(0x161b26)); d.renderOrder = 34; d.position.copy(O); root.add(d); }   /* O 점 */
-  const GRY = 0x5b6270, PUR = 0x6a3fb5;
-  const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(() => arrow(PUR, 0.012)), inA = arrow(GRY, 0.013);
-  const SC = LAT ? 1 : 1.3, RA = 0.10*SC, RB = 0.15*SC, mOv = arc(GRY, RA, 0.008*SC), mRs = arc(PUR, RB, 0.008*SC);
-  const armH = bar(GRY, 0.012), armT = bar(PUR, 0.012), gL = line(0x9aa3ae);
-  const tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tSum = tag(), tFz = WK.map(tag), tOv = tag(), tRs = tag(), tO = tag(), tSum2 = tag(), tSum3 = tag();
-  const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
+  const GRY = 0x5b6270, PUR = 0x6a3fb5, BLU = 0x2f7fd0;   /* 회색 = 관성력 몫, 보라 = 바깥(앞) 바퀴 몫, 파랑 = 안쪽(뒤) 바퀴 몫 */
   const OZ = -1;   /* 바깥 = -z 쪽(차 오른쪽 바퀴 FR · RR) */
-  const R0 = SUSP_W.R0;
   /* 보이는 바퀴 = 겹친 앞뒤(선회) · 좌우(제동) 중 카메라 쪽 하나. 그 바퀴에 한쪽 두 바퀴 합을 표시 */
   const VIS = q => LAT ? q[0] === 'R' : q[1] === 'L', SIDE = q => LAT ? ((q[1] === 'L' ? 1 : -1)*OZ) : (q[0] === 'F' ? 1 : -1);   /* +1 = 늘어나는 쪽(바깥 · 앞) */
+  const WC = q => SIDE(q) > 0 ? PUR : BLU, hex = c => '#' + c.toString(16).padStart(6, '0');
+  const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(q => arrow(WC(q), 0.012)), inA = arrow(GRY, 0.013);
+  /* 모멘트 원호 (O 중심): 각도 ∝ 모멘트 크기, KA = 0.165°/N·m (두 그림 공통). 위(기준선)에서 바깥 몫 → 안쪽 몫 → 관성력 몫 순으로 이어 그리면 기준선으로 돌아옴 (합 = 0) */
+  const SC = LAT ? 1 : 1.3, R1 = 0.12*SC, R2 = 0.155*SC, R3 = 0.19*SC, KA = 0.165*Math.PI/180;
+  const mO = arc(PUR, R3, 0.008*SC), mI = arc(BLU, R2, 0.008*SC), mA = arc(GRY, R1, 0.008*SC), rad = [0, 1, 2].map(() => bar(0x3a4550, 0.0028));   /* rad = 반지름 방향 기준선 (각도 치수 보조선처럼) */
+  const armH = bar(GRY, 0.012), armO = bar(PUR, 0.012), armI = bar(BLU, 0.012), gL = line(0x9aa3ae);
+  const tH = tag(), tCG = tag(), tIn = tag(), tFz = WK.map(tag), tO = tag(), tAO = tag(), tAI = tag(), tS = [0, 1, 2, 3, 4].map(tag);
+  const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
+  const R0 = SUSP_W.R0;
   /* 바퀴 회전각: 제동 = 감속도를 적분해 회전이 느려짐(최대 60 % 감소), 0.95 이후 가속도 0 구간에서 처음 속도로 되돌아감(반복용). 한 주기 회전 = 정수 바퀴 → 이음매 없음 */
   const ANG = (() => { const N = 2000, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }, I = new Float64Array(N + 1), F = new Float64Array(N + 1);
     for(let k = 1; k <= N; k++){ const u = k/N; I[k] = I[k - 1] + (u <= 0.95 ? LOADTR.e(u) : 0)/N; }
@@ -3285,44 +3288,45 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     return u => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return -w*(F[k] + (F[k + 1] - F[k])*(x - k)); }; })();
   /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 179 : 157 (= 1.1401) */
   const RSK = 9.125, MI = 157, MO = 179;
+  const nm = v => Math.round(v).toLocaleString('ko-KR');
   function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = ANG(u);
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
     if(LAT) WK.forEach(q => { CH.corners[q].spin.rotation.z = -2*Math.PI*(SIDE(q) > 0 ? MO : MI)/NG*u; });   /* 선회: 바깥 바퀴가 더 빨리 돎 (한 주기 = 홈 정수 칸 → 이음매 없음) */
-    const B = LAT ? LOADTR.T : LOADTR.L, Mo = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Mo/B;   /* 넘기는 모멘트 m·a·h = 받치는 모멘트 ΔF·t(L) */
-    const cp = [];
+    const B = LAT ? LOADTR.T : LOADTR.L, Ma = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Ma/B;   /* 관성력 몫 m·a·h = ΔF·t(L) */
+    let cO, cI, FO = 0, FI = 0;
     WK.forEach((q, i) => { const vis = VIS(q), s = SIDE(q), Fs = W2 + s*dF; fz[i].g.visible = tFz[i].visible = vis; if(!vis) return;   /* 글 표시는 ink3d 가 obj.visible 로 정함 */
-      const p = C[i].p, c = V(p.x, 0, p.z), o = c.clone().add(V(0, -KF*Fs, 0)); cp.push(c);   /* 수직력: 노면 아래에서 접지면 중앙으로, 화살촉 = 접지면 중앙 */
+      const p = C[i].p, c = V(p.x, 0, p.z), o = c.clone().add(V(0, -KF*Fs, 0)); if(s > 0){ cO = c; FO = Fs; } else { cI = c; FI = Fs; }   /* 수직력: 노면 아래에서 접지면 중앙으로, 화살촉 = 접지면 중앙 */
       fz[i].set(o, c); tFz[i].position.copy(o);
-      if(LG[4 + i].el) LG[4 + i].el.textContent = (LAT ? (s > 0 ? '바깥 ' : '안쪽 ') : (s > 0 ? '앞 ' : '뒤 ')) + Math.round(Fs).toLocaleString('ko-KR') + ' N'; });
-    armT.set(cp[0], cp[1]); { const k = LAT ? 0.15 : 0.82; tD.position.copy(cp[0]).lerp(cp[1], k); }   /* 팔 t · L = 두 접지점 사이 */
+      if(LG[4 + i].el) LG[4 + i].el.textContent = (LAT ? (s > 0 ? '바깥 ' : '안쪽 ') : (s > 0 ? '앞 ' : '뒤 ')) + nm(Fs) + ' N'; });
+    armO.set(O, cO); armI.set(O, cI); tAO.position.copy(O).lerp(cO, 0.62); tAI.position.copy(O).lerp(cI, 0.62);   /* 팔 t/2 · L/2 = O → 각 접지점 */
     armH.set(O, CG); tH.position.set(CG.x, CG.y*0.72, CG.z);   /* 팔 h = O → 무게중심 */
     const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KF*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a, 무게중심에서 */
     inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).addScaledVector(fin, 0.5);   /* 글 = 화살표 가운데 위 */
-    /* 모멘트 원호: 크기 ∝ e (최대 270°, 열린 쪽 = 아래). 넘기는 쪽 = 관성력 방향으로 위가 넘어가는 회전 */
-    const sw = 1.5*Math.PI*e, dv = LAT ? (OZ < 0 ? 1 : -1) : -1;   /* dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽) */
-    mOv.set(O, Math.PI/2 - dv*sw/2, Math.PI/2 + dv*sw/2); mRs.set(O, Math.PI/2 + dv*sw/2, Math.PI/2 - dv*sw/2);
-    tOv.position.copy(P(O, RA, Math.PI/2 + dv*sw/2)); tRs.position.copy(P(O, RB, Math.PI/2 - dv*sw/2));
-    const nm = v => Math.round(v).toLocaleString('ko-KR');
-    if(LG[9].el) LG[9].el.textContent = 'm·a·h'; if(LG[10].el) LG[10].el.textContent = 'ΔF·' + (LAT ? 't' : 'L');
-    tOv.visible = tRs.visible = tIn.visible = e > 0.05;
-    tO.position.copy(O);
+    /* 세 모멘트 (O 기준). dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽). 바깥 몫 = 받침(−dv), 안쪽 몫 · 관성력 몫 = 넘김(+dv) */
+    const dv = LAT ? (OZ < 0 ? 1 : -1) : -1, MOw = FO*B/2, MIw = FI*B/2, t0 = Math.PI/2, t1 = t0 - dv*KA*MOw, t2 = t1 + dv*KA*MIw, t3 = t2 + dv*KA*Ma;   /* t3 = t0 (MOw − MIw = Ma) */
+    mO.set(O, t0, t1); mI.set(O, t1, t2); mA.set(O, t2, t3);
+    [t0, t1, t2].forEach((th, k) => rad[k].set(O, P(O, R3 + 0.035*SC, th)));
+    tO.position.copy(O); tIn.visible = e > 0.05;
     if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
     tCG.position.copy(CG);
-    if(LG[0].el) LG[0].el.textContent = (LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N';
-    if(LG[12].el) LG[12].el.textContent = 'm·a·h = ΔF·' + (LAT ? 't' : 'L') + ' = ' + nm(Mo) + ' N·m';
-    tSum.position.copy(LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0)); tSum2.position.copy(tSum.position).add(V(0, LAT ? -0.1 : -0.12, 0)); tSum3.position.copy(tSum.position).add(V(0, -0.2, 0)); tSum3.visible = LAT; }   /* 화면 왼쪽 위, 두 줄 */
+    const hb = LAT ? 't/2' : 'L/2', tx = [(LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N',
+      (LAT ? '바깥' : '앞') + ' 바퀴 N·' + hb + ' = ' + nm(MOw) + ' N·m', (LAT ? '안쪽' : '뒤') + ' 바퀴 N·' + hb + ' = ' + nm(MIw) + ' N·m', '관성력 m·a·h = ' + nm(Ma) + ' N·m',
+      LAT ? '회전 속도 바깥 : 안쪽 = ' + ((RSK + LOADTR.T/2)/(RSK - LOADTR.T/2)).toFixed(2) : ''];
+    const top = LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0), dy = LAT ? 0.1 : 0.12;
+    tS.forEach((o, k) => { o.position.copy(top).add(V(0, -dy*k, 0)); o.visible = !!tx[k]; if(LG[10 + k].el) LG[10 + k].el.textContent = tx[k]; }); }   /* 화면 왼쪽 위 숫자 줄 (색 = 원호 색) */
   const LG = [
-    { obj:tSum, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
-    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? 12 : -14, end:LAT },
-    { obj:tIn, text:'관성력 m·a', color:'#5b6270', anchor:[0, 0, 0], dx:-34, dy:-19 },
-    { obj:tH, text:'h', color:'#5b6270', anchor:[0, 0, 0], dx:8, dy:0 },
-  ].concat(WK.map(q => { const L = LAT ? SIDE(q) < 0 : SIDE(q) > 0; return { obj:null, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:L ? -6 : 6, dy:-2, end:L }; }), [
-    { obj:tD, text:LAT ? 't' : 'L', color:'#6a3fb5', anchor:[0, 0, 0], dx:-3, dy:16 },
-    { obj:tOv, text:'', color:'#5b6270', anchor:[0, 0, 0], dx:LAT ? 6 : -6, dy:8, end:!LAT },   /* 넘기는 모멘트 화살촉 = 바깥(선회, 화면 오른쪽) · 앞(제동, 화면 왼쪽) */
-    { obj:tRs, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:LAT ? -6 : 6, dy:8, end:LAT },
     { obj:tO, text:'O', color:'#1d2433', anchor:[0, 0, 0], dx:-4, dy:14 },
-    { obj:tSum2, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
-    { obj:tSum3, text:'회전 속도 바깥 : 안쪽 = ' + ((RSK + LOADTR.T/2)/(RSK - LOADTR.T/2)).toFixed(2), color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? 12 : -14, end:LAT },
+    { obj:tIn, text:'관성력 m·a', color:hex(GRY), anchor:[0, 0, 0], dx:-34, dy:-19 },
+    { obj:tH, text:'h', color:hex(GRY), anchor:[0, 0, 0], dx:8, dy:0 },
+  ].concat(WK.map(q => { const L = LAT ? SIDE(q) < 0 : SIDE(q) > 0; return { obj:null, text:'', color:hex(WC(q)), anchor:[0, 0, 0], dx:L ? -6 : 6, dy:-2, end:L }; }), [
+    { obj:tAO, text:LAT ? 't/2' : 'L/2', color:hex(PUR), anchor:[0, 0, 0], dx:-8, dy:15 },
+    { obj:tAI, text:LAT ? 't/2' : 'L/2', color:hex(BLU), anchor:[0, 0, 0], dx:-8, dy:15 },
+    { obj:tS[0], text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tS[1], text:'', color:hex(PUR), anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tS[2], text:'', color:hex(BLU), anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tS[3], text:'', color:hex(GRY), anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tS[4], text:'', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
   ]);
   WK.forEach((q, i) => { LG[4 + i].obj = tFz[i]; });
   pose(0.45);
