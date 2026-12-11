@@ -18819,7 +18819,7 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
       /* travel = 댐퍼 눌림(+) · 늘어남(-), cam = 바퀴의 땅 기준 캠버 각(rad, 왼쪽 좌표: + = 위가 바깥) */
       return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:tr }; }
     const c00 = set(0, 0, 0, 0, 0);
-    return { set, push, bc, shU, shL, coil, arm, cam0:c00.cam, h0, G, kn, cg, spin }; }
+    return { set, push, bc, shU, shL, coil, arm, cam0:c00.cam, h0, G, kn, cg, spin, DIN, DO0 }; }   /* DIN · DO0 = 댐퍼 두 눈 (코너 묶음 좌표) */
   const FL = corner(1, true, CF), FR = corner(-1, false, CF), RL = corner(1, false, CR), RR = corner(-1, false, CR);
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
@@ -19560,6 +19560,13 @@ const LOADTR = { PER:10, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
   e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); } };
 function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
   const xF = SUSP_W.F[0], xR = SUSP_W.R[0], xm = (xF + xR)/2, CH = CHASSIS_BUILD(kit, 3, { bare:true, pivotX:xm }), root = CH.root;
+  /* 스프링 · 댐퍼 → 같은 두 눈 사이 쇠막대(일자 판): 서스펜션이 움직이지 않는 강체 차임을 보임 */
+  { const sM = kit.toon(0x7d8591);
+    Object.values(CH.corners).forEach(c => { [c.shU, c.shL, c.coil].forEach(g => { g.visible = false; });
+      const A = c.DIN, B = c.DO0, d = B.clone().sub(A), L = d.length(), g = new T.Group();
+      g.add(new T.Mesh(new T.BoxGeometry(0.012, L, 0.026).translate(0, L/2, 0), sM));
+      [0, L].forEach(y => g.add(new T.Mesh(new T.CylinderGeometry(0.017, 0.017, 0.014, 20).rotateZ(Math.PI/2).translate(0, y, 0), sM)));   /* 양 끝 눈 */
+      g.position.copy(A); g.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); c.G.add(g); }); }
   const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
   /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
   const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
