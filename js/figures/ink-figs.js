@@ -3217,15 +3217,16 @@ function GRIP_ROLL_BUILD(kit){
    - 수직력 = 한쪽 두 바퀴 합(선회: 바깥 · 안쪽, 제동: 앞 · 뒤), 접지면 중앙에서 위로. 앞뒤 배분 가정 없음
    - 숫자 = 카드 글의 예시 값 (330 kg, h 0.29 m, t 1.2 m, L 1.55 m). 힘 화살표는 모두 같은 축척
    ============================================================ */
-const LOADTR = { PER:16, SLOW:17/27, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
-  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); },
-  /* 한 주기 16 s (12-12: 10 → 16 → 21 → 16 s, 구간 사이 직진 · 정지를 줄이고 선회 · 가속 · 제동을 길게). SLOW = 종방향 물리 시간 / 화면 시간 (최고 속도 100 km/h 유지 = 약 1.6 배 느린 화면). pl = 오르기 r · 유지 h · 내리기 r (smoothstep, 넓이 = r + h) */
+const LOADTR = { PER:16, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
+  /* 한 주기 16 s, 두 그림 같은 시간 배분 (12-12): 처음 0.5 s → 첫 구간 0.5–7 s (6.5 s) → 사이 7–8.5 s (1.5 s) → 둘째 구간 8.5–15 s (6.5 s) → 끝 15–16 s (1 s).
+     각 구간 = 오르기 1 s · 유지 4.5 s · 내리기 1 s. pl = 오르기 r · 유지 h · 내리기 r (smoothstep, 넓이 = r + h) */
   pl(s, s0, r, h){ const sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < s0 + r ? sm((s - s0)/r) : s < s0 + r + h ? 1 : 1 - sm((s - s0 - r - h)/r); },
-  /* 종방향 (화면 시간): 정지 0–1.5 s → 가속 1.5–7 s (최대 1.0 g) → 정속 → 제동 10.5–14.5 s (최대 1.5 g) → 정지.
-     부호 + = 감속(하중 앞으로), − = 가속(하중 뒤로). 넓이 같음: 1.0 × (1 + 3.5) = 1.5 × (1 + 2) = 4.5 g·s(화면) × SLOW = 17/6 g·s(물리) → 최고 100 km/h, 끝 속도 0 */
-  ax(u){ const s = u*this.PER; return -1.0*this.pl(s, 1.5, 1, 3.5) + 1.5*this.pl(s, 10.5, 1, 2); },
-  phase(u){ const s = u*this.PER; return s < 1.5 ? '정지' : s < 7 ? '가속' : s < 10.5 ? '정속' : s < 14.5 ? '제동' : '정지'; },
-  /* 횡방향: 직진 0–0.5 s → 좌회전 0.5–7 s → 직진 → 우회전 8.5–15 s → 직진. 부호 + = 좌회전 (하중 오른쪽으로), 최대 1.0 (× A = 1.5 g) */
+  /* 종방향: 정지 → 가속 (최대 1.0 g) → 정속 → 제동 (최대 1.5 g) → 정지. 부호 + = 감속(하중 앞으로), − = 가속(하중 뒤로).
+     가속 · 제동 화면 시간이 같아도 끝 속도 0 · 최고 100 km/h 가 되게 느린 화면 배수를 구간별로: 가속 · 정속 KA (약 1.9 배 느림), 제동 KB (약 2.9 배 느림, 제동 오르기 1 s 동안 이어 바꿈). KB 는 ANG 에서 넓이 같게 풀어 구함 */
+  KA:(17/6)/5.5,
+  ax(u){ const s = u*this.PER; return -1.0*this.pl(s, 0.5, 1, 4.5) + 1.5*this.pl(s, 8.5, 1, 4.5); },
+  phase(u){ const s = u*this.PER; return s < 0.5 ? '정지' : s < 7 ? '가속' : s < 8.5 ? '정속' : s < 15 ? '제동' : '정지'; },
+  /* 횡방향: 직진 → 좌회전 → 직진 → 우회전 → 직진. 부호 + = 좌회전 (하중 오른쪽으로), 최대 1.0 (× A = 1.5 g) */
   lat(u){ const s = u*this.PER; return this.pl(s, 0.5, 1, 4.5) - this.pl(s, 8.5, 1, 4.5); },
   latPhase(u){ const s = u*this.PER; return s < 0.5 ? '직진' : s < 7 ? '좌회전' : s < 8.5 ? '직진' : s < 15 ? '우회전' : '직진'; } };
 function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
@@ -3292,9 +3293,11 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const R0 = SUSP_W.R0;
   /* 바퀴 회전각: 제동 = 감속도를 적분해 회전이 느려짐(최대 90 % 감소), 0.95 이후 가속도 0 구간에서 처음 속도로 되돌아감(반복용). 한 주기 회전 = 정수 바퀴 → 이음매 없음 */
   /* 종방향 바퀴: 차 속도 v = 가속도 적분 (정지에서 시작 · 정지로 끝), 회전각 ∝ 간 거리. 화면 회전 = 실제의 약 1/15 (정수 바퀴로 맞춰 이음매 없음) */
-  const ANG = (() => { const N = 6000, dt = LOADTR.PER*LOADTR.SLOW/N, Vv = new Float64Array(N + 1), D = new Float64Array(N + 1);
-    for(let k = 1; k <= N; k++){ Vv[k] = Math.max(0, Vv[k - 1] - LOADTR.G*0.5*(LOADTR.ax((k - 1)/N) + LOADTR.ax(k/N))*dt); D[k] = D[k - 1] + 0.5*(Vv[k - 1] + Vv[k])*dt; }
-    const n = Math.max(1, Math.round(D[N]/(2*Math.PI*R0)/10)), c = 2*Math.PI*n/D[N], at = (A, u) => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return A[k] + (A[k + 1] - A[k])*(x - k); };
+  const ANG = (() => { const N = 6000, ds = LOADTR.PER/N, Vv = new Float64Array(N + 1), D = new Float64Array(N + 1), sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); };
+    let Pb = 0, Q = 0; for(let k = 0; k < N; k++){ const s = k*ds, p = LOADTR.pl(s, 8.5, 1, 4.5); Pb += p*ds; Q += p*sm(s - 8.5)*ds; }
+    const KA = LOADTR.KA, KB = ((17/6)/1.5 - KA*(Pb - Q))/Q, kf = s => KA + (KB - KA)*sm(s - 8.5);   /* 제동 넓이 1.5 × ∫ pl · k = 17/6 g·s 가 되게 KB 풀기 */
+    for(let k = 1; k <= N; k++){ const dt = 0.5*(kf((k - 1)*ds) + kf(k*ds))*ds; Vv[k] = Math.max(0, Vv[k - 1] - LOADTR.G*0.5*(LOADTR.ax((k - 1)/N) + LOADTR.ax(k/N))*dt); D[k] = D[k - 1] + 0.5*(Vv[k - 1] + Vv[k])*dt; }
+    const n = Math.max(1, Math.round(D[N]/(2*Math.PI*R0)/8)), c = 2*Math.PI*n/D[N], at = (A, u) => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return A[k] + (A[k + 1] - A[k])*(x - k); };
     return { ang:u => LAT ? -2*Math.PI*u*7 : -c*at(D, u), v:u => at(Vv, u) }; })();
   /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 48 : 42 (= 1.143, 빨간 홈 주기 6 칸의 배수라 이음매 없음), 초당 홈 4.2 ~ 4.8 칸으로 느리게 */
   const RSK = 9.125, KW = (LOADTR.T/2)/RSK, NB = 114;   /* 16 s 에 홈 114 칸 = 초당 약 7.1 칸 */   /* 바깥 · 안쪽 바퀴 속도 = 1 ± KW × (횡가속도 비율), 최대 비 (1 + KW)/(1 − KW) = 1.14. NB = 한 주기 기본 홈 칸 수 (빨간 홈 주기 6 의 배수) */
