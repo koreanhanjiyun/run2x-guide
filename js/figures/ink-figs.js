@@ -3211,30 +3211,34 @@ function GRIP_ROLL_BUILD(kit){
   return { root, pose, legends:LG };
 }
 /* ============================================================
-   「하중 이동」 카드 시안 (12-11): REF4 차, 그림 1 = 선회(뒤에서 비스듬히), 그림 2 = 제동(옆에서)
-   - 가속도 a 가 0 → 1.5 g → 0. 타이어 힘(노면 높이) · 관성력(무게중심 높이 h)이 짝을 이뤄 차를 넘기려 함 → 바퀴 하중이 그쪽으로 옮겨 가 받침
-   - 하중 · 힘 숫자 = 카드 글의 예시 값 (330 kg, h 0.29 m, t 1.2 m, L 1.55 m, 앞뒤 50:50, 선회 하중 이동도 앞뒤 50:50 가정). 그림 차는 REF4 형상
-   - 바퀴별 타이어 힘 = 그 바퀴 하중 × a/g (네 바퀴가 같은 비율로 씀 → 합 = m·a). 롤 · 피치 각은 보이게 키운 그림용 값
+   「하중 이동」 카드 시안 (12-11 · 12-12 개정): REF4 차, 그림 1 = 선회(정후방), 그림 2 = 제동(정좌측)
+   - 가속도 a 가 0 → 1.5 g → 0. 차체 변위 없음(식에 스프링 · 롤이 없으므로), 바퀴만 굴러감
+   - 모멘트 중심 O = 무게중심 바로 아래 노면 점. 넘기는 모멘트 m·a·h (회색: 팔 h + 관성력) = 받치는 모멘트 ΔF·t · ΔF·L (보라: 팔 t · L + 수직력)
+   - 수직력 = 한쪽 두 바퀴 합(선회: 바깥 · 안쪽, 제동: 앞 · 뒤), 접지면 중앙에서 위로. 앞뒤 배분 가정 없음
+   - 숫자 = 카드 글의 예시 값 (330 kg, h 0.29 m, t 1.2 m, L 1.55 m). 힘 화살표는 모두 같은 축척
    ============================================================ */
 const LOADTR = { PER:10, M:330, G:9.807, H:0.29, T:1.2, L:1.55, A:1.5,
   e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 5 ? sm((s - 1)/2.5) : 1 - sm((s - 7)/2.5); } };
-/* 12-11 개정: 차체 변위 없음(식에 스프링 · 롤이 없으므로). 무게중심 아래 노면 점 O 에 대한 두 모멘트가 같은 크기 · 반대 방향으로 자람
-   - 넘기는 모멘트 = m·a·h (관성력 × 무게중심 높이), 받치는 모멘트 = ΔF·t (선회) · ΔF·L (제동). 타이어 힘은 노면(O 높이)이라 O 에 대한 모멘트 없음
-   - 하중 숫자 = 한쪽 두 바퀴 합(선회: 바깥 · 안쪽, 제동: 앞 · 뒤) → 앞뒤 배분 가정이 필요 없음 */
 function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brake', { T } = kit, V = (...a) => new T.Vector3(...a), Y = V(0, 1, 0);
   const xF = SUSP_W.F[0], xR = SUSP_W.R[0], xm = (xF + xR)/2, CH = CHASSIS_BUILD(kit, 3, { bare:true, pivotX:xm }), root = CH.root;
-  const arrow = (col, r, top) => { const m = new T.MeshBasicMaterial({color:col, depthTest:!top, depthWrite:false}), g = new T.Group(), hl = r*7,
+  const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
+  /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
+  const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
       sh = new T.Mesh(new T.CylinderGeometry(r, r, 1, 12).translate(0, 0.5, 0), m), hd = new T.Mesh(new T.ConeGeometry(r*2.6, hl, 16).translate(0, -hl/2, 0), m);
-    sh.renderOrder = hd.renderOrder = top ? 30 : 5; g.add(sh, hd); root.add(g);
-    return { g, set(a, b){ const d = b.clone().sub(a), L = d.length(); g.visible = L > hl*1.2; if(!g.visible) return; g.position.copy(a); g.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1/L)); sh.scale.set(1, L - hl*0.9, 1); hd.position.set(0, L, 0); } }; };
-  const line = (col, dash) => { const l = new T.Line(new T.BufferGeometry().setFromPoints([V(), V()]), dash ? new T.LineDashedMaterial({color:col, dashSize:0.025, gapSize:0.018, depthTest:false}) : new T.LineBasicMaterial({color:col, depthTest:false}));
-    l.renderOrder = 29; root.add(l); return { set(pts){ l.geometry.setFromPoints(pts); if(dash) l.computeLineDistances(); } }; };
+    sh.renderOrder = hd.renderOrder = 30; g.add(sh, hd); root.add(g);
+    return { g, set(a, b){ const d = b.clone().sub(a), L = d.length(); g.visible = L > 0.004; if(!g.visible) return; const k = Math.min(1, L/(hl*1.2));
+      g.position.copy(a); g.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1/L)); hd.scale.setScalar(k); sh.scale.set(1, Math.max(0.001, L - hl*0.9*k), 1); hd.position.set(0, L, 0); } }; };
+  /* 모멘트 팔: 굵은 막대 */
+  const bar = (col, r) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, 1, 12).translate(0, 0.5, 0), mat(col)); m.renderOrder = 28; root.add(m);
+    return { set(a, b){ const d = b.clone().sub(a), L = d.length(); m.position.copy(a); m.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1/L)); m.scale.set(1, L, 1); } }; };
+  const line = col => { const l = new T.Line(new T.BufferGeometry().setFromPoints([V(), V()]), new T.LineBasicMaterial({color:col, depthTest:false}));
+    l.renderOrder = 27; root.add(l); return { set(pts){ l.geometry.setFromPoints(pts); } }; };
   const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
-  /* 모멘트 화살표: O 중심 원호(관) + 끝 화살촉. 평면 = U(선회 z · 제동 x) – y */
+  /* 모멘트 기호: O 중심 작은 원호(관) + 끝 화살촉. 평면 = U(선회 z · 제동 x) – y */
   const U = LAT ? V(0, 0, 1) : V(1, 0, 0), P = (O, R, th) => O.clone().addScaledVector(U, R*Math.cos(th)).addScaledVector(Y, R*Math.sin(th));
-  const arc = (col, R, r) => { const m = new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false}), tb = new T.Mesh(new T.BufferGeometry(), m), hl = r*7,
+  const arc = (col, R, r) => { const m = mat(col), tb = new T.Mesh(new T.BufferGeometry(), m), hl = r*7,
       hd = new T.Mesh(new T.ConeGeometry(r*2.8, hl, 16).translate(0, -hl/2, 0), m); tb.renderOrder = hd.renderOrder = 33; root.add(tb, hd);
-    return { set(O, a0, a1){ const on = Math.abs(a1 - a0) > 0.12; tb.visible = hd.visible = on; if(!on) return; const sg = Math.sign(a1 - a0), b1 = a1 - sg*hl/R, N = 40, pts = [];
+    return { set(O, a0, a1){ const on = Math.abs(a1 - a0)*R > hl*1.6; tb.visible = hd.visible = on; if(!on) return; const sg = Math.sign(a1 - a0), b1 = a1 - sg*hl/R, N = 48, pts = [];
       for(let k = 0; k <= N; k++) pts.push(P(O, R, a0 + (b1 - a0)*k/N));
       tb.geometry.dispose(); tb.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(pts), N, r, 8, false);
       const e1 = P(O, R, a1), tg = e1.clone().sub(P(O, R, b1)).normalize(); hd.position.copy(e1); hd.quaternion.setFromUnitVectors(Y, tg); } }; };
@@ -3244,57 +3248,62 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     [[0, 0xffffff], [Math.PI/2, 0x161b26], [Math.PI, 0xffffff], [1.5*Math.PI, 0x161b26]].forEach(([a0, c]) => { const m = new T.Mesh(new T.CircleGeometry(cr, 12, a0, Math.PI/2), mm(c)); m.renderOrder = 31; cgS.add(m);
       m.onBeforeRender = (r, s, cam) => { cgS.quaternion.copy(cam.quaternion); cgS.updateMatrixWorld(true); }; });
     const ring = new T.Mesh(new T.RingGeometry(cr*0.9, cr*1.08, 32), mm(0x161b26)); ring.renderOrder = 32; cgS.add(ring); }
-  const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(() => arrow(0x6a3fb5, 0.012, true)), ft = WK.map(() => arrow(0x2f6fd0, 0.011, true)), inA = arrow(0x5b6270, 0.014, true);
-  const RA = 0.62, RB = 0.76, mOv = arc(0x5b6270, RA, 0.011), mRs = arc(0x6a3fb5, RB, 0.011);
-  const gL = line(0x9aa3ae, false), hL = line(0x3a4550, true), dL = line(0x3a4550, false), tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tFt = tag(), tSum = tag(), tFz = WK.map(tag), tOv = tag(), tRs = tag();
-  const W2 = LOADTR.M*LOADTR.G/2, KZ = 0.30/W2, KT = 0.15/W2;   /* 화살표 길이: 정적 한쪽(두 바퀴) 하중 = 0.30 m, 타이어 힘 · 관성력은 같은 축척(0.15 m / 한쪽 정적 하중) */
+  { const d = new T.Mesh(new T.SphereGeometry(0.014, 16, 12), mat(0x161b26)); d.renderOrder = 34; d.position.copy(O); root.add(d); }   /* O 점 */
+  const GRY = 0x5b6270, PUR = 0x6a3fb5;
+  const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(() => arrow(PUR, 0.012)), inA = arrow(GRY, 0.013);
+  const SC = LAT ? 1 : 1.3, RA = 0.10*SC, RB = 0.15*SC, mOv = arc(GRY, RA, 0.008*SC), mRs = arc(PUR, RB, 0.008*SC);
+  const armH = bar(GRY, 0.012), armT = bar(PUR, 0.012), gL = line(0x9aa3ae);
+  const tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tSum = tag(), tFz = WK.map(tag), tOv = tag(), tRs = tag(), tO = tag(), tSum2 = tag();
+  const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
   const OZ = -1;   /* 바깥 = -z 쪽(차 오른쪽 바퀴 FR · RR) */
-  const R0 = SUSP_W.R0, YD = -0.09;   /* 치수선 높이(노면 아래) */
+  const R0 = SUSP_W.R0;
   /* 보이는 바퀴 = 겹친 앞뒤(선회) · 좌우(제동) 중 카메라 쪽 하나. 그 바퀴에 한쪽 두 바퀴 합을 표시 */
   const VIS = q => LAT ? q[0] === 'R' : q[1] === 'L', SIDE = q => LAT ? ((q[1] === 'L' ? 1 : -1)*OZ) : (q[0] === 'F' ? 1 : -1);   /* +1 = 늘어나는 쪽(바깥 · 앞) */
   function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = -u*LOADTR.PER*1.2/R0;
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
     const B = LAT ? LOADTR.T : LOADTR.L, Mo = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Mo/B;   /* 넘기는 모멘트 m·a·h = 받치는 모멘트 ΔF·t(L) */
-    WK.forEach((q, i) => { const vis = VIS(q), s = SIDE(q), Fs = W2 + s*dF; fz[i].g.visible = ft[i].g.visible = tFz[i].visible = vis; if(!vis) return;   /* 글 표시는 ink3d 가 obj.visible 로 정함 */
-      const p = C[i].p, o = LAT ? V(p.x, 0, p.z + (p.z > 0 ? 1 : -1)*0.17) : V(p.x + s*0.33, 0, p.z);   /* 하중 화살표 = 바퀴 바깥 옆, 노면에서 위로 */
-      fz[i].set(o, o.clone().add(V(0, KZ*Fs, 0))); tFz[i].position.copy(o).add(V(0, KZ*Fs, 0));
-      const c = V(p.x, 0.006, p.z), dir = LAT ? V(0, 0, -OZ) : V(-1, 0, 0);   /* 타이어 힘(한쪽 합): 선회 = 안쪽, 제동 = 뒤 */
-      ft[i].set(c, c.clone().addScaledVector(dir, KT*Fs*a));
-      if(LG[5 + i].el) LG[5 + i].el.textContent = (LAT ? (s > 0 ? '바깥 ' : '안쪽 ') : (s > 0 ? '앞 ' : '뒤 ')) + Math.round(Fs).toLocaleString('ko-KR') + ' N'; });
-    const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KT*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a = 타이어 힘 합, 같은 축척 */
-    inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).add(fin);
-    /* 모멘트 원호: 크기 ∝ e. 넘기는 쪽 = 관성력 방향으로 위가 넘어가는 회전 */
-    const sw = 1.75*e, dv = LAT ? (OZ < 0 ? 1 : -1) : -1;   /* dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽) */
+    const cp = [];
+    WK.forEach((q, i) => { const vis = VIS(q), s = SIDE(q), Fs = W2 + s*dF; fz[i].g.visible = tFz[i].visible = vis; if(!vis) return;   /* 글 표시는 ink3d 가 obj.visible 로 정함 */
+      const p = C[i].p, c = V(p.x, 0, p.z), o = c.clone().add(V(0, -KF*Fs, 0)); cp.push(c);   /* 수직력: 노면 아래에서 접지면 중앙으로, 화살촉 = 접지면 중앙 */
+      fz[i].set(o, c); tFz[i].position.copy(o);
+      if(LG[4 + i].el) LG[4 + i].el.textContent = (LAT ? (s > 0 ? '바깥 ' : '안쪽 ') : (s > 0 ? '앞 ' : '뒤 ')) + Math.round(Fs).toLocaleString('ko-KR') + ' N'; });
+    armT.set(cp[0], cp[1]); { const k = LAT ? 0.15 : 0.82; tD.position.copy(cp[0]).lerp(cp[1], k); }   /* 팔 t · L = 두 접지점 사이 */
+    armH.set(O, CG); tH.position.set(CG.x, CG.y*0.72, CG.z);   /* 팔 h = O → 무게중심 */
+    const fin = (LAT ? V(0, 0, OZ) : V(1, 0, 0)).multiplyScalar(KF*LOADTR.M*LOADTR.G*a);   /* 관성력 m·a, 무게중심에서 */
+    inA.set(CG, CG.clone().add(fin)); tIn.position.copy(CG).addScaledVector(fin, 0.5);   /* 글 = 화살표 가운데 위 */
+    /* 모멘트 원호: 크기 ∝ e (최대 270°, 열린 쪽 = 아래). 넘기는 쪽 = 관성력 방향으로 위가 넘어가는 회전 */
+    const sw = 1.5*Math.PI*e, dv = LAT ? (OZ < 0 ? 1 : -1) : -1;   /* dv = 넘기는 회전의 θ 증가 방향 (θ: U 축에서 y 축 쪽) */
     mOv.set(O, Math.PI/2 - dv*sw/2, Math.PI/2 + dv*sw/2); mRs.set(O, Math.PI/2 + dv*sw/2, Math.PI/2 - dv*sw/2);
     tOv.position.copy(P(O, RA, Math.PI/2 + dv*sw/2)); tRs.position.copy(P(O, RB, Math.PI/2 - dv*sw/2));
     const nm = v => Math.round(v).toLocaleString('ko-KR');
-    if(LG[10].el) LG[10].el.textContent = 'm·a·h'; if(LG[11].el) LG[11].el.textContent = 'ΔF·' + (LAT ? 't' : 'L');
-    tOv.visible = tRs.visible = tIn.visible = tFt.visible = e > 0.05;
-    hL.set([O, CG]); tH.position.set(CG.x, CG.y*0.5, CG.z);
-    if(LAT){ const A2 = C[2].p, B2 = C[3].p; dL.set([V(A2.x, YD, A2.z), V(B2.x, YD, B2.z)]); tD.position.set(A2.x, YD, 0); gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); }
-    else { const A2 = C[0].p, B2 = C[2].p; dL.set([V(A2.x, YD, A2.z), V(B2.x, YD, A2.z)]); tD.position.set((A2.x + B2.x)/2, YD, A2.z); gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]); }
-    tCG.position.copy(CG); { const i = LAT ? 3 : 0; tFt.position.copy(C[i].p).setY(0); }
-    if(LG[0].el) LG[0].el.textContent = (LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N · m·a·h = ΔF·' + (LAT ? 't' : 'L') + ' = ' + nm(Mo) + ' N·m';
-    tSum.position.copy(LAT ? V(xm, 1.19, 1.15) : V(xF + 0.55, 1.33, 0)); }   /* 화면 왼쪽 위 */
+    if(LG[9].el) LG[9].el.textContent = 'm·a·h'; if(LG[10].el) LG[10].el.textContent = 'ΔF·' + (LAT ? 't' : 'L');
+    tOv.visible = tRs.visible = tIn.visible = e > 0.05;
+    tO.position.copy(O);
+    if(LAT) gL.set([V(xm, 0, -1.3), V(xm, 0, 1.3)]); else gL.set([V(xR - 0.9, 0, 0.6), V(xF + 0.9, 0, 0.6)]);
+    tCG.position.copy(CG);
+    if(LG[0].el) LG[0].el.textContent = (LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N';
+    if(LG[12].el) LG[12].el.textContent = 'm·a·h = ΔF·' + (LAT ? 't' : 'L') + ' = ' + nm(Mo) + ' N·m';
+    tSum.position.copy(LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0)); tSum2.position.copy(tSum.position).add(V(0, LAT ? -0.1 : -0.12, 0)); }   /* 화면 왼쪽 위, 두 줄 */
   const LG = [
     { obj:tSum, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
-    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? -12 : 14, end:LAT },
-    { obj:tIn, text:'관성력 m·a', color:'#5b6270', anchor:[0, 0, 0], dx:0, dy:-12 },
-    { obj:tFt, text:'타이어 힘', color:'#2f6fd0', anchor:[0, 0, 0], dx:0, dy:16 },
-    { obj:tH, text:'h', color:'#3a4550', anchor:[0, 0, 0], dx:6, dy:0 },
-  ].concat(WK.map(q => { const L = LAT ? SIDE(q) < 0 : SIDE(q) > 0; return { obj:null, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:L ? -6 : 6, dy:-4, end:L }; }), [
-    { obj:tD, text:LAT ? 't' : 'L', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:14 },
-    { obj:tOv, text:'', color:'#5b6270', anchor:[0, 0, 0], dx:LAT ? 8 : -8, dy:-6, end:!LAT },   /* 넘기는 모멘트 화살촉 = 바깥(선회, 화면 오른쪽) · 앞(제동, 화면 왼쪽) */
-    { obj:tRs, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:LAT ? -8 : 8, dy:-6, end:LAT },
+    { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? 12 : -14, end:LAT },
+    { obj:tIn, text:'관성력 m·a', color:'#5b6270', anchor:[0, 0, 0], dx:-34, dy:-19 },
+    { obj:tH, text:'h', color:'#5b6270', anchor:[0, 0, 0], dx:8, dy:0 },
+  ].concat(WK.map(q => { const L = LAT ? SIDE(q) < 0 : SIDE(q) > 0; return { obj:null, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:L ? -6 : 6, dy:-2, end:L }; }), [
+    { obj:tD, text:LAT ? 't' : 'L', color:'#6a3fb5', anchor:[0, 0, 0], dx:-3, dy:16 },
+    { obj:tOv, text:'', color:'#5b6270', anchor:[0, 0, 0], dx:LAT ? 6 : -6, dy:8, end:!LAT },   /* 넘기는 모멘트 화살촉 = 바깥(선회, 화면 오른쪽) · 앞(제동, 화면 왼쪽) */
+    { obj:tRs, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:LAT ? -6 : 6, dy:8, end:LAT },
+    { obj:tO, text:'O', color:'#1d2433', anchor:[0, 0, 0], dx:-4, dy:14 },
+    { obj:tSum2, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
   ]);
-  WK.forEach((q, i) => { LG[5 + i].obj = tFz[i]; });
+  WK.forEach((q, i) => { LG[4 + i].obj = tFz[i]; });
   pose(0.45);
   return { root, pose, legends:LG };
 }
 const INK_PILOT = {
-  load: () => [   /* 「하중 이동」 시안 12-11: 그림 1 선회(뒤에서), 그림 2 제동(옆에서), 같은 시계 */
-    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.45, 0.0), th:-Math.PI, ph:1.5707, r:2.7, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'선회하는 REF4 차를 뒤에서 비스듬히 봄: 횡가속도가 커지면 노면의 타이어 힘과 무게중심 높이의 관성력이 차를 바깥으로 넘기려 해, 바깥 바퀴 하중이 늘고 안쪽 바퀴 하중이 줄며 차체가 바깥으로 기욺. 숫자는 카드 글의 예시 값, 롤 각은 그림용 과장 (끌면 회전)' },
-    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.45, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'제동하는 REF4 차를 옆에서 봄: 감속도가 커지면 앞바퀴 하중이 늘고 뒷바퀴 하중이 줄며 차체 앞이 숙여짐. 숫자는 카드 글의 예시 값, 피치 각은 그림용 과장 (끌면 회전)' },
+  load: () => [   /* 「하중 이동」 시안 12-12: 그림 1 선회(정후방), 그림 2 제동(정좌측), 같은 시계 */
+    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'선회하는 REF4 차를 바로 뒤에서 봄: 무게중심 아래 노면 점 O 에 대해, 무게중심 높이 h 의 관성력이 만드는 넘기는 모멘트 m·a·h 와 트레드 t 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·t 가 같은 크기 · 반대 방향으로 자람. 바깥 두 바퀴 하중이 늘고 안쪽이 줆. 숫자는 카드 글의 예시 값' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, aria:'제동하는 REF4 차를 바로 왼쪽에서 봄: 무게중심 아래 노면 점 O 에 대해, 넘기는 모멘트 m·a·h 와 휠베이스 L 양 끝 접지면의 수직력이 만드는 받치는 모멘트 ΔF·L 이 같은 크기 · 반대 방향으로 자람. 앞 두 바퀴 하중이 늘고 뒤가 줆. 숫자는 카드 글의 예시 값' },
   ],
   grip: () => [   /* 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
