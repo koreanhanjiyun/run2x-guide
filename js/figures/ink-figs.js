@@ -2658,7 +2658,7 @@ function TIRE_LOAD_BUILD(kit, opt){ opt = opt || {};   /* opt.bare (12-09 「접
    - 그림 3: F_y–α 그래프. F_z · 2F_z 곡선, 지금 하중의 곡선(회색), 작동점이 지나온 길. 그림 2 와 같은 주기 → 페이지 공통 시계로 맞물림
    ============================================================ */
 const GRIP_C = { PER:10, KV:0.50, D0:0.02, CC:0.012, FR:0.92, Y0:0.5, TG:1.3,
-  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 6 ? sm((s - 0.5)/4.5) : 1 - sm((s - 6)/3.5); },
+  e(u){ const s = u*10, sm = q => { q = Math.min(1, Math.max(0, q)); return q*q*(3 - 2*q); }; return s < 6.25 ? sm((s - 0.5)/4.25) : 1 - sm((s - 6.25)/3.25); },   /* 12-11: 최대 머무름 1.0 → 1.5 s (올라감 4.25 · 내려감 3.25 s), 슬립각 최대 근처 머무름을 0 근처와 맞춤 */
   lim: n => n*(1 - 0.25*(n - 1)), cs: n => 1 + 0.4*(n - 1),
   defl(x, t, n){ return Math.min((1 - x)*GRIP_C.cs(n)*t, GRIP_C.lim(n)*GRIP_C.Y0*(1 - x*x)); },
   Fy(t, n){ let q = 0; const m = 120; for(let i = 0; i < m; i++){ const x = -1 + (i + 0.5)*2/m; q += GRIP_C.defl(x, t, n)*2/m; } return q; },
@@ -2804,7 +2804,7 @@ function GRIP_TIRE_BUILD(kit, opt){
         { const dx = Pf[0] - ox, dz = Pf[1] - oz, c = Math.cos(ph), s2 = Math.sin(ph); TB.gx.push(TB.x[0] + dx*c - dz*s2); TB.gz.push(TB.z[0] + dx*s2 + dz*c); }
         const nx = ox + du*w*(oz - C[1]), nz = oz - du*w*(ox - C[0]); ox = nx; oz = nz; ph += w*du; phi += v/RE0*du; sr += w*Math.hypot(Pr[0] - C[0], Pr[1] - C[1])*du;
         WK.forEach(q => { an[q] += SS[q]*Math.abs(w)*Math.hypot(PW[q][0] - C[0], PW[q][1] - C[1])/RE0*du; }); } }
-    TB.dd = TB.gx.map((x, i) => Math.hypot(x - TB.x[0], TB.gz[i] - TB.z[0]) - R0);   /* 12-11 (7판): 앞바퀴가 처음 선회 원 밖으로 나간 거리 (한 주기 끝 약 0.76 m) */
+    TB.dd = TB.gx.map((x, i) => Math.hypot(x - TB.x[0], TB.gz[i] - TB.z[0]) - R0);   /* 12-11 (7판): 앞바퀴가 처음 선회 원 밖으로 나간 거리 (한 주기 끝 약 0.81 m) */
     const at = (A, u) => { const f = Math.min(NT, Math.max(0, u*NT)), i = Math.min(NT - 1, Math.floor(f)), t = f - i; return A[i]*(1 - t) + A[i + 1]*t; };
     carPhi = u => at(TB.phi, u);
     /* 12-10 (4판): 끊김 없이 이어 감. 한 주기 끝 = 횡력 0 → 다음 주기는 같은 움직임을 그 자리에서 다시 함.
