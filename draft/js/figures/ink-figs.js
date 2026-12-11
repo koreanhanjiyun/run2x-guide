@@ -2776,7 +2776,7 @@ function GRIP_TIRE_BUILD(kit, opt){
        조향 고정 DLT(그림용, 앞바퀴 둘 다 킹핀 축으로 왼쪽). 횡력이 커지면 앞 슬립각 α_f, 뒤 슬립각 α_r = KR·α_f (12-10 지윤: 뒤 슬립각은 고려하지 않음 → KR 0, 선회 중심이 늘 뒤 차축 연장선 위).
        앞바퀴가 지나온 길(빨강, 땅에 남음)과 조향만으로 도는 원(진한 선) → 나선으로 벗어나는 것이 보임.
        선회 중심 = 앞바퀴 진행 방향의 수직선 ∩ 뒤 차축 진행 방향의 수직선 (정상 선회 자전거 모델 δ = L/R + α_f − α_r 와 같은 기하).
-       원 무늬 = 지금의 선회 원(12-11 지윤): 중심이 매 장면 지금 선회 중심을 따라감(5판, 아래). 이전 판은 땅에 고정 → 중심이 연장선에서 벗어나 보였음.
+       바닥 무늬(12-11 지윤): 처음 선회 중심에 화면 고정, 반경 · 속도 일정하게 돎(6판, 아래). 실제 밀림은 '지나온 길'로만.
        차 속도 일정(그림용, 횡력만 키움), 한 주기에 이 바퀴가 정확히 NREV 바퀴 돌게 맞춤. 주기 사이는 끊김 없이 이어 감(아래 4판) */
     const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners, V = (...a) => new T.Vector3(...a), DLT = 0.30, KR = 0, NREV = 2, NT = 600, RE0 = 1.6/(2*Math.PI);
     C4.FR.spin.visible = false;   /* 오른쪽 앞 = 이 그림의 상세 타이어 */
@@ -2828,9 +2828,9 @@ function GRIP_TIRE_BUILD(kit, opt){
     carPose = u => {
       if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
       WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
-      /* 12-11 (5판, 지윤): 무늬는 4판 그대로(동심원 R0 + 10 cm 간격 · 반지름 선 10 cm/R0 각 간격 · 0.5 m 마다 진하게, 땅 회전각 ph 로 돎),
-         중심만 매 장면 지금 선회 중심(늘 뒤 차축 연장선 위)으로 옮김. 땅에 고정된 무늬가 아님 → 빨간 '지나온 길'은 이 원 밖으로 벗어남 */
-      const ox = at(TB.cx, u), oz = at(TB.cz, u), ph = at(TB.ph, u) + kN*TB.ph[NT];
+      /* 12-11 (6판, 지윤): 바닥 무늬는 바뀌지 않음. 중심 = 처음(횡력 0) 선회 중심(뒤 차축 연장선 위)에 화면 고정, 반경 그대로,
+         처음 각속도(차 속도 / 앞바퀴 반경 R0)로 일정하게 돎. 실제로 바깥으로 밀리는 것은 빨간 '지나온 길'(땅 기준)로만 보임 */
+      const ox = TB.cx[0], oz = TB.cz[0], ph = Math.sign(TB.ph[NT])*(u + kN)*KV2/R0;
       const D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
       const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
         [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RGc - r)/0.6)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
