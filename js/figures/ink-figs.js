@@ -3233,6 +3233,11 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
       const xA = d.clone().cross(zA), g = new T.Group(); g.matrixAutoUpdate = false;
       g.matrix.makeBasis(xA, d, zA).setPosition(A);
       g.add(kit.part(pg, kit.M.steel, {edges:30})); bolts.forEach(b => g.add(kit.part(b, kit.M.dark || kit.M.steel, {edges:30}))); c.G.add(g); }); }
+  /* 타이어 홈 무늬 (회전이 보이게): 트레드 둘레 NG 개 가로 홈, 바퀴와 함께 돎 */
+  const NG = 24;
+  { const gM = kit.toon(0x8b93a1), gG = [];
+    for(let k = 0; k < NG; k++){ const f = 2*Math.PI*k/NG; gG.push(new T.BoxGeometry(0.009, 0.004, 0.15).translate(0, SUSP_W.R0 + 0.0008, 0).rotateZ(f)); }
+    const gg = mergeGeo(T, gG); Object.values(CH.corners).forEach(c => c.spin.add(new T.Mesh(gg, gM))); }
   const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
   /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
   const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
@@ -3265,7 +3270,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   const WK = ['FL', 'FR', 'RL', 'RR'], fz = WK.map(() => arrow(PUR, 0.012)), inA = arrow(GRY, 0.013);
   const SC = LAT ? 1 : 1.3, RA = 0.10*SC, RB = 0.15*SC, mOv = arc(GRY, RA, 0.008*SC), mRs = arc(PUR, RB, 0.008*SC);
   const armH = bar(GRY, 0.012), armT = bar(PUR, 0.012), gL = line(0x9aa3ae);
-  const tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tSum = tag(), tFz = WK.map(tag), tOv = tag(), tRs = tag(), tO = tag(), tSum2 = tag();
+  const tH = tag(), tD = tag(), tCG = tag(), tIn = tag(), tSum = tag(), tFz = WK.map(tag), tOv = tag(), tRs = tag(), tO = tag(), tSum2 = tag(), tSum3 = tag();
   const W2 = LOADTR.M*LOADTR.G/2, KF = 0.18/W2;   /* 힘 화살표 축척: 정적 한쪽(두 바퀴) 하중 = 0.18 m. 관성력도 같은 축척 */
   const OZ = -1;   /* 바깥 = -z 쪽(차 오른쪽 바퀴 FR · RR) */
   const R0 = SUSP_W.R0;
@@ -3278,8 +3283,11 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     for(let k = 1; k <= N; k++) F[k] = F[k - 1] + 0.5*(f(k - 1) + f(k))/N;
     const rev = Math.max(1, Math.round(LOADTR.PER*1.2/R0*F[N]/(2*Math.PI))), w = 2*Math.PI*rev/F[N];
     return u => { u = ((u % 1) + 1) % 1; const x = u*N, k = Math.min(N - 1, Math.floor(x)); return -w*(F[k] + (F[k + 1] - F[k])*(x - k)); }; })();
+  /* 선회 반경 RS = 스키드패드 주행선 9.125 m (사이트 도구 2 코스 값). 바퀴 회전 속도 비 = (RS + t/2)/(RS − t/2) = 1.1408 → 홈 칸 수 179 : 157 (= 1.1401) */
+  const RSK = 9.125, MI = 157, MO = 179;
   function pose(u){ const e = LOADTR.e(u), a = LOADTR.A*e, ang = ANG(u);
     const C = CH.body(0, 0, ang);   /* 차체 변위 없음, 바퀴만 굴러감 */
+    if(LAT) WK.forEach(q => { CH.corners[q].spin.rotation.z = -2*Math.PI*(SIDE(q) > 0 ? MO : MI)/NG*u; });   /* 선회: 바깥 바퀴가 더 빨리 돎 (한 주기 = 홈 정수 칸 → 이음매 없음) */
     const B = LAT ? LOADTR.T : LOADTR.L, Mo = LOADTR.M*a*LOADTR.G*LOADTR.H, dF = Mo/B;   /* 넘기는 모멘트 m·a·h = 받치는 모멘트 ΔF·t(L) */
     const cp = [];
     WK.forEach((q, i) => { const vis = VIS(q), s = SIDE(q), Fs = W2 + s*dF; fz[i].g.visible = tFz[i].visible = vis; if(!vis) return;   /* 글 표시는 ink3d 가 obj.visible 로 정함 */
@@ -3302,7 +3310,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     tCG.position.copy(CG);
     if(LG[0].el) LG[0].el.textContent = (LAT ? '횡가속도 ' : '감속도 ') + a.toFixed(2) + ' g · ΔF ' + nm(dF) + ' N';
     if(LG[12].el) LG[12].el.textContent = 'm·a·h = ΔF·' + (LAT ? 't' : 'L') + ' = ' + nm(Mo) + ' N·m';
-    tSum.position.copy(LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0)); tSum2.position.copy(tSum.position).add(V(0, LAT ? -0.1 : -0.12, 0)); }   /* 화면 왼쪽 위, 두 줄 */
+    tSum.position.copy(LAT ? V(xm, 1.12, 1.33) : V(xF + 0.55, 1.33, 0)); tSum2.position.copy(tSum.position).add(V(0, LAT ? -0.1 : -0.12, 0)); tSum3.position.copy(tSum.position).add(V(0, -0.2, 0)); tSum3.visible = LAT; }   /* 화면 왼쪽 위, 두 줄 */
   const LG = [
     { obj:tSum, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
     { obj:tCG, text:'무게중심', color:'#1d2433', anchor:[0, 0, 0], dx:LAT ? -10 : 10, dy:LAT ? 12 : -14, end:LAT },
@@ -3314,6 +3322,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
     { obj:tRs, text:'', color:'#6a3fb5', anchor:[0, 0, 0], dx:LAT ? -6 : 6, dy:8, end:LAT },
     { obj:tO, text:'O', color:'#1d2433', anchor:[0, 0, 0], dx:-4, dy:14 },
     { obj:tSum2, text:'', color:'#1d2433', anchor:[0, 0, 0], dx:0, dy:0 },
+    { obj:tSum3, text:'회전 속도 바깥 : 안쪽 = ' + ((RSK + LOADTR.T/2)/(RSK - LOADTR.T/2)).toFixed(2), color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 },
   ]);
   WK.forEach((q, i) => { LG[4 + i].obj = tFz[i]; });
   pose(0.45);
