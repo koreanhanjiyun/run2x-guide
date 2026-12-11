@@ -19167,6 +19167,7 @@ function GRIP_TIRE_BUILD(kit, opt){
     const X0 = TB.x[0], Z0 = TB.z[0], Tu = u => { const ph = at(TB.ph, u), r = Rr(ph, X0, Z0); return { a:ph, t:[at(TB.x, u) - r[0], at(TB.z, u) - r[1]] }; };
     const cmp = (A, B) => { const r = Rr(A.a, B.t[0], B.t[1]); return { a:A.a + B.a, t:[r[0] + A.t[0], r[1] + A.t[1]] }; }, app = (A, x, z) => { const r = Rr(A.a, x, z); return [r[0] + A.t[0], r[1] + A.t[1]]; };
     const T1 = Tu(1), T1i = (() => { const r = Rr(-T1.a, T1.t[0], T1.t[1]); return { a:-T1.a, t:[-r[0], -r[1]] }; })(), AE = {}; WK.forEach(q => AE[q] = TB[q][NT]);
+    const TI = TB.x.map((_, i) => { const A = Tu(i/NT), r = Rr(-A.a, A.t[0], A.t[1]); return { a:-A.a, t:[-r[0], -r[1]] }; });   /* T_ui⁻¹ (지나온 길용) */
     let K = { a:0, t:[0, 0] }, kN = 0, lastU = null;
     const NV = 160000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
     kit.scene.add(new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.75})));
@@ -19206,12 +19207,12 @@ function GRIP_TIRE_BUILD(kit, opt){
         const c0 = [0.85, 0.51, 0.17, 0.85*g0], c1 = [0.85, 0.51, 0.17, 0.85*g1]; trC.set(c0.concat(c0, c1, c0, c1, c1), m*24); m++; }   /* 12-11: 회전 반경 원 = 주황 (지나온 길 빨강과 구분) */
       trG.setDrawRange(0, m*6); trG.attributes.position.needsUpdate = trG.attributes.color.needsUpdate = true;
       /* 12-11 지윤: 지나온 길 다시 (없으면 미끄러지는 듯 보임), 라벨은 없음. 7판 규칙: 앞바퀴가 지난 자리 = 무늬 좌표 (반지름 R0 + S_i, 각 θF + ph_i) → 지금 화면 (R0 + S_i − S, θF + ph_i − ph) */
-      /* 12-11 지윤: 네 바퀴 모두 지나온 길. 차는 화면에 고정이므로 바퀴마다 (처음 선회 중심에서의 반지름 · 각)이 일정 → 같은 규칙에 반지름만 바퀴별 */
-      { const n0 = Math.min(NT, Math.floor(u*NT)), RF = Math.hypot(cx - ox, cz - oz); let m2 = 0; const P2 = t2G.attributes.position.array, C2 = t2G.attributes.color.array;
-        [[cx, cz]].concat(WK.map(q => PW[q])).forEach(([wx, wz]) => { const thF = Math.atan2(wz - oz, wx - ox), Rk = R0 + Math.hypot(wx - ox, wz - oz) - RF, pts = [];
-        const gp = (si, ui) => { const r = Rk + si - Sg, a = thF + W0*(ui - u); return [ox + r*Math.cos(a), oz + r*Math.sin(a)]; };
-        for(let i = n0 + 1; i <= NT; i++) pts.push(gp(TB.dd[i] - D1, i/NT - 1).concat([1 + u - i/NT]));
-        for(let i = 0; i <= n0; i++) pts.push(gp(TB.dd[i], i/NT).concat([u - i/NT]));
+      /* 12-11 지윤: 네 바퀴 지나온 길 = 차의 실제 움직임 (회색 무늬와 무관, 무늬는 시각 요소일 뿐).
+         바퀴가 시각 u_i 에 있던 땅 위 점 = T_ui⁻¹(바퀴 화면 자리) → 지금 화면 = T_u ∘ T_ui⁻¹ (지난 주기는 T_u ∘ T_1 ∘ T_ui⁻¹). 끝 방향 = 그 바퀴의 진행 방향 (뒤 = 바퀴 방향, 앞 = 휠 방향 + α) */
+      { const n0 = Math.min(NT, Math.floor(u*NT)), Tn = Tu(u), Tp = cmp(Tn, T1); let m2 = 0; const P2 = t2G.attributes.position.array, C2 = t2G.attributes.color.array;
+        [[cx, cz]].concat(WK.map(q => PW[q])).forEach(([wx, wz]) => { const pts = [];
+        for(let i = n0 + 1; i <= NT; i++) pts.push(app(cmp(Tp, TI[i]), wx, wz).concat([1 + u - i/NT]));
+        for(let i = 0; i <= n0; i++) pts.push(app(cmp(Tn, TI[i]), wx, wz).concat([u - i/NT]));
         pts.push([wx, wz, 0]);
         for(let i = 0; i < pts.length - 1; i++){ const [x0, z0, g0] = pts[i], [x1, z1, g1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if(L < 1e-6) continue;
           const w0 = 0.011*(0.35 + 0.65*(1 - g0)), w1 = 0.011*(0.35 + 0.65*(1 - g1)), ex = -(z1 - z0)/L, ez = (x1 - x0)/L, A0 = 0.9*Math.pow(1 - g0, 0.8), A1 = 0.9*Math.pow(1 - g1, 0.8);
