@@ -113,7 +113,7 @@ const INK3D = (() => {
   const VSYNC = {};   /* 시점 묶음: 이름 → 붙어 있는 그림들 */
   function mount(box, o){ const fig = document.createElement('div'); fig.className = 'ink-fig'; const cv = document.createElement('canvas'), lb = document.createElement('div'); lb.className = 'labs'; fig.append(cv, lb); box.appendChild(fig);
     const kit = makeKit(cv), T = THREE; if(o.real !== false) V3D.mirror(kit.scene); const m = o.build(kit);
-    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode);
+    const orb = V3D.orbit(T, kit.renderer, Object.assign({real:o.real !== false, fovH:329, rMin:((o.view && o.view.r) || 6)*0.04}, o.view));   /* 처음 거리의 4 % 까지 확대 (약 25배) */ if(o.view && o.view.mode) orb.set(o.view.mode); kit.view = orb.st;   /* 12-11: 그림이 지금 확대 정도(kit.view.r)를 보고 라벨을 켜고 끌 수 있게 */
     const labs = new Labels(lb, cv, {margin:o.margin || 12, gap:6}); (m.callouts || []).forEach(c => labs.add(c.obj || m.root, c.name, {at:c.at, anchor:c.anchor, side:c.side}));
     (m.legends || []).forEach(l => { l.el = labs.add(l.obj, l.text, {legend:true, color:l.color, dx:l.dx, dy:l.dy, anchor:l.anchor, rot:l.rot, end:l.end}).el; });   /* l.el: 그림 쪽에서 글을 바꿀 수 있게 (움직이는 숫자) */
     let dirty = true, play = !!o.anim, t = 0, last = performance.now(), u = 0;
