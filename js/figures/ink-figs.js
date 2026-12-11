@@ -3247,7 +3247,7 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
   { const gM = kit.toon(0x8b93a1), hM = kit.toon(0xd8432b), gG = [], hG = [], HI = LAT ? 6 : 0;   /* 선회 그림: 6 칸마다 빨간 홈 (빠르기 차이가 보이게) */
     for(let k = 0; k < NG; k++){ const f = 2*Math.PI*k/NG, g = new T.BoxGeometry(0.009, 0.004, 0.15).translate(0, SUSP_W.R0 + 0.0008, 0).rotateZ(f); (HI && k % HI === 0 ? hG : gG).push(g); }
     const gg = mergeGeo(T, gG), hg = hG.length ? mergeGeo(T, hG) : null;
-    if(!LAT) Object.values(CH.corners).forEach(c => { c.spin.add(new T.Mesh(gg, gM)); if(hg) c.spin.add(new T.Mesh(hg, hM)); }); }   /* 12-12: 선회 그림은 무늬 없음 */
+    if(false) Object.values(CH.corners).forEach(c => { c.spin.add(new T.Mesh(gg, gM)); if(hg) c.spin.add(new T.Mesh(hg, hM)); }); }   /* 12-12: 두 그림 모두 타이어 무늬 없음 (종방향은 휠 살로 회전이 보임) */
   const mat = col => new T.MeshBasicMaterial({color:col, depthTest:false, depthWrite:false});
   /* 힘 화살표: 짧아지면 화살촉도 같이 줄어듦(사라지지 않음) */
   const arrow = (col, r) => { const m = mat(col), g = new T.Group(), hl = r*7,
