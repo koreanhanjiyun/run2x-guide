@@ -3952,11 +3952,19 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .ink-player .pl-thumb{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #fff}
 .ink-player .pl-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* 카드 설명 블록 수식 (12-11 지윤: 상자 없이 논문처럼 가운데, 기호 설명은 오른쪽 정렬) */
-.cp-desc .eq{margin:.4em 0 .1em;padding:2px 0;background:none;border:0;border-radius:0;overflow-x:auto;text-align:center}
-.cp-desc .eq mjx-container{text-align:center!important}
-.cp-desc .eq math{text-align:center}
-.cp-desc .rt-sym{font-size:var(--fs-s);color:var(--muted,#6b7280);margin:0 0 .7em;text-align:right}
+/* 카드 설명 글 (12-11 지윤): desc 한 칸 = 한 묶음(rt-g). 묶음 안은 촘촘히, 묶음 사이는 넓게. 글머리표는 들여씀.
+   수식은 들여쓰기 두 번 자리에 왼쪽 정렬, 기호 설명은 그 오른쪽에 나란히 */
+.cp-desc .rt-g{margin:0 0 1.3em}
+.cp-desc .rt-g:last-child{margin-bottom:0}
+.cp-desc .rt-g p{margin:0 0 .3em}
+.cp-desc .rt-g .rt-ul{margin:.1em 0 .35em;padding-left:2.4em}
+.cp-desc .rt-g .rt-ul li{margin:.1em 0}
+.cp-desc .rt-g > :last-child{margin-bottom:0}
+.cp-desc .eq{margin:.3em 0 .4em;padding:0 0 0 2.4em;background:none;border:0;border-radius:0;overflow-x:auto;text-align:left;font-size:90%}
+.cp-desc .eq mjx-container{text-align:left!important;margin:0!important}
+.cp-desc .rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}
+.cp-desc .rt-eqr .eq{margin:0;flex:none}
+.cp-desc .rt-sym{font-size:12.5px;color:var(--muted,#6b7280);margin:0;line-height:1.5}
 </style>
 
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -23785,7 +23793,9 @@ const bgMark = t => String(t||'').replace(/\[확인 필요\]/g,'<span class="bad
 /* 12-10: '$$ tex $$' 한 줄 = 블록 수식(EQ), 바로 다음 '~ ' 로 시작하는 줄 = 기호 설명 한 줄 */
 const richText = t => { const out=[]; let ul=null; String(t||'').split('\n').forEach(l=>{ const m=l.match(/^\s*-\s+(.*)$/), q=l.match(/^\s*\$\$(.+)\$\$\s*$/), y=l.match(/^\s*~\s+(.*)$/);
     if(m){ if(!ul){ ul=[]; out.push(ul); } ul.push(m[1]); } else { ul=null; if(q) out.push({eq:q[1].trim()}); else if(y) out.push({sym:y[1]}); else if(l.trim()) out.push(l); } });
-  return out.map(x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:x.eq?EQ(x.eq):x.sym?`<p class="rt-sym">${bgMark(x.sym)}</p>`:`<p>${bgMark(x)}</p>`).join(''); };
+  /* 12-11: 수식 + 기호 설명은 한 줄에 나란히(rt-eqr) */
+  const h=x=>Array.isArray(x)?`<ul class="rt-ul">${x.map(li=>`<li>${bgMark(li)}</li>`).join('')}</ul>`:x.eq?EQ(x.eq):x.sym?`<p class="rt-sym">${bgMark(x.sym)}</p>`:`<p>${bgMark(x)}</p>`;
+  return out.map((x,i)=>x.eq&&out[i+1]&&out[i+1].sym?`<div class="rt-eqr">${h(x)}${h(out[i+1])}</div>`:x.sym&&i&&out[i-1].eq?'':h(x)).join(''); };
 const compOf = p => (typeof COMP!=='undefined' && COMP[p]) || [];
 const techOf = p => { if(typeof F1_TECH==='undefined') return []; const g=F1_TECH.find(x=>x.sys===p); return g ? g.items : []; };
 const firstSent = t => { const s=String(t||'').replace(/<[^>]+>/g,'').replace(/\[확인 필요\]/g,''); const m=s.match(/^.*?[다요]\./); return (m?m[0]:s).slice(0,90); };
@@ -23801,7 +23811,7 @@ function compHTML(c){ const ink=typeof INK_FIGS!=='undefined' && INK_FIGS[c.id];
   const go=(c.go||[]).filter(id=>IT[id]);
   return `<article class="cp-card" id="cp-${c.id}">${fig?`<div class="cp-fig${ink?' cp-ink':''}${ink && typeof INK_N!=='undefined' && INK_N[c.id]===1?' ink-one':''}">${fig}</div>`:''}<div class="cp-b">
     <h3>${c.n}${c.en?` <span class="muted">${esc(c.en)}</span>`:''}</h3>
-    ${c.desc?`<div class="cp-desc">${c.desc.map(richText).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
+    ${c.desc?`<div class="cp-desc">${c.desc.map(t=>`<div class="rt-g">${richText(t)}</div>`).join('')}</div>`:`<p class="cp-what">${bgMark(c.what)}</p>`}
     <dl>${c.desc?'':`<dt>하는 일</dt><dd>${bgMark(c.role)}</dd>`}<dt>FS에서는</dt><dd>${bgMark(c.fs)}</dd>${c.con?`<dt>주의</dt><dd>${bgMark(c.con)}</dd>`:''}</dl>
     ${go.length?`<div class="cp-go"><span class="sec-label">이 부품을 정하는 설계 항목</span><div class="chips">${go.map(id=>`<button type="button" class="chip" data-goto="${id}"><span class="dot" style="background:${pc(IT[id].p)}"></span>${IT[id].s} · ${IT[id].n}</button>`).join('')}</div></div>`:''}
   </div></article>`; }
