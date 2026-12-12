@@ -29,10 +29,11 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <li>하중 이동 Δ: 0 → 0.8 → 0</li>
     <li>두 바퀴 합 = 2 − 0.5Δ² → Δ 0.8에서 1.68 (16 % 감소)</li></ul></div>
   <section class="card"><h2>카드 글 (전체)</h2>
-    <div class="rt-g"><p><span class="new">타이어는 접지면에서 노면을 밀고, 노면은 같은 크기의 마찰력으로 차를 밉니다 (타이어 · 휠 카드). 이 마찰력의 최대값은 흔히 다음 식으로 압니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="F_{\max} = \mu\,F_z"></div><p class="sym new">μ 마찰 계수 · F<sub>z</sub> 수직력(하중)</p></div><p><span class="new">이 식대로면 수직력이 두 배일 때 최대 마찰력도 두 배입니다. 쇠나 나무 같은 딱딱한 물체는 대체로 그렇지만, 고무 타이어는 그렇지 않습니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">타이어는 접지면에서 노면을 밀고, 노면은 같은 크기의 마찰력으로 차를 밉니다. 이 마찰력의 최대값은 흔히 다음 식으로 압니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="F_{\max} = \mu\,F_z"></div><p class="sym new">μ 마찰 계수 · F<sub>z</sub> 수직력(하중)</p></div><p><span class="new">이 식대로면 수직력이 두 배일 때 최대 마찰력도 두 배입니다. 쇠나 나무 같은 딱딱한 물체는 대체로 그렇지만, 고무 타이어는 그렇지 않습니다.</span></p></div>
     <div class="rt-g"><p><span class="new">고무는 노면 요철을 감싸며 두 가지로 마찰력을 냅니다.</span></p><ul class="new"><li><b>접착</b>: 고무와 노면이 실제로 닿은 면에서 서로 붙잡습니다.</li><li><b>히스테리시스</b>: 고무가 요철을 타고 넘으며 눌렸다 펴질 때 잃는 에너지가 마찰이 됩니다.</li></ul><p><span class="new">이 두 가지는 접지면을 누르는 압력이 높을수록 약해져, 수직력이 커지면 μ 가 작아집니다. 이를 <b>하중 민감도</b>라고 합니다. 수직력이 두 배가 되어도 최대 마찰력은 두 배가 되지 않습니다.</span></p></div>
     <div class="rt-g"><p><span class="new">그래서 하중이 이동하면 바퀴들이 낼 수 있는 힘의 합이 줄어듭니다 (그림 2).</span></p><ul class="new"><li><b>하중이 늘어난 바퀴</b>: 힘이 늘지만 하중만큼은 아닙니다.</li><li><b>하중이 줄어든 바퀴</b>: 늘어난 바퀴가 얻은 것보다 더 많이 잃습니다.</li><li><b>많이 쏠릴수록</b>: 두 바퀴 합이 더 크게 줄어듭니다.</li></ul></div>
-    <div class="rt-g"><p><span class="new">그러므로 옮겨 가는 하중 자체를 줄여야 합니다. 하중 이동 식에서 ΔF<sub>z</sub> 는 무게중심 높이 h 에 비례하고 트레드 t 에 반비례하므로, 무게중심을 낮추고 트레드를 넓히는 것이 직접적인 방법입니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">그러므로 옮겨 가는 하중 자체를 줄여야 합니다. 하중 이동 식에서 ΔF<sub>z</sub> 는 무게중심 높이 h 에 비례하고 트레드 t · 휠베이스 L 에 반비례하므로, 무게중심을 낮추고 트레드 · 휠베이스를 넓히면 옮겨 가는 하중이 줄어듭니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">같은 일이 바퀴 하나의 접지면 안에서도 생깁니다. 접지면 압력이 한쪽 가장자리에 몰리면 그 부분의 μ 가 작아져, 같은 하중에서도 바퀴가 내는 힘이 줄어듭니다. 그래서 캠버 · 공기압으로 접지면 압력을 고르게 맞춥니다.</span></p></div>
     <div class="rt-g"><p><b>FS에서는</b> 하중 이동을 줄이거나 나누는 설계가 곧 그립 설계입니다.</p><ul><li><b>무게중심을 낮게</b>: 배터리 · 모터 · 드라이버를 낮게 배치해 옮겨 가는 하중 자체를 줄입니다.</li><li><b>앞뒤 롤 강성 배분</b>: 안티롤바 등으로 옮겨 가는 하중을 앞뒤 차축에 나눠 앞뒤 그립 균형을 맞춥니다.</li></ul></div>
     <div class="rt-g"><p><b>주의</b> 하중 민감도의 크기는 타이어마다 달라, 타이어 시험 데이터로 확인해야 합니다.</p></div>
   </section>
