@@ -1936,14 +1936,13 @@ const INK_FIGS = {
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
   ],
   load: () => INK_PILOT.load(),   /* 12-12 카드 반영: 하중 이동 그림 2장 (좌 · 우 선회 · 가속 · 제동, 시범 페이지와 같은 정의) */
-  tire: () => INK_PILOT.tire(),   /* 12-09 카드 반영: 하중이 실린 타이어 (시범 페이지와 같은 정의) */
   grip: () => INK_PILOT.grip(),   /* 12-12 카드 반영: 접지와 그립 (고무 마찰 · 하중 민감도, 시범 페이지와 같은 정의) */
   slipratio: () => INK_PILOT.long(),   /* 12-12 카드 반영: 슬립률과 종방향 힘 */
   slipangle: () => INK_PILOT.slip(),   /* 12-12 카드 반영: 슬립각과 횡력 */
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
-const INK_N = { sis:1, firewall:1, seat:1, headrest:1, tire:1, toe:1 };
+const INK_N = { sis:1, firewall:1, seat:1, headrest:1, toe:1 };
 const INK_STATIC = {};   /* 3D 가 아닌 기존 그림(COMP_FIG)을 둘 자리 번호 (지금은 없음) */
 /* ============================================================
    서스펜션 시스템 공통: REF4 부품 메시(js/figures/susp-mesh.js 의 SUSP_MESH, Int16 0.5 mm) 풀기
