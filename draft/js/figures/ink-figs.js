@@ -1936,7 +1936,7 @@ const INK_FIGS = {
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
   ],
   load: () => INK_PILOT.load(),   /* 12-12 카드 반영: 하중 이동 그림 2장 (좌 · 우 선회 · 가속 · 제동, 시범 페이지와 같은 정의) */
-  grip: () => INK_PILOT.grip(),   /* 12-12 카드 반영: 접지와 그립 (고무 마찰 · 하중 민감도, 시범 페이지와 같은 정의) */
+  grip: () => INK_PILOT.grip({ real:true }),   /* 12-13 반영: 그림 2 왼쪽 차 = REF4 모델 */   /* 12-12 카드 반영: 접지와 그립 (고무 마찰 · 하중 민감도, 시범 페이지와 같은 정의) */
   slipratio: () => INK_PILOT.long(),   /* 12-12 카드 반영: 슬립률과 종방향 힘 */
   slipangle: () => INK_PILOT.slip(),   /* 12-12 카드 반영: 슬립각과 횡력 */
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
@@ -3097,8 +3097,8 @@ function GRIP_LOAD_BUILD(kit, opt){ opt = opt || {}; const REAL = !!opt.real;   
   const chord = lineObj([], 0x5b6270, 4), lost = mesh(0xe5482f, 6), dots = [0, 1, 2, 3].map(i => add(new T.Mesh(new T.CircleGeometry(i === 3 ? 0.011 : 0.014, 20), mat([0x2f6fd0, 0x2f6fd0, 0x1d2433, 0xffffff][i])), 8 + (i === 3 ? 1 : 0)));
   const ring = lineObj(circ(0, 0, 0.012, 24), 0x1d2433, 10);
   const tIn = tag(), tOut = tag(), tAvg = tag(), tLost = tag(), tSum = tag(), tNo = tag();
-  tSum.position.copy(W(G[0] + 0.03, G[1] + GH + 0.02));
-  const BX = [G[0] + 0.05, G[0] + 0.45], BY = G[1] + GH - 0.035, BH = 0.022, bar = (x0, x1) => [[x0, BY - BH/2], [x1, BY - BH/2], [x1, BY + BH/2], [x0, BY - BH/2], [x1, BY + BH/2], [x0, BY + BH/2]];
+  tSum.position.copy(W(G[0] + 0.03, G[1] + GH + 0.17));   /* 12-13: 범례(합 글 · 막대)를 그래프 위 빈 곳으로 올림 */
+  const BX = [G[0] + 0.05, G[0] + 0.45], BY = G[1] + GH + 0.115, BH = 0.022, bar = (x0, x1) => [[x0, BY - BH/2], [x1, BY - BH/2], [x1, BY + BH/2], [x0, BY - BH/2], [x1, BY + BH/2], [x0, BY + BH/2]];
   const barT = mesh(0xe5e8ee, 3), barF = mesh(0x2f6fd0, 4), barL = mesh(0xe5482f, 4); setM(barT, bar(BX[0], BX[1]));
   function pose(u){ const d = GRIP_L.d(u), n = [1 - d, 1 + d], f = n.map(GRIP_L.f), phi = -0.10*d;   /* 차체 바깥(오른쪽)으로 기욺 */
     let WX = [XC - TW, XC + TW], CGd = null;
