@@ -19,8 +19,13 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <p class="crumb">시작 › 서스 › <b>얼라이먼트 (바퀴 각도)</b></p>
   <h1>시범: 얼라이먼트 (바퀴 각도) · 글 먼저</h1>
   <p class="sub">파란 글 = 새로 쓴 문장. 슬립각과 횡력 다음, 허브 · 휠 베어링 앞에 들어갈 카드. 각도마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만 (식 · 설계 수치는 설계 항목에서).</p>
-  <div class="note"><b>그림 (아직 안 정함)</b><ul>
-    <li>기존 pilot/align.html 의 토 그림(위에서 본 앞 왼쪽 코너)은 지금 「토 조절」 카드가 쓰는 중</li>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 바퀴 각도: 캠버 · 토</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f2"></div></section>
+  </div>
+  <div class="note"><b>그림 (12-13 감 잡기 시안)</b><ul>
+    <li class="new">그림 1: 2D 도식. 왼쪽 = 앞에서 본 두 바퀴(네거티브 캠버 6°), 오른쪽 = 위에서 본 두 바퀴(토 인 ↔ 토 아웃 ±6°, 6초 주기). 각도는 보이게 키운 값, 바퀴 크기는 REF4</li>
+    <li class="new">그림 2: 예전 너클 카드 시안(12-0x)의 킹핀축 그림을 다시 씀. REF4 너클 실루엣 + 두 볼조인트를 잇는 킹핀축. 왼쪽 그림은 앞에서 본 것으로 뒤집고, 옆 그림에 트레일(초록)을 더함. 스크럽 반경이 보이게 왼쪽 그림만 너클을 안쪽으로 35 mm 옮김 (REF4 그대로면 약 8 mm)</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「얼라이먼트 (바퀴 각도)」 Wheel Alignment</h2>
     <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 몇 가지 각도를 주어 붙잡습니다. 이 각도들을 묶어 <b>얼라이먼트</b>라고 하며, 크게 두 묶음입니다.</span></p><ul class="new"><li><b>바퀴 각도</b>: 바퀴 자체가 기운 각도 (캠버 · 토)</li><li><b>조향축</b>: 조향할 때 바퀴가 도는 축의 기울기와 위치 (캐스터 · 킹핀 경사 · 스크럽 반경)</li></ul></div>
@@ -30,5 +35,14 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <div class="rt-g"><p><b>주의</b> <span class="new">얼라이먼트는 정지 상태 값입니다. 차체가 롤 · 피치하거나 부품이 휘면 각도가 바뀌므로, 주행 중 변화까지 함께 봐야 합니다.</span></p></div>
   </section>
 </main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1210a"></script>
+<script src="../js/figures/ink3d.js?v=1211a"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1213d"></script>
+<script>
+  const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
 </body>
 </html>
