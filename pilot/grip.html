@@ -24,7 +24,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 2 · 하중 민감도: 하중이 옮겨 가면 합 그립이 줄어듦</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 2 (그림용 값, 다른 두 카드와 같음)</b><ul>
-    <li class="new">12-12 시안: 왼쪽 차를 REF4 실제 모델(앞에서 봄)로 바꿈. 차체 롤은 서스가 풀려 네 바퀴가 땅에 붙은 채 기욺, 최대 약 4° (보이게 키움, 실제 1.5 g 롤은 약 1 ~ 2°). 사이트 카드는 "반영" 전까지 예전 그림</li>
+    <li class="new">12-12 시안: 왼쪽 차를 REF4 실제 모델(앞에서 봄)로 바꿈. 차체 롤은 서스가 풀려 네 바퀴가 땅에 붙은 채 기욺, 최대 약 4° (보이게 키움, 실제 1.5 g 롤은 약 1 ~ 2°). 12-13 사이트 카드 반영. 범례(두 바퀴 합 · 막대)는 그래프 위 빈 곳으로 올림</li>
     <li>최대 마찰력 = n(1 − 0.25(n − 1)), n = 하중 배수 → 하중 2배에 1.5배 (잘 보이게 키운 값, 세 카드 같은 값)</li>
     <li>하중 이동 Δ: 0 → 0.8 → 0</li>
     <li>두 바퀴 합 = 2 − 0.5Δ² → Δ 0.8에서 1.68 (16 % 감소)</li></ul></div>
@@ -43,7 +43,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1212u"></script>
+<script src="../js/figures/ink-figs.js?v=1213a"></script>
 <script>
   const F = INK_PILOT.grip({ real:true }); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
