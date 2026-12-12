@@ -19228,7 +19228,7 @@ function GRIP_TIRE_BUILD(kit, opt){
           const c0 = [0.85, 0.26, 0.17, A0], c1 = [0.85, 0.26, 0.17, A1]; C2.set(c0.concat(c0, c1, c0, c1, c1), m2*24); m2++; } });
         t2G.setDrawRange(0, m2*6); t2G.attributes.position.needsUpdate = t2G.attributes.color.needsUpdate = true; }
       /* 라벨: 원 위, 앞바퀴 뒤 2.5 m */
-      { const a = tf0 - Math.sign(TB.ph[NT])*2.5/Rf; tTrail.position.set(qx + Rf*Math.cos(a), 0, qz + Rf*Math.sin(a)); } }; }
+      { const a = tf0 - Math.sign(TB.ph[NT])*1.7/Rf;   /* 12-13: 확대(r 6.2)에서도 보이게 2.5 → 1.7 m */ tTrail.position.set(qx + Rf*Math.cos(a), 0, qz + Rf*Math.sin(a)); } }; }
   pose(0.45);
   return { root, pose, legends:LG };
 }
@@ -19717,7 +19717,7 @@ const INK_PILOT = {
     { build:GRIP_XGRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동력 F_x – 슬립률 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 슬립률이 작을 때는 비례해 커지고 약 0.1 에서 최대, 그 뒤 접지면 전체가 미끄러지며 줄어듦. 하중 2배 곡선은 2배에 못 미침' },
   ],
   slip: () => [   /* 「슬립각과 횡력」 시안 12-09: 그림 1 조향된 바깥 앞바퀴(위에서), 그림 2 F_y–α (같은 시계) */
-    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:7.5 },   /* 12-12: 9.0 → 7.5 조금 확대 */ anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:6.2 },   /* 12-13: 9.0 → 7.5 → 6.2 확대 */ anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
     { build:GRIP_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'횡력 F_y – 슬립각 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 횡G 가 커지면 작동점이 하중 F_z 곡선에서 2F_z 곡선 쪽으로 옮겨 가며, 같은 횡G 증가에 α 가 점점 더 크게 늘어남' },
   ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
