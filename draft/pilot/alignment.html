@@ -23,9 +23,10 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 1 · 바퀴 각도: 캠버 · 토</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f2"></div></section>
   </div>
-  <div class="note"><b>그림 (12-13 감 잡기 시안)</b><ul>
-    <li class="new">그림 1: 2D 도식. 왼쪽 = 앞에서 본 두 바퀴(네거티브 캠버 6°), 오른쪽 = 위에서 본 두 바퀴(토 인 ↔ 토 아웃 ±6°, 6초 주기). 각도는 보이게 키운 값, 바퀴 크기는 REF4</li>
-    <li class="new">그림 2: 예전 너클 카드 시안(12-0x)의 킹핀축 그림을 다시 씀. REF4 너클 실루엣 + 두 볼조인트를 잇는 킹핀축. 왼쪽 그림은 앞에서 본 것으로 뒤집고, 옆 그림에 트레일(초록)을 더함. 스크럽 반경이 보이게 왼쪽 그림만 너클을 안쪽으로 35 mm 옮김 (REF4 그대로면 약 8 mm)</li>
+  <div class="note"><b>그림 (12-13 시안 2: REF4 실제 모델)</b><ul>
+    <li class="new">두 그림 모두 REF4 앞 코너(너클 · 허브 · 휠 · A암 · 타이로드 · 프레임 브래킷, 너클 카드와 같은 기구학 모델)를 두 방향에서 본 것을 나란히 둠. 각 · 거리는 REF4 정적 자세 값 그대로 (캠버 3.0°, 킹핀 경사 13.0°, 캐스터 4.0°, 스크럽 반경 8 mm, 트레일 17 mm)</li>
+    <li class="new">그림 1 토: 「토 조절」 카드 시안과 같은 움직임(타이로드 길이 ±5 mm → 토 약 ±5°, 그림용 과장), 6초 주기</li>
+    <li class="new">그림 2: 타이어 · 림은 고스트(너클 · 볼조인트가 보이게). 파란 선 = 두 볼조인트를 잇는 킹핀축. 옆 그림은 바퀴 바깥에서 봄 (오른쪽이 차 앞)</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「얼라이먼트 (바퀴 각도)」 Wheel Alignment</h2>
     <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 몇 가지 각도를 주어 붙잡습니다. 이 각도들을 묶어 <b>얼라이먼트</b>라고 하며, 크게 두 묶음입니다.</span></p><ul class="new"><li><b>바퀴 각도</b>: 바퀴 자체가 기운 각도 (캠버 · 토)</li><li><b>조향축</b>: 조향할 때 바퀴가 도는 축의 기울기와 위치 (캐스터 · 킹핀 경사 · 스크럽 반경)</li></ul></div>
@@ -40,7 +41,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1213d"></script>
+<script src="../js/figures/ink-figs.js?v=1213f"></script>
 <script>
   const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
