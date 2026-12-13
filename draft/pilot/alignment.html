@@ -20,13 +20,14 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <h1>시범: 얼라이먼트 (바퀴 각도) · 글 먼저</h1>
   <p class="sub">파란 글 = 새로 쓴 문장. 슬립각과 횡력 다음, 허브 · 휠 베어링 앞에 들어갈 카드. 각도마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만 (식 · 설계 수치는 설계 항목에서).</p>
   <div class="pair">
-    <section class="card"><h2>그림 1 · 바퀴 각도: 캠버 · 토</h2><div id="f1"></div></section>
-    <section class="card"><h2>그림 2 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 1 · 캠버: 앞에서 본 두 앞바퀴</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 토: 위에서 본 두 앞바퀴</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 3 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f3"></div></section>
   </div>
-  <div class="note"><b>그림 (12-13 시안 2: REF4 실제 모델)</b><ul>
-    <li class="new">두 그림 모두 REF4 앞 코너(너클 · 허브 · 휠 · A암 · 타이로드 · 프레임 브래킷, 너클 카드와 같은 기구학 모델)를 두 방향에서 본 것을 나란히 둠. 각 · 거리는 REF4 정적 자세 값 그대로 (캠버 3.0°, 킹핀 경사 13.0°, 캐스터 4.0°, 스크럽 반경 8 mm, 트레일 17 mm)</li>
-    <li class="new">그림 1 토: 「토 조절」 카드 시안과 같은 움직임(타이로드 길이 ±5 mm → 토 약 ±5°, 그림용 과장), 6초 주기</li>
-    <li class="new">그림 2: 타이어 · 림은 고스트(너클 · 볼조인트가 보이게). 파란 선 = 두 볼조인트를 잇는 킹핀축. 옆 그림은 바퀴 바깥에서 봄 (오른쪽이 차 앞)</li>
+  <div class="note"><b>그림 (12-13 시안 3: REF4 실제 모델)</b><ul>
+    <li class="new">캠버 · 토는 두 앞바퀴를 함께 (한쪽만이면 롤 · 조향과 구분이 안 됨). 오른쪽 바퀴 = 왼쪽 코너를 좌우로 뒤집은 것</li>
+    <li class="new">토: 「토 조절」 카드 시안과 같은 움직임(타이로드 길이 ±5 mm → 토 약 ±5°, 그림용 과장), 6초 주기. 캠버는 REF4 정적 값 그대로</li>
+    <li class="new">그림 3: 타이어 중심선(바퀴 중심 → 접지 중심)과 킹핀축 지면점 사이 거리를 원형 확대(앞 ×12, 옆 ×6)로. 타이어 · 림은 고스트</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「얼라이먼트 (바퀴 각도)」 Wheel Alignment</h2>
     <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 몇 가지 각도를 주어 붙잡습니다. 이 각도들을 묶어 <b>얼라이먼트</b>라고 하며, 크게 두 묶음입니다.</span></p><ul class="new"><li><b>바퀴 각도</b>: 바퀴 자체가 기운 각도 (캠버 · 토)</li><li><b>조향축</b>: 조향할 때 바퀴가 도는 축의 기울기와 위치 (캐스터 · 킹핀 경사 · 스크럽 반경)</li></ul></div>
@@ -41,9 +42,9 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1213f"></script>
+<script src="../js/figures/ink-figs.js?v=1213g"></script>
 <script>
-  const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+  const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]); window.__f3 = INK3D.mount(document.getElementById('f3'), F[2]);
 </script>
 </body>
 </html>
