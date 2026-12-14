@@ -1729,7 +1729,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const kp = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({color:0x2f6fd0, dashSize:0.012, gapSize:0.008})); root.add(kp);
   const kpTag = new T.Object3D(); root.add(kpTag);
   function pose(u){ const { i, q } = UP_T.ph(u), w = Math.sin(q*Math.PI*2);
-    const thL = i === 1 ? 0.085*w : 0, s = i === 2 ? 0.012*w : 0, phi = o.noSpin ? 0 : -u*Math.PI*6;   /* 바퀴는 세 단계 내내 돎 (4 s 에 한 바퀴) */
+    const thL = i === 1 ? 0.085*w : 0, s = i === 2 ? (o.rack || 0.012)*w : 0, phi = o.noSpin ? 0 : -u*Math.PI*6;   /* 바퀴는 세 단계 내내 돎 (4 s 에 한 바퀴) */
     const r = K.solve(thL, s); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; wh.rotation.z = phi; brgSpin.forEach(b => { b.ir.rotation.z = phi; b.sp.rotation.z = phi*CAGE; });
     const rq = new T.Quaternion().setFromRotationMatrix(r.M), pu = r.UBJ, pl = r.LBJ;
     hinge('U', pu); hinge('L', pl); clv.position.z = s;
@@ -2075,7 +2075,8 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 조향축 (12-14): which 3 = 앞에서(킹핀 경사 · 스크럽 반경), 4 = 바퀴 바깥 옆에서(캐스터 · 트레일, 오른쪽이 차 앞).
      앞 = 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄 / 옆 = 불투명 타이어(옆에서는 휠 안쪽을 가리지 않음), 가로 관 없음.
      바퀴는 랙으로 좌우 조향 (UPRIGHT_BUILD 단계 ③ 과 같은 움직임). 타이어 중심선 · 거리는 매 장면 다시 잼 */
-  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, noHoriz:true, solidRim:true, halfRim:true, noSpin:true, zeroAlign:true, bj:BJ } : { tire:true, noHoriz:true, solidRim:true, noSpin:true, zeroAlign:true, bj:BJ }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
+  const RACK = 0.026;   /* 12-14: 조향축 카드만 랙 ±26 mm (바퀴 약 ±25°, FS 최대 조향 수준) → 킹핀 경사 효과가 보이게 */
+  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, noHoriz:true, solidRim:true, halfRim:true, noSpin:true, zeroAlign:true, bj:BJ, rack:RACK } : { tire:true, noHoriz:true, solidRim:true, noSpin:true, zeroAlign:true, bj:BJ, rack:RACK }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
   if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클 옆벽만: 시선 방향으로 볼을 가리는 삼각형 · 모서리 선을 지움 */
     const kp = c.kn.children[0], LB = L3, RC = 0.016, cut = q => q.x > LB.x + 0.002 && q.x < LB.x + 0.04 && Math.hypot(q.y - LB.y, q.z - LB.z) < RC, Q = V();   /* 12-14 지윤: 너클을 반으로 자르지 않고, 로워 볼조인트 앞(카메라 쪽) 옆벽에만 작은 창을 냄 (시선 방향 원통 안) */
     [...kp.children, ...(c.kn.children[1] ? c.kn.children[1].children : [])].forEach(o => { if(!o.geometry) return; const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
