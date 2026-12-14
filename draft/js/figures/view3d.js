@@ -48,7 +48,9 @@ const V3D = (() => {
     return { st, pv:pan, tg:tgt, real:!!o.real, cam, set(v){ st.mode = v; pan.set(0, 0, 0); if(v==='iso'){ st.th = o.th != null ? o.th : 0.75; st.ph = o.ph != null ? o.ph : 1.05; st.r = o.r || 6; } else st.zoom = 1; },
       target(v){ tgt.copy(v); if(o.real) tgt.z = -tgt.z; },
       rot(dx, dy){ if(st.mode!=='iso'){ /* 정투영에서 끌면 3D 시점으로: 지금 보는 방향에서 시작 */
-          const d = VIEWS[st.mode][0]; st.th = Math.atan2(d.z, d.x); st.ph = Math.min(Math.PI-0.02, Math.max(0.02, Math.acos(Math.max(-1, Math.min(1, d.y))))); st.mode = 'iso'; }
+          const d = VIEWS[st.mode][0]; st.th = Math.atan2(d.z, d.x); st.ph = Math.min(Math.PI-0.02, Math.max(0.02, Math.acos(Math.max(-1, Math.min(1, d.y)))));
+          if(o.ortho !== false) st.r = st.half*st.zoom/(Math.tan(16*Math.PI/180)*st.k);   /* 12-14: 같은 크기로 이어서 돌림 (평행 투영 높이 = r·tan16°·k) */
+          st.mode = 'iso'; }
         st.th += dx*0.008; st.ph = Math.min(Math.PI-0.02, Math.max(0.02, st.ph - dy*0.008)); },
       pan(dx, dy){ const c = cam(); c.updateMatrixWorld(); const rv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 0), uv = new T.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
         const h = ren.domElement.clientHeight || 400, s = st.mode==='iso' ? 2*st.r*Math.tan(pc.fov*Math.PI/360)/h : 2*st.half*st.zoom/h;
