@@ -18425,7 +18425,7 @@ function GEO_BUILD(kit, which){
       /* 캠버 표시 (「바퀴 각도」 카드와 같은 모양): 접지점에서 세로 기준선(점선) ~ 바퀴 가운데 면, 호 + 부채꼴, 네거티브 = 파랑 */
       const cRef = mkL(REF, true), cLn = mkL(BLU), cArc = mkL(BLU), cFan = top(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:BLU, transparent:true, opacity:0.25, depthTest:false, side:T.DoubleSide})), 19), cT = lab('', '#2f6fd0', 6, -4);
       const camMark = () => { const c = D2(K.cg.getWorldPosition(V())), wz = V(0, 0, 1).transformDirection(K.cg.matrixWorld); let w = [wz.y, wz.x], n = Math.hypot(...w); w = [w[0]/n, w[1]/n]; if(w[1] < 0) w = [-w[0], -w[1]];
-        const p = [c[0] - w[0]*R0, c[1] - w[1]*R0], r = 0.5, a0 = Math.PI/2, a1 = Math.atan2(w[1], w[0]), arc = [];
+        const p = [c[0] - w[0]*R0, c[1] - w[1]*R0], r = 0.74, a0 = Math.PI/2, a1 = Math.atan2(w[1], w[0]), arc = [];
         for(let k = 0; k <= 16; k++){ const e = a0 + (a1 - a0)*k/16; arc.push([p[0] + r*Math.cos(e), p[1] + r*Math.sin(e)]); }
         setP(cRef, [p, [p[0], p[1] + r + 0.06]]); setP(cLn, [p, [p[0] + w[0]*(r + 0.06), p[1] + w[1]*(r + 0.06)]]); setP(cArc, arc);
         const tri = []; for(let k = 0; k < 16; k++) tri.push(p, arc[k], arc[k + 1]); cFan.geometry.dispose(); cFan.geometry = new T.BufferGeometry().setFromPoints(tri.map(([x, y]) => W(x, y)));
@@ -20233,11 +20233,11 @@ const INK_PILOT = {
     { build:kit => SETUP_BUILD(kit, hero), view:{ target:new THREE.Vector3(-0.62, 0.30, 0), half:0.40, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 앞에서 확대: 바퀴가 범프 · 리바운드할 때 푸시로드가 벨크랭크를 돌려 댐퍼를 누름, 바퀴 변위 · 댐퍼 변위 · 모션비' },
   ],
   geokin: () => [   /* 12-14 C안 시안 「바퀴 궤적」: 그림 1 롤 · 캠버 보상(순간 중심 · 정면 스윙암), 그림 2 헤이브 · 범프 스티어(타이로드 연장선) */
-    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 게인이 롤로 잃은 캠버를 되찾는 정도' },
-    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 두 바퀴가 같이 범프 · 리바운드할 때 타이로드 연장선과 순간 중심, 토 변화 (REF4 와 안쪽 끝을 30 mm 올린 경우)' },
+    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 게인이 롤로 잃은 캠버를 되찾는 정도' },
+    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 두 바퀴가 같이 범프 · 리바운드할 때 타이로드 연장선과 순간 중심, 토 변화 (REF4 와 안쪽 끝을 30 mm 올린 경우)' },
   ],
   geoforce: () => [   /* 12-14 C안 시안 「힘의 경로」: 그림 1 롤 센터(앞에서, 롤), 그림 2 안티(옆에서, 제동 피치) */
-    { build:kit => GEO_BUILD(kit, 3), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 접지 중심과 순간 중심을 잇는 두 선이 만나는 롤 센터, 무게중심, 롤 모멘트 팔' },
+    { build:kit => GEO_BUILD(kit, 3), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 접지 중심과 순간 중심을 잇는 두 선이 만나는 롤 센터, 무게중심, 롤 모멘트 팔' },
     { build:kit => GEO_BUILD(kit, 4), view:{ target:new THREE.Vector3(-0.1, 0.48, 0), half:1.25, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 차를 옆에서 봄: 제동 때 앞이 내려감, 앞 · 뒤 A암 피벗 축이 수평 · 평행이라 측면 순간 중심이 없음(안티 0 %), 축을 기울인 예와 안티 선' },
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
