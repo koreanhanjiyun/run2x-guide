@@ -2051,14 +2051,31 @@ function GEO_BUILD(kit, which){
   if(which === 1 || which === 2){
     /* 12-14 A안: 한쪽 요철이 아니라 표준 두 경우로 봄 — 그림 1 = 차체 롤(캠버 보상), 그림 2 = 헤이브(두 바퀴 같이 범프, 범프 스티어). 기하 값은 한 코너의 차체 대비 움직임으로 정해짐 */
     const K = C4.FL, ref = [C4.FL, C4.FR].map(c => c.set(0, 0, 0, 0, 0)), xs = ref.map(q => carS(q.p)[0]), sg = Math.sign(xs[0] - xs[1]);
+    /* 12-14 지윤: 주인공 = 앞 왼쪽 A암(그림 1 · 2) · 타이로드(그림 2). 푸시로드 · 벨크랭크 · 쇽은 뺌, 프레임 · 반대쪽 코너는 옅은 선만 (표시선이 묻히지 않게) */
+    Object.values(C4).forEach(c => [c.push, c.bc, c.shU, c.shL, c.coil].forEach(g => { g.visible = false; }));
+    const FM = new T.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}), FLn = new T.LineBasicMaterial({color:0xc4cad3});
+    const OM = kit.outlineMat.clone(); OM.uniforms.uColor.value = new T.Color(0xb9c0ca); OM.uniforms.uPx = kit.outlineMat.uniforms.uPx; OM.uniforms.uOrtho = kit.outlineMat.uniforms.uOrtho;   /* 외곽선 = 옅은 회색 (굵기는 원래 것과 같이 움직임) */
+    const fade = o => { if(o === K.G) return; if(o.isMesh) o.material = o.material === kit.outlineMat ? OM : FM; else if(o.isLine || o.isLineSegments) o.material = FLn; o.children.forEach(fade); }; fade(CH.root);
+    const HU = kit.M.hero, HT = kit.toon(0x4a7fe0), PU = 0x8a5cd6;   /* A암 = 보라, 타이로드 = 파랑 (그 연장선과 같은 색) */
+    const paintG = (g, m) => g.traverse(o => { if(o.isMesh){ o.material = m; o.renderOrder = 5; } });
+    paintG(K.arm.U, HU); paintG(K.arm.L, HU); if(which === 2) paintG(K.tie, HT); else K.tie.traverse(o => { if(o.isMesh) o.material = o.material === kit.outlineMat ? OM : FM; else if(o.isLine || o.isLineSegments) o.material = FLn; });   /* 그림 1: 타이로드도 옅게 */
     L([[xs[0] + sg*0.45, 0], [xs[1] - sg*0.45, 0]], REF);
-    const lU = mkL(GR, true), lL = mkL(GR, true), icD = mkDot(AC, 0.014), icT = lab('순간 중심', '#c86400', 0, -16);
-    const RX = [xs[0] - sg*0.3, 1.13], wT = lab('이 바퀴', '#3a4550', 0, -8); at(wT.obj, [xs[0], 0.55]);   /* 숫자는 이 바퀴(앞 왼쪽) 것 */
+    const lU = mkL(PU, true), lL = mkL(PU, true), icD = mkDot(AC, 0.014), icT = lab('순간 중심', '#c86400', 0, -16);
+    const RX = [xs[0] - sg*0.3, 1.13];   /* 숫자는 색을 칠한 앞 왼쪽 코너 것 */
     const sgn = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2));
     if(which === 1){
       const RA = 3*Math.PI/180, c0 = -ref[0].cam;   /* 캠버 = −cam (+ = 위가 바깥, 범프에서 네거티브로 감을 앞 그림에서 확인) */
       const dim = mkL(AC), dimA = mkL(AC), dimB = mkL(AC), dT = lab('', '#c86400', 0, 14);
-      const r1 = lab('', '#3a4550', 0, 0), r2 = lab('', '#2f6fd0', 0, 20), r3 = lab('', '#c0392b', 0, 40), r4 = lab('', '#c0392b', 0, 60); [r1, r2, r3, r4].forEach(l => at(l.obj, RX));
+      const r1 = lab('', '#3a4550', 0, 0), r2 = lab('', '#8a5cd6', 0, 20), r4 = lab('', '#c86400', 0, 40); [r1, r2, r4].forEach(l => at(l.obj, RX));
+      /* 캠버 표시 (「바퀴 각도」 카드와 같은 모양): 접지점에서 세로 기준선(점선) ~ 바퀴 가운데 면, 호 + 부채꼴, 네거티브 = 파랑 */
+      const cRef = mkL(REF, true), cLn = mkL(BLU), cArc = mkL(BLU), cFan = top(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:BLU, transparent:true, opacity:0.25, depthTest:false, side:T.DoubleSide})), 19), cT = lab('', '#2f6fd0', 6, -4);
+      const camMark = () => { const c = D2(K.cg.getWorldPosition(V())), wz = V(0, 0, 1).transformDirection(K.cg.matrixWorld); let w = [wz.y, wz.x], n = Math.hypot(...w); w = [w[0]/n, w[1]/n]; if(w[1] < 0) w = [-w[0], -w[1]];
+        const p = [c[0] - w[0]*R0, c[1] - w[1]*R0], r = 0.5, a0 = Math.PI/2, a1 = Math.atan2(w[1], w[0]), arc = [];
+        for(let k = 0; k <= 16; k++){ const e = a0 + (a1 - a0)*k/16; arc.push([p[0] + r*Math.cos(e), p[1] + r*Math.sin(e)]); }
+        setP(cRef, [p, [p[0], p[1] + r + 0.06]]); setP(cLn, [p, [p[0] + w[0]*(r + 0.06), p[1] + w[1]*(r + 0.06)]]); setP(cArc, arc);
+        const tri = []; for(let k = 0; k < 16; k++) tri.push(p, arc[k], arc[k + 1]); cFan.geometry.dispose(); cFan.geometry = new T.BufferGeometry().setFromPoints(tri.map(([x, y]) => W(x, y)));
+        at(cT.obj, [p[0] + w[0]*(r + 0.06), p[1] + w[1]*(r + 0.06)]); const inward = Math.sign(w[0]) !== Math.sign(sg), d = Math.abs(a1 - a0)*180/Math.PI;
+        setT(cT, (inward ? '네거티브 캠버 ' : '포지티브 캠버 ') + d.toFixed(1) + '°'); };
       function pose(u){ const ro = RA*Math.sin(2*Math.PI*u), rs = CH.body(0, ro, 0); root.updateMatrixWorld(true);
         const g = icOf(K), cp = carS(rs[0].p), ic = g.ic;
         setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
@@ -2066,8 +2083,7 @@ function GEO_BUILD(kit, which){
         at(dT.obj, [(cp[0] + ic[0])/2, yd]); setT(dT, '정면 스윙암 길이 l = ' + Math.abs(cp[0] - ic[0]).toFixed(2) + ' m');
         const phi = Math.abs(ro)*180/Math.PI, outer = rs[0].travel > rs[1].travel, dg = (-rs[0].cam - c0)*180/Math.PI, dGain = dg - (outer ? 1 : -1)*phi;
         setT(r1, phi < 0.05 ? '차체 롤 0°' : '차체 롤 ' + phi.toFixed(1) + '° · ' + (outer ? '바깥' : '안쪽') + ' 바퀴');
-        setT(r2, '캠버 게인 몫 ' + sgn(dGain) + '°');
-        setT(r3, '땅 기준 캠버 ' + sgn(dg) + '°'); setT(r4, phi < 0.05 ? '' : '롤로 잃은 캠버의 ' + Math.round(100*Math.abs(dGain)/phi) + ' % 회복'); }
+        setT(r2, 'A암이 만든 캠버 변화 ' + sgn(dGain) + '°'); setT(r4, phi < 0.05 ? '롤로 잃는 캠버를 되찾음' : '롤로 잃은 캠버의 ' + Math.round(100*Math.abs(dGain)/phi) + ' % 회복'); camMark(); }
       pose(0); return { root, legends:LG, pose };
     }
     /* which 2: 헤이브 — 두 바퀴 같이 범프 ↔ 리바운드, 차체가 내려오고 땅은 고정. 타이로드 연장선 (REF4 = 파랑) · 안쪽 끝을 30 mm 올린 경우 (빨강 점선, 계산만) */
@@ -2076,14 +2092,14 @@ function GEO_BUILD(kit, which){
     const thOf = dy => { let th = 0; for(let i = 0; i < 30; i++){ const f = t => c0.clone().applyMatrix4(K0.solve(t, 0).M).y - c0.y - dy, h = 1e-5, d = (f(th + h) - f(th - h))/(2*h), s = f(th)/d; th -= s; if(Math.abs(s) < 1e-10) break; } return th; };
     const toeOf = (Kk, th) => { const a = V(0, 0, 1).transformDirection(Kk.solve(th, 0).M); return Math.atan2(a.x, a.z)*180/Math.PI; };
     const t0 = toeOf(K0, 0), tA0 = toeOf(KA, 0);
-    const lT = mkL(BLU), lA = mkL(RED, true), triD = mkDot(BLU, 0.009), triA = mkDot(RED, 0.009);
+    const lT = mkL(BLU, true), lA = mkL(RED, true), triD = mkDot(BLU, 0.009), triA = mkDot(RED, 0.009);
     const bT = lab('', '#3a4550', 0, 0), rdR = lab('', '#2f6fd0', 0, 20), rdA = lab('안쪽 끝을 30 mm 올리면', '#c0392b', 0, 40), rdB = lab('', '#c0392b', 0, 60), tT = lab('타이로드 연장선', '#2f6fd0', -70, -14); [bT, rdR, rdA, rdB].forEach(l => at(l.obj, RX));
     function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u); CH.body(0, 0, 0); const r = K.set(0, 0, 0, hT, 0); C4.FR.set(0, 0, 0, hT, 0);
       hold.matrix.copy(base).multiply(Tm.makeTranslation(0, -r.p.y, 0)); root.updateMatrixWorld(true);   /* 바퀴가 땅에 붙게 차체를 내림 */
       const g = icOf(K), ic = g.ic; setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
       const th = thOf(hT), tri = toS(K, H.TRI), tro = toSv(K, K0.solve(th, 0).TRO), triAlt = toS(K, HA.TRI), troAlt = toSv(K, KA.solve(th, 0).TRO);
       const span = (ic[0] - tro[0])/(tri[0] - tro[0]) + 0.08;
-      setP(lT, [tro, ext(tro, tri, span)]); setP(lA, [troAlt, ext(troAlt, triAlt, span)]); at(triD, tri); at(triA, triAlt); at(tT.obj, tri);
+      setP(lT, [tri, ext(tro, tri, span)]);   /* 연장선은 타이로드 안쪽 끝부터 (부품은 파란 실물로 보임) */ setP(lA, [troAlt, ext(troAlt, triAlt, span)]); at(triD, tri); at(triA, triAlt); at(tT.obj, tri);
       const dR = toeOf(K0, th) - t0, dA = toeOf(KA, th) - tA0, f = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '토 아웃 ' : '토 인 ') + Math.abs(d).toFixed(2)) + '°';
       const bump = hT*1000; setT(bT, '같이 ' + (Math.abs(bump) < 0.5 ? '0 mm' : (bump > 0 ? '범프 +' : '리바운드 ') + Math.abs(bump).toFixed(0) + ' mm'));
       setT(rdR, 'REF4: ' + f(dR)); setT(rdB, f(dA)); }
@@ -2918,7 +2934,7 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
       /* travel = 댐퍼 눌림(+) · 늘어남(-), cam = 바퀴의 땅 기준 캠버 각(rad, 왼쪽 좌표: + = 위가 바깥) */
       return { p:V(ct.p.x, ct.p.y, sg*ct.p.z), cam:Math.asin(cl(ct.n.y, -1, 1)), travel:tr }; }
     const c00 = set(0, 0, 0, 0, 0);
-    return { set, push, bc, shU, shL, coil, arm, cam0:c00.cam, h0, G, kn, cg, spin, DIN, DO0 }; }   /* DIN · DO0 = 댐퍼 두 눈 (코너 묶음 좌표) */
+    return { set, push, bc, shU, shL, coil, arm, tie, cam0:c00.cam, h0, G, kn, cg, spin, DIN, DO0 }; }   /* DIN · DO0 = 댐퍼 두 눈 (코너 묶음 좌표) */
   const FL = corner(1, true, CF), FR = corner(-1, false, CF), RL = corner(1, false, CR), RR = corner(-1, false, CR);
   /* 접지면 (그림용 폭) · 연석 반력 화살표 */
   const pM = new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.85, depthWrite:false, side:T.DoubleSide});
