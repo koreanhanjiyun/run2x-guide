@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 푸시로드·풀로드 (세팅 문단)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>푸시로드·풀로드 (세팅 문단)</b></p>
+  <h1>시범: 푸시로드·풀로드 (세팅 문단)</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-14 C안 (기하 = 개념 카드, 세팅 = 부품 카드). 같은 묶음: <a href="geokin.html">바퀴 궤적</a> · <a href="geoforce.html">힘의 경로</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 · 앞에서 확대: 바퀴 범프 ↔ 리바운드 때 푸시로드(강조)가 벨크랭크를 돌림</h2><div id="f1"></div></section>
+  </div>
+  <div class="note"><b>메모</b><ul>
+    <li class="new">기존 글 검정 + 새 문단 파랑</li>
+    <li class="new">그림: REF4 앞 왼쪽 코너, 바퀴 ±25 mm. 숫자 = 바퀴 · 댐퍼 변위와 그 순간 모션비 (REF4 하드포인트로 계산)</li>
+    <li class="new">코너 웨이트 그림(네 바퀴 저울)은 아직 없음: 필요하면 그림 2로</li>
+  </ul></div>
+  <section class="card"><h2>「푸시로드·풀로드」 Pushrod · Pullrod</h2>
+    <div class="rt-g"><p>스프링과 댐퍼를 바퀴 옆에 바로 달면 공기 흐름 속에 놓여 저항이 생기고, 스프링 아래 질량도 늘어납니다. 차체 안쪽에 두면 이 문제가 없어지지만, 그러려면 바퀴의 위아래 움직임을 차체 안쪽까지 옮겨 줄 부재가 필요합니다.</p></div>
+    <div class="rt-g"><p>푸시로드는 A암이나 너클과 차체 안쪽 벨크랭크를 비스듬히 잇는 막대입니다. 바퀴가 올라가면 막대 아래 끝이 위·안쪽으로 밀려 올라가고, 막대가 벨크랭크를 밀어 돌립니다. 막대는 양 끝이 로드엔드라 축력만 받으므로 가는 강관으로 충분하지만, 미는 힘을 받으므로 길고 가늘면 좌굴로 휠 수 있습니다.</p></div>
+    <div class="rt-g"><p>풀로드는 같은 부품을 위아래로 뒤집어 놓은 배치입니다. 막대가 어퍼 암 바깥쪽에서 차체 아래쪽 벨크랭크로 내려가, 바퀴가 올라가면 막대가 벨크랭크를 당겨 돌립니다. 벨크랭크와 댐퍼가 낮게 놓여 무게 중심이 내려가고, 막대는 당기는 힘만 받아 좌굴 걱정이 없으므로 더 가늘게 만들 수 있습니다. 대신 바닥 가까이에 벨크랭크와 댐퍼를 둘 공간이 필요하고 정비 때 손이 닿기 어렵습니다.</p></div>
+    <div class="rt-g"><p><span class="new">푸시로드 길이는 차고와 함께 네 바퀴의 하중 배분을 바꿉니다.</span></p><ul class="new"><li><b>차고</b>: 막대를 늘리면 그 코너의 차체가 올라갑니다.</li><li><b>코너 웨이트</b>: 네 바퀴 아래 저울로 하중을 재고, 대각선 두 바퀴 하중의 합이 같아지도록 길이를 맞춥니다. 한 코너를 올리면 그 코너와 대각선 코너의 하중이 함께 커집니다.</li><li><b>조건</b>: 드라이버가 탑승하고 주행 시 공기압 · 연료 상태에서 맞춥니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> 강관 양 끝에 로드엔드를 단 형태로, 길이를 조절해 차고를 맞춥니다. 앞은 다리 공간 때문에 푸시로드가 흔하고, 뒤는 푸시로드와 풀로드를 모두 씁니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 막대 각도가 모션비를 좌우하므로 벨크랭크와 함께 정해야 합니다.</p></div>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1214zb"></script>
+<script>
+  const F = INK_PILOT.setup('push'); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>

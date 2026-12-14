@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 스프링·댐퍼 (세팅 문단)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>스프링·댐퍼 (세팅 문단)</b></p>
+  <h1>시범: 스프링·댐퍼 (세팅 문단)</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-14 C안 (기하 = 개념 카드, 세팅 = 부품 카드). 같은 묶음: <a href="geokin.html">바퀴 궤적</a> · <a href="geoforce.html">힘의 경로</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 · 앞에서 확대: 바퀴 범프 때 코일오버가 눌림</h2><div id="f1"></div></section>
+  </div>
+  <div class="note"><b>메모</b><ul>
+    <li class="new">기존 글 검정 + 새 문단 파랑</li>
+    <li class="new">그림: 칼라 위치 · 예압을 보이는 그림은 아직 없음 (필요하면 그림 2로)</li>
+  </ul></div>
+  <section class="card"><h2>「스프링·댐퍼 (코일오버)」 Spring · Damper</h2>
+    <div class="rt-g"><p>스프링만 있으면 요철을 밟은 뒤 차체와 바퀴가 한참 출렁이고, 그동안 타이어를 누르는 하중이 커졌다 작아졌다 하며 그립이 들쭉날쭉해집니다. 차 무게를 받치는 스프링과 함께, 그 출렁임을 빨리 잦아들게 할 부품이 필요합니다.</p></div>
+    <div class="rt-g"><p>코일오버는 코일 스프링을 유압 댐퍼 몸통에 끼워 한 덩어리로 만든 부품입니다. 스프링은 눌린 만큼 힘을 내 차 무게를 받치고, 댐퍼는 오일이 좁은 구멍과 얇은 판(심)을 억지로 지날 때의 저항으로 움직이는 속도에 따라 힘을 냅니다. 이 일이 열로 바뀌어 빠져나가므로 출렁임이 빨리 줄어듭니다. 바퀴가 올라가면 벨크랭크가 댐퍼를 눌러 스프링이 두 받침 사이에서 줄어듭니다.</p></div>
+    <div class="rt-g"><p>압축과 리바운드에서 오일이 서로 다른 밸브를 지나게 만들면 두 방향의 감쇠를 따로 정할 수 있고, 저속과 고속 감쇠까지 나눠 조절하는 제품이 많습니다. 스프링 받침 칼라를 돌리면 스프링 예압을, 댐퍼 끝 나사를 돌리면 장착 길이(차고)를 바꿀 수 있습니다.</p></div>
+    <div class="rt-g"><p><span class="new">스프링 받침 칼라로 바꾸는 값은 다음과 같습니다.</span></p><ul class="new"><li><b>차고</b>: 스프링이 항상 압축된 상태에서 칼라를 올리면 같은 하중에서 차체가 올라갑니다.</li><li><b>강성 불변</b>: 칼라 위치를 바꿔도 스프링 강성과 휠 레이트는 변하지 않습니다.</li><li><b>예압의 영향</b>: 바퀴 하중이 예압보다 작아지는 구간(리바운드 끝, 내측 바퀴가 들릴 때)에서만 스프링 힘이 달라집니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> FS 차에 맞춘 경량 코일오버 댐퍼를 많이 쓰며, 리저버를 몸통에 붙인 피기백 형태가 흔합니다. 저속·고속 압축, 저속·고속 리바운드를 따로 조절할 수 있는 제품이 흔하고, 스프링은 강성별로 여러 개를 준비해 바꿉니다. 드라이버가 탄 상태에서 바퀴가 위아래 각 25 mm 이상 움직여야 하고 그 범위에서 부품끼리 간섭이 없어야 합니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 스트로크와 장착 길이가 정해져 있어 벨크랭크 설계를 이에 맞춰야 합니다.</p></div>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1214zb"></script>
+<script>
+  const F = INK_PILOT.setup('damp'); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
