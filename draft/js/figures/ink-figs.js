@@ -2214,6 +2214,8 @@ const INK_FIGS = {
   grip: () => INK_PILOT.grip({ real:true }),   /* 12-13 반영: 그림 2 왼쪽 차 = REF4 모델 */   /* 12-12 카드 반영: 접지와 그립 (고무 마찰 · 하중 민감도, 시범 페이지와 같은 정의) */
   slipratio: () => INK_PILOT.long(),   /* 12-12 카드 반영: 슬립률과 종방향 힘 */
   slipangle: () => INK_PILOT.slip(),   /* 12-12 카드 반영: 슬립각과 횡력 */
+  alignment: () => INK_PILOT.alignment(),   /* 12-14 카드 반영: 바퀴 각도 (캠버 · 토), 시범 페이지와 같은 정의 */
+  steeraxis: () => INK_PILOT.steeraxis(),   /* 12-14 카드 반영: 조향축 (킹핀축), 시범 페이지와 같은 정의 */
   upright: () => INK_PILOT.upright(),   /* 너클: 그림 1 움직임 · 그림 2 조립 (2026-12-03 카드 반영, 시범 페이지와 같은 정의) */
 };
 /* 그림이 2장이 아닌 카드: 칸 수 (THREE 를 불러오기 전에 카드 HTML 을 만들 때 씀) */
