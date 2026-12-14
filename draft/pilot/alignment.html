@@ -21,13 +21,13 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <p class="sub">파란 글 = 새로 쓴 문장. 슬립각과 횡력 다음에 들어갈 카드 (12-14: 조향축은 <a href="steeraxis.html">조향축 (킹핀축)</a> 카드로 분리). 각도마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만 (식 · 설계 수치는 설계 항목에서).</p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 캠버: 앞에서 본 두 앞바퀴</h2><div id="f1"></div></section>
-    <section class="card"><h2>그림 2 · 토: 위에서 본 두 앞바퀴</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 2 · 토: 위에서 본 네 바퀴</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 (12-14 시안 4: REF4 차 전체)</b><ul>
     <li class="new">12-14: REF4 차 전체(서스펜션 카드와 같은 모델)로. 캠버 · 토는 두 앞바퀴를 함께 (한쪽만이면 롤 · 조향과 구분이 안 됨)</li>
     <li class="new">캠버: 메인 롤후프 뒤(뒷바퀴 · 뒤 프레임)는 지움. 너클을 로워 볼조인트 둘레로 돌려 네거티브 ↔ 포지티브 ±5° (그림용 과장, 실제 조절은 심 두께), 6초 주기</li>
     <li class="new">색: 네거티브 캠버 · 토 인 = 파랑, 포지티브 캠버 · 토 아웃 = 빨강 (선 · 각 · 글 한 색). 두 그림 모두 끌기 = 이동, 휠 = 확대, 두 번 누르기 = 처음 화면</li>
-    <li class="new">토: 토만 보이게 네 바퀴 모두 캠버 0. 앞바퀴 둘을 킹핀축 둘레로 반대로 돌려 토 인 ↔ 토 아웃 ±5° (그림용 과장), 6초 주기</li>
+    <li class="new">토: 토만 보이게 네 바퀴 모두 캠버 0. 네 바퀴 모두 토 인 ↔ 토 아웃 ±5° (그림용 과장), 6초 주기. 뒷바퀴는 앞바퀴와 반 주기 어긋나게 (앞 · 뒤 토를 따로 맞춘다는 것이 보이게)</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「바퀴 각도 (캠버 · 토)」 Wheel Alignment</h2>
     <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 각도를 조금 주어 붙잡습니다. 바퀴 자체가 기운 이 각도가 <b>캠버</b>와 <b>토</b>이며, 접지면 압력과 슬립각을 직접 바꿉니다.</span></p><ul class="new"><li><b>캠버</b>: 앞에서 볼 때 바퀴 위쪽이 기운 각입니다. 위가 차 안쪽으로 기울면 네거티브, 바깥으로 기울면 포지티브입니다. 선회 때 바깥 바퀴는 차체 롤과 타이어 변형으로 바깥쪽으로 눕는데, 네거티브 캠버를 미리 주면 접지면 압력이 고르게 유지됩니다.</li><li><b>토</b>: 위에서 볼 때 바퀴 앞쪽이 향한 각입니다. 좌우 바퀴 앞쪽이 안쪽으로 모이면 토 인, 바깥으로 벌어지면 토 아웃입니다. 직진할 때도 바퀴에 작은 슬립각이 생겨, 토 인은 직진 안정성을, 토 아웃은 코너 진입 때 빠른 조향 반응을 줍니다.</li></ul></div>
@@ -37,10 +37,10 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 </main>
 <script src="../vendor/three/three.min.js"></script>
 <script src="../js/figures/view3d.js?v=1210a"></script>
-<script src="../js/figures/ink3d.js?v=1214e"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1214g"></script>
+<script src="../js/figures/ink-figs.js?v=1214i"></script>
 <script>
   const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
