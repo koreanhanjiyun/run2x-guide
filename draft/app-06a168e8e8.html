@@ -18441,23 +18441,23 @@ function GEO_BUILD(kit, which){
         setT(r2, 'A암이 만든 캠버 변화 ' + sgn(dGain) + '°'); setT(r4, phi < 0.05 ? '롤로 잃는 캠버를 되찾음' : '롤로 잃은 캠버의 ' + Math.round(100*Math.abs(dGain)/phi) + ' % 회복'); camMark(); }
       pose(0); return { root, legends:LG, pose };
     }
-    /* which 2: 헤이브 — 두 바퀴 같이 범프 ↔ 리바운드, 차체가 내려오고 땅은 고정. 타이로드 연장선 (REF4 = 파랑) · 안쪽 끝을 30 mm 올린 경우 (빨강 점선, 계산만) */
+    /* which 2: 헤이브 — 두 바퀴 같이 범프 ↔ 리바운드, 차체가 내려오고 땅은 고정. 타이로드 연장선 (파랑). 12-14 지윤: 가상 타이로드(빨간 점선) 뺌 */
     const base = hold.matrix.clone(), Tm = new T.Matrix4();
-    const HA = Object.assign({}, H, { TRI:[H.TRI[0], H.TRI[1] + 0.03, H.TRI[2]] }), KA = suspKin(T, HA), K0 = suspKin(T, H), c0 = V(...SUSP_W.F);
+    const K0 = suspKin(T, H), c0 = V(...SUSP_W.F);
     const thOf = dy => { let th = 0; for(let i = 0; i < 30; i++){ const f = t => c0.clone().applyMatrix4(K0.solve(t, 0).M).y - c0.y - dy, h = 1e-5, d = (f(th + h) - f(th - h))/(2*h), s = f(th)/d; th -= s; if(Math.abs(s) < 1e-10) break; } return th; };
     const toeOf = (Kk, th) => { const a = V(0, 0, 1).transformDirection(Kk.solve(th, 0).M); return Math.atan2(a.x, a.z)*180/Math.PI; };
-    const t0 = toeOf(K0, 0), tA0 = toeOf(KA, 0);
-    const lT = mkL(BLU, true), lA = mkL(RED, true), triD = mkDot(BLU, 0.009), triA = mkDot(RED, 0.009);
-    const bT = lab('', '#3a4550', 0, 0), rdR = lab('', '#2f6fd0', 0, 20), rdA = lab('안쪽 끝을 30 mm 올리면', '#c0392b', 0, 40), rdB = lab('', '#c0392b', 0, 60), tT = lab('타이로드 연장선', '#2f6fd0', -70, -14); [bT, rdR, rdA, rdB].forEach(l => at(l.obj, RX));
+    const t0 = toeOf(K0, 0);
+    const lT = mkL(BLU, true), triD = mkDot(BLU, 0.009);
+    const bT = lab('', '#3a4550', 0, 0), rdR = lab('', '#2f6fd0', 0, 20), tT = lab('타이로드 연장선', '#2f6fd0', -70, -14); [bT, rdR].forEach(l => at(l.obj, RX));
     function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u); CH.body(0, 0, 0); const r = K.set(0, 0, 0, hT, 0); C4.FR.set(0, 0, 0, hT, 0);
       hold.matrix.copy(base).multiply(Tm.makeTranslation(0, -r.p.y, 0)); root.updateMatrixWorld(true);   /* 바퀴가 땅에 붙게 차체를 내림 */
       const g = icOf(K), ic = g.ic; setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
-      const th = thOf(hT), tri = toS(K, H.TRI), tro = toSv(K, K0.solve(th, 0).TRO), triAlt = toS(K, HA.TRI), troAlt = toSv(K, KA.solve(th, 0).TRO);
+      const th = thOf(hT), tri = toS(K, H.TRI), tro = toSv(K, K0.solve(th, 0).TRO);
       const span = (ic[0] - tro[0])/(tri[0] - tro[0]) + 0.08;
-      setP(lT, [tri, ext(tro, tri, span)]);   /* 연장선은 타이로드 안쪽 끝부터 (부품은 파란 실물로 보임) */ setP(lA, [troAlt, ext(troAlt, triAlt, span)]); at(triD, tri); at(triA, triAlt); at(tT.obj, tri);
-      const dR = toeOf(K0, th) - t0, dA = toeOf(KA, th) - tA0, f = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '토 아웃 ' : '토 인 ') + Math.abs(d).toFixed(2)) + '°';
+      setP(lT, [tri, ext(tro, tri, span)]);   /* 연장선은 타이로드 안쪽 끝부터 (부품은 파란 실물로 보임) */ at(triD, tri); at(tT.obj, tri);
+      const dR = toeOf(K0, th) - t0, f = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '토 아웃 ' : '토 인 ') + Math.abs(d).toFixed(2)) + '°';
       const bump = hT*1000; setT(bT, '같이 ' + (Math.abs(bump) < 0.5 ? '0 mm' : (bump > 0 ? '범프 +' : '리바운드 ') + Math.abs(bump).toFixed(0) + ' mm'));
-      setT(rdR, 'REF4: ' + f(dR)); setT(rdB, f(dA)); }
+      setT(rdR, f(dR)); }
     pose(0); return { root, legends:LG, pose };
   }
   if(which === 3){
@@ -18493,7 +18493,7 @@ function GEO_BUILD(kit, which){
     ws.forEach((K, k) => { const h = HS[k], Mx = K.G.matrixWorld;
       const line = (a, b, l) => { const p = D2(V(...a).applyMatrix4(Mx)), q = D2(V(...b).applyMatrix4(Mx)), d = [q[0] - p[0], q[1] - p[1]], n = Math.hypot(...d); setP(l, [[p[0] - d[0]/n*0.35, p[1] - d[1]/n*0.35], [q[0] + d[0]/n*0.35, q[1] + d[1]/n*0.35]]); };
       line(h.UIr, h.UIf, ax[k][0]); line(h.LIr, h.LIf, ax[k][1]); });
-    at(axT.obj, [xf + 0.70, -0.13]); axT.end = true; axT.dy = 10; setT(axT, 'REF4: 암 피벗 축이 평행 → 순간 중심 없음 → 안티 0 %');
+    at(axT.obj, [xf + 0.70, -0.13]); axT.end = true; axT.dy = 10; setT(axT, '그림의 차: 암 피벗 축이 평행 → 측면 순간 중심 없음 → 안티 0 %');
     at(pT.obj, [xr - 0.50, 1.30]); setT(pT, s < 0.05 ? '정지' : '제동: 앞이 내려감 ' + (s*2).toFixed(1) + '° (그림용)'); }
   pose(0); return { root, legends:LG, pose };
 }
@@ -18725,10 +18725,10 @@ const INK_FIGS = {
     { build:IA_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.52, 0.52, 0), half:0.66, mode:'side' }, anim:{ period:14 }, margin:10, controls:false, fixed:true, aria:'힘과 찌그러진 거리: 같은 에너지를 장치 없이 짧게 멈추면 큰 힘, 장치로 길게 찌그러지면 작고 일정한 힘' },
   ],
   firewall: () => [
-    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.60, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'REF4 방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
+    { build:FW_BUILD, view:{ target:new THREE.Vector3(0.66, 0.29, -0.06), th:-1.60, ph:1.3, r:1.6 }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'방화벽: 배터리 쪽 알루미늄 · 드라이버 쪽 절연층, 배터리 쪽 불과 누설 전류가 접지선으로 빠지는 길 (끌면 회전)' },
   ],
   seat: () => [
-    { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-0.7, ph:1.15, r:2.0 }, anim:{ period:8 }, margin:10, px:0.75, controls:false, aria:'REF4 시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점, 퀵 릴리즈 버클이 풀리는 움직임 (끌면 회전)' },
+    { build:SEAT_BUILD, view:{ target:new THREE.Vector3(0.95, 0.38, 0), th:-0.7, ph:1.15, r:2.0 }, anim:{ period:8 }, margin:10, px:0.75, controls:false, aria:'시트에 앉은 드라이버와 6점식 벨트, 숄더 하니스 바 · 아래 옆 관 · 바닥 가로 관 고정점, 퀵 릴리즈 버클이 풀리는 움직임 (끌면 회전)' },
   ],
   headrest: () => [
     { build:HEAD_BUILD, view:{ target:new THREE.Vector3(0.70, 0.78, 0), th:-1.9, ph:1.15, r:1.2 }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'헬멧 바로 뒤 헤드레스트 패드 · 받침판 · 메인 롤후프 브래킷. 뒤 충격 때 패드가 멀면 머리가 더 젖혀지고 빨라진 뒤 부딪히고, 가까우면 바로 닿아 폼이 받아 줌 (끌면 회전)' },
@@ -20199,8 +20199,8 @@ function LOADTR_BUILD(kit, opt){ opt = opt || {}; const LAT = opt.mode !== 'brak
 }
 const INK_PILOT = {
   load: () => [   /* 「하중 이동」 시안 12-12: 그림 1 선회(정후방), 그림 2 제동(정좌측), 같은 시계 */
-    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'좌우로 번갈아 선회하는 REF4 차를 바로 뒤에서 봄: 직진 → 좌회전 → 직진 → 우회전. 선회 때 바깥 두 바퀴 하중이 늘고 바깥 바퀴가 더 빨리 돎. 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 좌우 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 숫자는 카드 글의 예시 값' },
-    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'가속하고 제동하는 REF4 차를 바로 왼쪽에서 봄: 정지 → 가속 → 정속 → 제동 → 정지. 가속 땐 뒤 두 바퀴, 제동 땐 앞 두 바퀴 하중이 늘고, 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 앞뒤 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 바퀴 회전은 차 속도에 비례. 숫자는 카드 글의 예시 값' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'lat' }), view:{ target:new THREE.Vector3(0.8, 0.33, 0.0), th:-Math.PI, ph:1.5707, r:3.0, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'좌우로 번갈아 선회하는 차를 바로 뒤에서 봄: 직진 → 좌회전 → 직진 → 우회전. 선회 때 바깥 두 바퀴 하중이 늘고 바깥 바퀴가 더 빨리 돎. 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 좌우 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 숫자는 카드 글의 예시 값' },
+    { build:kit => LOADTR_BUILD(kit, { mode:'brake' }), view:{ target:new THREE.Vector3(0.8, 0.38, 0.0), th:1.5708, ph:1.5707, r:3.5, ortho:true }, anim:{ period:LOADTR.PER }, margin:10, px:0.75, controls:false, fixed:true, aria:'가속하고 제동하는 차를 바로 왼쪽에서 봄: 정지 → 가속 → 정속 → 제동 → 정지. 가속 땐 뒤 두 바퀴, 제동 땐 앞 두 바퀴 하중이 늘고, 무게중심 아래 노면 점 O 에 대해 관성력 모멘트 m·a·h 가 앞뒤 바퀴 하중 모멘트의 차와 같은 크기 · 반대 방향. 바퀴 회전은 차 속도에 비례. 숫자는 카드 글의 예시 값' },
   ],
   grip: (o) => [   /* o.real (12-12 시안): 그림 2 왼쪽 차를 REF4 모델로. 「접지와 그립」 시안 12-10: 그림 1 고무 마찰, 그림 2 하중 민감도 */
     { build:GRIP_RUB_BUILD, view:{ target:new THREE.Vector3(-0.86, 0.60, 0), half:0.60, mode:'side' }, anim:{ period:8 }, margin:10, controls:false, fixed:true, aria:'옆에서 본 바퀴와 접지면 확대: 고무가 노면 요철 위로 미끄러질 때 닿은 곳은 붙잡고(접착), 요철 오르막 면을 더 세게 눌러(히스테리시스) 둘 다 고무를 앞으로 붙잡는 마찰력이 됨' },
@@ -20226,29 +20226,29 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.SS }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 거의 항상 노면에 닿아 있음. 차체는 한두 번 살짝 출렁이고 멈춰 승차감이 좋음 (끌면 회전)' },
   ],
   alignment: () => [   /* 「얼라이먼트 (바퀴 각도)」 감 잡기 시안 12-13: 그림 1 = 바퀴 각도(캠버 · 토), 그림 2 = 조향축(킹핀 경사 · 캐스터 · 스크럽 · 트레일) */
-    { build:kit => ALIGN_CAR_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.55, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 차를 앞에서 본 두 앞바퀴: 캠버가 네거티브 ↔ 포지티브로 바뀜' },
-    { build:kit => ALIGN_CAR_BUILD(kit, 2), view:{ target:new THREE.Vector3(-0.12, 0, 0), half:0.95, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 차 전체를 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
+    { build:kit => ALIGN_CAR_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.55, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'차를 앞에서 본 두 앞바퀴: 캠버가 네거티브 ↔ 포지티브로 바뀜' },
+    { build:kit => ALIGN_CAR_BUILD(kit, 2), view:{ target:new THREE.Vector3(-0.12, 0, 0), half:0.95, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'차 전체를 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
   ],
   setup: (hero) => [   /* 12-14 C안 시안: 부품 카드 세팅 그림 (앞 왼쪽 코너 확대, 범프 ↔ 리바운드, 모션비) */
-    { build:kit => SETUP_BUILD(kit, hero), view:{ target:new THREE.Vector3(-0.62, 0.30, 0), half:0.40, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 앞에서 확대: 바퀴가 범프 · 리바운드할 때 푸시로드가 벨크랭크를 돌려 댐퍼를 누름, 바퀴 변위 · 댐퍼 변위 · 모션비' },
+    { build:kit => SETUP_BUILD(kit, hero), view:{ target:new THREE.Vector3(-0.62, 0.30, 0), half:0.40, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 왼쪽 코너를 앞에서 확대: 바퀴가 범프 · 리바운드할 때 푸시로드가 벨크랭크를 돌려 댐퍼를 누름, 바퀴 변위 · 댐퍼 변위 · 모션비' },
   ],
   geokin: () => [   /* 12-14 C안 시안 「바퀴 궤적」: 그림 1 롤 · 캠버 보상(순간 중심 · 정면 스윙암), 그림 2 헤이브 · 범프 스티어(타이로드 연장선) */
-    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 게인이 롤로 잃은 캠버를 되찾는 정도' },
-    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 두 바퀴가 같이 범프 · 리바운드할 때 타이로드 연장선과 순간 중심, 토 변화 (REF4 와 안쪽 끝을 30 mm 올린 경우)' },
+    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 게인이 롤로 잃은 캠버를 되찾는 정도' },
+    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 차축을 앞에서 봄: 두 바퀴가 같이 범프 · 리바운드할 때 타이로드 연장선과 순간 중심, 토 변화 (와 안쪽 끝을 30 mm 올린 경우)' },
   ],
   geoforce: () => [   /* 12-14 C안 시안 「힘의 경로」: 그림 1 롤 센터(앞에서, 롤), 그림 2 안티(옆에서, 제동 피치) */
-    { build:kit => GEO_BUILD(kit, 3), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 접지 중심과 순간 중심을 잇는 두 선이 만나는 롤 센터, 무게중심, 롤 모멘트 팔' },
-    { build:kit => GEO_BUILD(kit, 4), view:{ target:new THREE.Vector3(-0.1, 0.48, 0), half:1.25, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 차를 옆에서 봄: 제동 때 앞이 내려감, 앞 · 뒤 A암 피벗 축이 수평 · 평행이라 측면 순간 중심이 없음(안티 0 %), 축을 기울인 예와 안티 선' },
+    { build:kit => GEO_BUILD(kit, 3), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 차축을 앞에서 봄: 차체가 롤할 때 접지 중심과 순간 중심을 잇는 두 선이 만나는 롤 센터, 무게중심, 롤 모멘트 팔' },
+    { build:kit => GEO_BUILD(kit, 4), view:{ target:new THREE.Vector3(-0.1, 0.48, 0), half:1.25, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'차를 옆에서 봄: 제동 때 앞이 내려감, 앞 · 뒤 A암 피벗 축이 수평 · 평행이라 측면 순간 중심이 없음(안티 0 %), 축을 기울인 예와 안티 선' },
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
-    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(0.10, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'REF4 앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
-    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'REF4 앞 왼쪽 코너를 바퀴 옆에서 본 캐스터 각과 트레일 (캐스터는 그림용으로 키운 8°)' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(0.10, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'앞 왼쪽 코너를 바퀴 옆에서 본 캐스터 각과 트레일 (캐스터는 그림용으로 키운 8°)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
   ],
   upright: () => [
-    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'REF4 앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
+    { build:UPRIGHT_BUILD, view:{ target:new THREE.Vector3(1.58, 0.26, 0.50), th:-2.75, ph:1.2, r:0.85, ortho:true }, anim:{ period:12 }, margin:10, px:0.75, controls:false, aria:'앞 왼쪽 너클과 허브 · 휠 · 캘리퍼 · A암 끝 · 타이로드. 바퀴가 돌고, 오르내리고, 킹핀축 둘레로 조향됨 (끌면 회전)' },
     { build:UPRIGHT_ASM_BUILD, view:{ target:new THREE.Vector3(1.60, 0.27, 0.66), th:-2.75, ph:1.2, r:1.35, ortho:true }, anim:{ period:ASM_T.P }, player:{ ticks:ASM_T.ST.slice(1, 8).map(x => x[0]/ASM_T.P).concat([ASM_T.RC[0]/ASM_T.P]) }, margin:10, px:0.75, controls:false, aria:'너클 조립: 분해도에서 너클 브래킷 · 너클 · 휠 베어링 · 디스크 · 허브 · 캘리퍼 · 휠이 차례로 들어가고, 부품마다 볼트 · 너트가 체결됨 (끌면 회전, 아래 막대로 재생 위치 · 속도 조절)' },
   ],
 };
@@ -21263,7 +21263,7 @@ const COMP = {
    go:['s_static']},
   {id:'steeraxis', n:'조향축 (킹핀축)', en:'Steering Axis Geometry',
    desc:['조향 시 바퀴는 너클의 상부 · 하부 볼조인트 중심을 잇는 직선을 회전축으로 회전합니다. 이 축을 <b>조향축</b> 또는 <b>킹핀축</b>이라 하며, 축의 경사와 축이 노면과 만나는 위치가 조향 복원 모멘트와 조향 반력의 크기를 결정합니다.\n- <b>캐스터</b>: 측면에서 본 조향축과 노면 수직선 사이 각입니다. 축 상단이 후방으로 기울면 포지티브로 정의합니다. 포지티브 캐스터에서는 조향 시 외측 바퀴에 네거티브 방향 캠버 변화가 발생합니다.\n- <b>트레일</b>: 측면에서 본 조향축 지면점과 타이어 접지 중심 사이 거리입니다. 조향축 지면점이 접지 중심보다 전방에 있으면, 접지면 횡력이 조향축 둘레로 바퀴를 직진 방향으로 되돌리는 복원 모멘트를 만듭니다.\n- <b>킹핀 경사</b>: 정면에서 본 조향축과 노면 수직선 사이 각입니다. 축 상단이 차체 안쪽으로 기울도록 설정합니다. 조향 시 차체 앞부분이 상승하며, 이에 따른 위치 에너지 증가가 바퀴를 직진 방향으로 되돌리는 복원 모멘트로 작용합니다. 조향 시 외측 바퀴에는 포지티브 방향 캠버 변화가 발생합니다.\n- <b>스크럽 반경</b>: 정면에서 본 조향축 지면점과 접지 중심 사이 거리입니다. 접지 중심이 지면점보다 바깥쪽에 있으면 양(+)으로 정의합니다. 크기가 클수록 제동력과 노면 입력이 조향축 둘레 모멘트로 조향 계통에 크게 전달됩니다.'],
-   fs:'FS 차량은 휠 직경이 작아 휠 내부 공간에 너클 · 캘리퍼 · 볼조인트를 함께 배치해야 합니다.\n- <b>배치</b>: 볼조인트를 휠 내측 깊숙이 배치하기 어려워, 킹핀 경사와 스크럽 반경을 함께 고려해 결정합니다.\n- <b>조향각</b>: 최대 조향각이 커서 캐스터 · 킹핀 경사에 따른 캠버 변화와 차체 상승량이 커집니다.\n- <b>REF4</b>: 킹핀 경사 13.0° · 캐스터 4.0° · 스크럽 반경 8 mm · 트레일 17 mm (그림 2는 캐스터를 8°로 키워 그림)',
+   fs:'FS 차량은 휠 직경이 작아 휠 내부 공간에 너클 · 캘리퍼 · 볼조인트를 함께 배치해야 합니다.\n- <b>배치</b>: 볼조인트를 휠 내측 깊숙이 배치하기 어려워, 킹핀 경사와 스크럽 반경을 함께 고려해 결정합니다.\n- <b>조향각</b>: 최대 조향각이 커서 캐스터 · 킹핀 경사에 따른 캠버 변화와 차체 상승량이 커집니다.\n- <b>그림의 차</b>: 킹핀 경사 13.0° · 캐스터 4.0° · 스크럽 반경 8 mm · 트레일 17 mm (그림 2는 캐스터를 8°로 키워 그림)',
    con:'조향축은 볼조인트 위치(하드포인트)로 결정되므로 제작 후에는 조정 범위가 거의 없습니다. 설계 단계에서 확정합니다.',
    go:['s_caster','s_scrub']},
   {id:'hub', n:'허브·휠 베어링', en:'Hub · Wheel Bearing',
