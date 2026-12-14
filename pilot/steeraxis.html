@@ -20,11 +20,12 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <h1>시범: 조향축 (킹핀축)</h1>
   <p class="sub">파란 글 = 새로 쓴 문장. 12-14 「바퀴 각도」 카드에서 분리 (<a href="alignment.html">바퀴 각도 (캠버 · 토)</a> 바로 다음 자리). 각마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만.</p>
   <div class="pair">
-    <section class="card"><h2>그림 1 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 1 · 앞에서: 킹핀 경사 · 스크럽 반경</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 옆에서: 캐스터 · 트레일</h2><div id="f2"></div></section>
   </div>
-  <div class="note"><b>그림 (12-13 REF4 실제 모델, 바퀴 각도 시안의 그림 3을 옮김)</b><ul>
-    <li class="new">왼쪽 앞에서, 오른쪽 바퀴 바깥 옆에서 (오른쪽이 차 앞). 타이어 · 림은 고스트, 파란 선 = 두 볼조인트를 잇는 킹핀축</li>
-    <li class="new">타이어 중심선(바퀴 중심 → 접지 중심)과 킹핀축 지면점 사이 거리를 원형 확대(앞 ×12, 옆 ×6)로. 값은 REF4 정적 자세 그대로</li>
+  <div class="note"><b>그림 (REF4 실제 모델)</b><ul>
+    <li class="new">12-14: 앞 · 옆을 두 그림으로 나누고 원형 확대는 뺌. 옆 그림은 바퀴 바깥에서 봄 (오른쪽이 차 앞). 타이어 · 림은 고스트, 파란 선 = 두 볼조인트를 잇는 킹핀축</li>
+    <li class="new">거리는 타이어 중심선(바퀴 중심 → 접지 중심)과 킹핀축 지면점 사이. 간격이 좁아 치수 화살표를 바깥에서 안쪽으로. 값은 REF4 정적 자세 그대로</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「조향축 (킹핀축)」 Steering Axis Geometry</h2>
     <div class="rt-g"><p><span class="new">조향하면 바퀴는 너클의 위 · 아래 볼조인트를 잇는 선을 축으로 돕니다. 이 축을 <b>조향축</b> 또는 <b>킹핀축</b>이라 하며, 축의 기울기와 축이 노면에 닿는 위치가 조향 복원력과 조향 휠에 전해지는 힘을 정합니다.</span></p><ul class="new"><li><b>캐스터</b>: 옆에서 볼 때 조향축이 기운 각입니다. 축 위쪽이 뒤로 기울면 포지티브입니다. 조향하면 바깥 바퀴가 네거티브 캠버 쪽으로 기웁니다.</li><li><b>트레일</b>: 옆에서 볼 때 조향축이 노면과 만나는 점과 접지 중심 사이 거리입니다. 축 지면점이 접지 중심보다 앞에 오면, 접지면의 횡력이 바퀴를 직진 쪽으로 되돌리는 <b>조향 복원력</b>을 만듭니다.</li><li><b>킹핀 경사</b>: 앞에서 볼 때 조향축 위쪽이 차 안쪽으로 기운 각입니다. 조향하면 차 앞이 살짝 들려, 그 무게가 바퀴를 직진 쪽으로 되돌립니다. 조향하면 바깥 바퀴는 포지티브 캠버 쪽으로 조금 기웁니다.</li><li><b>스크럽 반경</b>: 앞에서 볼 때 조향축이 노면과 만나는 점과 접지 중심 사이 거리입니다. 클수록 제동력 · 노면 충격이 조향 휠로 크게 전해집니다.</li></ul></div>
@@ -37,9 +38,9 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1214a"></script>
+<script src="../js/figures/ink-figs.js?v=1214b"></script>
 <script>
-  const F = INK_PILOT.steeraxis(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]);
+  const F = INK_PILOT.steeraxis(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
 </body>
 </html>
