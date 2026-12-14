@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 서스 기하 · 세팅</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>서스 기하 · 세팅 (C안)</b></p>
+  <h1>시범: 서스 기하 개념 카드 2장 + 부품 카드 세팅 문단</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. C안: 기하(캠버 게인 · 범프 스티어 · 롤 센터 · 안티)는 원리 묶음에 개념 카드로 「조향축」 다음, 세팅값(차고 · 코너 웨이트 · 모션비 · 예압 · 공기압)은 그것을 조절하는 부품 카드에. 글 먼저 정한 뒤 그림을 글에 맞춰 그립니다.</p>
+  <div class="note"><b>자리</b><ul>
+    <li class="new">서스 순서: … 바퀴 각도 → 조향축 → <b>바퀴 궤적</b> → <b>힘의 경로</b> → 허브 → 너클 → 위시본 …</li>
+    <li class="new">이미 부품 카드에 있는 세팅: 스프링 교체 · 감쇠 조절 · 장착 길이(스프링·댐퍼), 블레이드 각도(안티롤바), 길이로 차고(푸시로드), 모션비 정의(벨크랭크). 아래는 빠진 것만 더함</li>
+    <li class="new">그림 계획 (글 확정 뒤): 바퀴 궤적 = 앞에서 본 REF4 앞 코너 범프 · 리바운드(순간 중심 · 캠버 변화 · 타이로드 선), 힘의 경로 = 앞에서 롤 센터 · 옆에서 안티 선</li>
+  </ul></div>
+  <section class="card"><h2>「바퀴 궤적 (캠버 게인 · 범프 스티어)」 Wheel Kinematics</h2>
+    <div class="rt-g"><p><span class="new">서스펜션이 움직이면 바퀴는 수직으로만 움직이지 않고, 링크 배치로 정해지는 궤적을 따라 움직이며 캠버와 토가 함께 변합니다. 정적 캠버 · 토를 맞춰도 주행 중 값은 이 변화량만큼 달라지므로, 변화량 자체를 서스펜션 기하로 설계합니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">정면에서 본 바퀴의 움직임은 순간 중심으로 설명합니다.</span></p><ul class="new"><li><b>순간 중심</b>: 정면에서 어퍼 암과 로워 암을 연장한 두 직선의 교점입니다. 작은 변위 범위에서 너클은 이 점을 중심으로 회전합니다.</li><li><b>정면 스윙암 길이</b>: 타이어 접지 중심에서 순간 중심까지의 수평 거리입니다.</li><li><b>캠버 게인</b>: 바퀴의 상하 변위에 대한 캠버 변화율입니다. 너클이 순간 중심을 중심으로 회전하므로 정면 스윙암 길이에 반비례합니다.</li></ul><div class="rt-eqr"><div class="eq" data-tex="\frac{d\gamma}{dz} \approx \frac{1}{l}"></div><p class="sym new">γ 캠버 (rad) · z 바퀴 상하 변위 · l 정면 스윙암 길이</p></div><ul class="new"><li><b>목적</b>: 선회 시 차체 롤은 외측 바퀴에 포지티브 방향 캠버 변화를 만듭니다. 외측 바퀴는 범프 방향으로 움직이므로, 범프 방향 네거티브 캠버 변화로 이를 상쇄합니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">토도 같은 방식으로 변합니다. 바퀴가 상하로 움직일 때 타이로드(뒤는 토 링크) 바깥 끝이 그리는 원호가 너클 연결점의 궤적과 다르면, 링크가 너클을 킹핀축 둘레로 회전시켜 토가 변합니다. 이를 <b>범프 스티어</b>라고 합니다.</span></p><ul class="new"><li><b>영향</b>: 노면 요철과 차체 롤에 따라 운전자 입력 없이 조향이 발생해 직진 안정성과 선회 응답이 저하됩니다.</li><li><b>최소화 조건</b>: 정면에서 타이로드 안쪽 끝이 두 암의 안쪽 피벗을 잇는 선 위에, 바깥 끝이 두 볼조인트를 잇는 선 위에 있으면 타이로드 연장선이 순간 중심을 지나 토 변화가 최소가 됩니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 랙 · 볼조인트 · 암 피벗을 좁은 공간에 함께 배치하므로 다음을 같은 단계에서 정합니다.</span></p><ul class="new"><li><b>캠버 게인</b>: 롤 구배와 함께, 설계 횡가속도에서 외측 바퀴 캠버가 목표값이 되도록 정면 스윙암 길이를 정합니다.</li><li><b>범프 스티어</b>: 바퀴 상하 행정 전체에서 토 변화가 작도록 랙 높이 · 타이로드 하드포인트를 정합니다.</li></ul></div>
+    <div class="rt-g"><p><b>주의</b> <span class="new">캠버 게인을 키우면 한쪽 바퀴만 요철을 지날 때도 캠버가 크게 변해, 직진 중 접지 상태가 나빠집니다.</span></p></div>
+  </section>
+  <section class="card"><h2>「힘의 경로 (롤 센터 · 안티 다이브 · 안티 스쿼트)」 Roll Center · Anti Geometry</h2>
+    <div class="rt-g"><p><span class="new">하중 이동 카드의 ΔF<sub>z</sub> 는 무게중심 높이와 트레드 · 휠베이스로 정해지는 총량입니다. 이 총량이 차체에서 바퀴로 전달되는 경로는 두 가지입니다.</span></p><ul class="new"><li><b>스프링 경로</b>: 차체가 롤 · 피치하며 스프링 · 안티롤바를 압축해 전달합니다.</li><li><b>링크 경로</b>: 타이어 힘이 서스펜션 암을 따라 차체에 직접 전달됩니다. 이 성분은 차체 자세를 변화시키지 않습니다.</li></ul><p><span class="new">두 경로의 비율은 순간 중심의 위치로 정해집니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">정면에서는 롤 센터가 이 비율을 정합니다.</span></p><ul class="new"><li><b>롤 센터</b>: 좌우 타이어 접지 중심과 각 정면 순간 중심을 잇는 두 직선이 차량 중심면에서 만나는 점입니다. 횡력은 이 높이에서 차체에 작용하는 것으로 볼 수 있습니다.</li><li><b>롤 모멘트</b>: 무게중심과 롤 센터의 높이 차가 클수록 차체를 기울이는 모멘트가 커져 롤이 커집니다.</li><li><b>롤 센터가 높으면</b>: 링크 경로 비율이 커져 롤은 작아지지만, 횡력이 차체를 들어 올리는 성분(재킹)이 커집니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">측면에서는 같은 원리가 제동 · 가속 시 피치에 적용됩니다.</span></p><ul class="new"><li><b>안티 다이브</b>: 측면에서 본 앞 서스펜션 순간 중심의 위치를 정해, 제동력의 일부를 링크 경로로 전달합니다. 제동 시 앞이 내려가는 양이 줄어듭니다.</li><li><b>안티 스쿼트</b>: 뒤 서스펜션에 같은 원리를 적용해 가속 시 뒤가 내려가는 양을 줄입니다.</li><li><b>기준점</b>: 힘의 반력을 너클이 받으면(아웃보드 브레이크) 타이어 접지 중심에서, 차체에 고정된 모터 · 디퍼렌셜이 하프 샤프트로 구동하면 바퀴 중심에서 측면 순간 중심을 잇는 선의 기울기가 효과의 크기를 정합니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 무게중심이 낮고 서스펜션 행정이 작아 다음 방향으로 정하는 경우가 많습니다.</span></p><ul class="new"><li><b>롤 센터</b>: 노면 가까이 낮게 두어 재킹과 롤 센터 이동을 줄이고, 롤은 스프링 · 안티롤바로 조절합니다.</li><li><b>안티</b>: 피치 변화를 줄이되, 값이 크면 노면 입력이 링크로 직접 전달되므로 일부만 적용합니다.</li></ul></div>
+    <div class="rt-g"><p><b>주의</b> <span class="new">순간 중심과 롤 센터는 바퀴가 움직이면 함께 이동합니다. 정적 위치뿐 아니라 롤 · 범프 범위 전체에서 이동량을 확인해야 합니다.</span></p></div>
+  </section>
+  <section class="card"><h2>「푸시로드·풀로드」 Pushrod · Pullrod</h2>
+    <div class="rt-g"><p>스프링과 댐퍼를 바퀴 옆에 바로 달면 공기 흐름 속에 놓여 저항이 생기고, 스프링 아래 질량도 늘어납니다. 차체 안쪽에 두면 이 문제가 없어지지만, 그러려면 바퀴의 위아래 움직임을 차체 안쪽까지 옮겨 줄 부재가 필요합니다.</p></div>
+    <div class="rt-g"><p>푸시로드는 A암이나 너클과 차체 안쪽 벨크랭크를 비스듬히 잇는 막대입니다. 바퀴가 올라가면 막대 아래 끝이 위·안쪽으로 밀려 올라가고, 막대가 벨크랭크를 밀어 돌립니다. 막대는 양 끝이 로드엔드라 축력만 받으므로 가는 강관으로 충분하지만, 미는 힘을 받으므로 길고 가늘면 좌굴로 휠 수 있습니다.</p></div>
+    <div class="rt-g"><p>풀로드는 같은 부품을 위아래로 뒤집어 놓은 배치입니다. 막대가 어퍼 암 바깥쪽에서 차체 아래쪽 벨크랭크로 내려가, 바퀴가 올라가면 막대가 벨크랭크를 당겨 돌립니다. 벨크랭크와 댐퍼가 낮게 놓여 무게 중심이 내려가고, 막대는 당기는 힘만 받아 좌굴 걱정이 없으므로 더 가늘게 만들 수 있습니다. 대신 바닥 가까이에 벨크랭크와 댐퍼를 둘 공간이 필요하고 정비 때 손이 닿기 어렵습니다.</p></div>
+    <div class="rt-g"><p><span class="new">푸시로드 길이는 차고와 함께 네 바퀴의 하중 배분을 바꿉니다.</span></p><ul class="new"><li><b>차고</b>: 막대를 늘리면 그 코너의 차체가 올라갑니다.</li><li><b>코너 웨이트</b>: 네 바퀴 아래 저울로 하중을 재고, 대각선 두 바퀴 하중의 합이 같아지도록 길이를 맞춥니다. 한 코너를 올리면 그 코너와 대각선 코너의 하중이 함께 커집니다.</li><li><b>조건</b>: 드라이버가 탑승하고 주행 시 공기압 · 연료 상태에서 맞춥니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> 강관 양 끝에 로드엔드를 단 형태로, 길이를 조절해 차고를 맞춥니다. 앞은 다리 공간 때문에 푸시로드가 흔하고, 뒤는 푸시로드와 풀로드를 모두 씁니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 막대 각도가 모션비를 좌우하므로 벨크랭크와 함께 정해야 합니다.</p></div>
+  </section>
+  <section class="card"><h2>「벨크랭크(로커)」 Bellcrank (Rocker)</h2>
+    <div class="rt-g"><p>푸시로드가 옮겨 온 움직임은 비스듬한 방향이고, 댐퍼는 차체 안쪽 공간에 맞는 방향으로 놓입니다. 또 바퀴가 움직인 양과 댐퍼가 움직이는 양의 비율(모션비)을 원하는 값으로 맞춰야 스프링과 댐퍼가 의도한 강성과 감쇠를 냅니다. 움직임의 방향을 꺾고 크기를 조절해 주는 부품이 필요합니다.</p></div>
+    <div class="rt-g"><p>벨크랭크는 프레임에 피벗으로 달린 판으로, 피벗에서 떨어진 여러 구멍에 푸시로드, 댐퍼, 안티롤바 링크가 붙습니다. 판이 피벗을 중심으로 돌면 각 구멍은 피벗에서의 거리에 비례해 움직이므로, 푸시로드 구멍과 댐퍼 구멍의 거리 비율과 각도가 모션비를 정합니다. 구멍 위치와 막대 각도에 따라 바퀴가 많이 올라갈수록 비율이 커지거나 작아지게 만들 수도 있습니다.</p></div>
+    <div class="rt-g"><p>벨크랭크는 흔히 판 두 장 사이에 막대 끝을 끼워 볼트가 양쪽 판을 모두 지나게 만듭니다. 바퀴가 올라가면 푸시로드가 벨크랭크를 돌리고, 같은 회전이 댐퍼와 안티롤바 링크를 함께 움직입니다.</p></div>
+    <div class="rt-g"><p><span class="new">모션비는 바퀴 변위에 대한 스프링 변위의 비입니다. 바퀴에서 본 강성(휠 레이트)은 스프링 강성에 모션비의 제곱을 곱한 값입니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="k_w = k_s\,MR^2"></div><p class="sym new">k<sub>w</sub> 휠 레이트 · k<sub>s</sub> 스프링 강성 · MR 모션비 (스프링 변위 / 바퀴 변위)</p></div><p><span class="new">스프링 변위가 바퀴 변위의 MR 배이고, 스프링 힘이 바퀴에 전달될 때 다시 MR 배가 되므로 제곱이 됩니다. 댐퍼 감쇠 계수도 같은 관계를 따릅니다.</span></p></div>
+    <div class="rt-g"><p><b>FS에서는</b> 알루미늄 판을 CNC로 가공하고, 두 장을 겹쳐 사이에 베어링을 넣은 형태가 흔합니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 피벗 베어링에 큰 하중이 걸리고, 마운트 위치가 프레임 노드와 맞아야 합니다.</p></div>
+  </section>
+  <section class="card"><h2>「스프링·댐퍼 (코일오버)」 Spring · Damper</h2>
+    <div class="rt-g"><p>스프링만 있으면 요철을 밟은 뒤 차체와 바퀴가 한참 출렁이고, 그동안 타이어를 누르는 하중이 커졌다 작아졌다 하며 그립이 들쭉날쭉해집니다. 차 무게를 받치는 스프링과 함께, 그 출렁임을 빨리 잦아들게 할 부품이 필요합니다.</p></div>
+    <div class="rt-g"><p>코일오버는 코일 스프링을 유압 댐퍼 몸통에 끼워 한 덩어리로 만든 부품입니다. 스프링은 눌린 만큼 힘을 내 차 무게를 받치고, 댐퍼는 오일이 좁은 구멍과 얇은 판(심)을 억지로 지날 때의 저항으로 움직이는 속도에 따라 힘을 냅니다. 이 일이 열로 바뀌어 빠져나가므로 출렁임이 빨리 줄어듭니다. 바퀴가 올라가면 벨크랭크가 댐퍼를 눌러 스프링이 두 받침 사이에서 줄어듭니다.</p></div>
+    <div class="rt-g"><p>압축과 리바운드에서 오일이 서로 다른 밸브를 지나게 만들면 두 방향의 감쇠를 따로 정할 수 있고, 저속과 고속 감쇠까지 나눠 조절하는 제품이 많습니다. 스프링 받침 칼라를 돌리면 스프링 예압을, 댐퍼 끝 나사를 돌리면 장착 길이(차고)를 바꿀 수 있습니다.</p></div>
+    <div class="rt-g"><p><span class="new">스프링 받침 칼라로 바꾸는 값은 다음과 같습니다.</span></p><ul class="new"><li><b>차고</b>: 스프링이 항상 압축된 상태에서 칼라를 올리면 같은 하중에서 차체가 올라갑니다.</li><li><b>강성 불변</b>: 칼라 위치를 바꿔도 스프링 강성과 휠 레이트는 변하지 않습니다.</li><li><b>예압의 영향</b>: 바퀴 하중이 예압보다 작아지는 구간(리바운드 끝, 내측 바퀴가 들릴 때)에서만 스프링 힘이 달라집니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> FS 차에 맞춘 경량 코일오버 댐퍼를 많이 쓰며, 리저버를 몸통에 붙인 피기백 형태가 흔합니다. 저속·고속 압축, 저속·고속 리바운드를 따로 조절할 수 있는 제품이 흔하고, 스프링은 강성별로 여러 개를 준비해 바꿉니다. 드라이버가 탄 상태에서 바퀴가 위아래 각 25 mm 이상 움직여야 하고 그 범위에서 부품끼리 간섭이 없어야 합니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 스트로크와 장착 길이가 정해져 있어 벨크랭크 설계를 이에 맞춰야 합니다.</p></div>
+  </section>
+  <section class="card"><h2>「접지와 그립」 Contact Patch · Grip</h2>
+    <div class="rt-g"><p>타이어가 접지면에서 노면에 힘을 가하면, 그 반작용으로 노면은 같은 크기의 마찰력을 차에 가합니다. 이 마찰력의 최대값은 쿨롱 마찰 법칙으로 다음과 같이 나타냅니다.</p><div class="rt-eqr"><div class="eq" data-tex="F_{\max} = \mu\,F_z"></div><p class="sym">μ 마찰 계수 · F<sub>z</sub> 수직력(하중)</p></div><p>이 식대로면 수직력이 두 배일 때 최대 마찰력도 두 배입니다. 금속 · 목재 같은 강성 재료는 대체로 이 관계를 따르지만, 고무 타이어는 그렇지 않습니다.</p></div>
+    <div class="rt-g"><p>고무는 노면 요철을 감싸며 두 가지로 마찰력을 냅니다.</p><ul><li><b>접착</b>: 고무와 노면의 실제 접촉면에서 분자 간 접착으로 전단력을 전달합니다.</li><li><b>히스테리시스</b>: 고무가 요철을 따라 압축 · 복원되며 생기는 히스테리시스 손실이 마찰력으로 나타납니다.</li></ul><p>두 기구 모두 고무의 점탄성에서 나오므로 마찰 계수는 온도에 따라 달라지며, 작동 온도 범위에서 가장 큽니다. 이보다 낮으면 고무가 단단해져 노면 요철을 덜 감싸고, 높으면 고무가 과도하게 연화되어 마찰 계수가 다시 감소합니다.</p><p>또한 두 기구는 접지면을 누르는 압력이 높을수록 약해져, 수직력이 커지면 μ 가 작아집니다. 이를 <b>하중 민감도</b>라고 합니다. 수직력이 두 배가 되어도 최대 마찰력은 두 배가 되지 않습니다.</p></div>
+    <div class="rt-g"><p>그래서 하중이 이동하면 바퀴들이 낼 수 있는 힘의 합이 줄어듭니다 (그림 2).</p><ul><li><b>하중이 늘어난 바퀴</b>: 힘이 늘지만 하중만큼은 아닙니다.</li><li><b>하중이 줄어든 바퀴</b>: 늘어난 바퀴의 힘 증가분보다 큰 폭으로 힘이 감소합니다.</li><li><b>하중 이동량이 클수록</b>: 두 바퀴 합이 더 크게 줄어듭니다.</li></ul></div>
+    <div class="rt-g"><p>그러므로 옮겨 가는 하중 자체를 줄여야 합니다. 하중 이동 식에서 ΔF<sub>z</sub> 는 무게중심 높이 h 에 비례하고 트레드 t · 휠베이스 L 에 반비례하므로, 무게중심을 낮추고 트레드 · 휠베이스를 넓히면 옮겨 가는 하중이 줄어듭니다.</p></div>
+    <div class="rt-g"><p>같은 일이 바퀴 하나의 접지면 안에서도 생깁니다. 접지면 압력이 한쪽 가장자리에 몰리면 그 부분의 μ 가 작아져, 같은 하중에서도 바퀴가 내는 힘이 줄어듭니다. 그래서 캠버 · 공기압으로 접지면 압력을 고르게 맞춥니다.</p></div>
+    <div class="rt-g"><p><span class="new">접지면 압력 분포는 공기압으로도 바뀝니다.</span></p><ul class="new"><li><b>공기압이 높으면</b>: 트레드 중앙이 부풀어 중앙 압력이 커지고 접지면이 작아집니다.</li><li><b>공기압이 낮으면</b>: 양쪽 가장자리 압력이 커지고 사이드월 변형이 커집니다.</li><li><b>확인</b>: 주행 직후 트레드 내측 · 중앙 · 외측 온도를 측정해, 중앙이 높으면 공기압을 낮추고 양 끝이 높으면 높입니다. 캠버는 내측과 외측의 온도 차로 판단합니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> 하중 이동을 줄이거나 나누는 설계가 곧 그립 설계입니다.</p><ul><li><b>무게중심을 낮게</b>: 배터리 · 모터 · 드라이버를 낮게 배치해 옮겨 가는 하중 자체를 줄입니다.</li><li><b>앞뒤 롤 강성 배분</b>: 안티롤바 등으로 옮겨 가는 하중을 앞뒤 차축에 나눠 앞뒤 그립 균형을 맞춥니다.</li></ul></div>
+    <div class="rt-g"><p><b>주의</b> 하중 민감도의 크기는 타이어마다 달라, 타이어 시험 데이터로 확인해야 합니다.</p></div>
+  </section>
+</main>
+</body>
+</html>
