@@ -19449,8 +19449,10 @@ function GRIP_TIRE_BUILD(kit, opt){
     const RD = i => { const C = cen(AF[i]).C; return Math.hypot(Pf[0] - C[0], Pf[1] - C[1]); }, R0 = RD(0), du = 1/NT;
     const vr = AF.map(() => 1); let Sr = 0;   /* 12-10: 속도 일정 (지윤 결정: 언더를 직관적으로 보이려 횡력만 키움, 물리적으로는 횡력 = 속도²/반경과 안 맞음) */ for(let i = 0; i < NT; i++) Sr += (vr[i] + vr[i + 1])/2*du;
     const KV2 = NREV*1.6/Sr, TB = { x:[], z:[], ph:[], phi:[], FL:[], RL:[], RR:[], R:[], gx:[], gz:[], cx:[], cz:[], sr:[] };   /* cx, cz: 지금 선회 중심(화면 좌표), sr: 뒤 차축 중심이 간 거리(부호 = 회전 방향) */   /* gx, gz: 앞바퀴 중심이 지난 땅 위 자리 (처음 땅 좌표) */
-    { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0, sr = 0; const an = { FL:0, RL:0, RR:0 };
+    TB.ss = [];   /* 12-14 지윤: 회색 원이 오그라드는 양 = 앞바퀴 진행 방향의 바깥(처음 선회 중심 → 앞바퀴) 성분만 쌓음 → 횡력 0(슬립각 0)이면 멈춤 */
+    { let ox = cen(AF[0]).C[0], oz = cen(AF[0]).C[1], ph = 0, phi = 0, sr = 0, ss = 0; const an = { FL:0, RL:0, RR:0 }, rq = Math.hypot(Pf[0] - ox, Pf[1] - oz), rad0 = [(Pf[0] - ox)/rq, (Pf[1] - oz)/rq];
       for(let i = 0; i <= NT; i++){ const { C, tf } = cen(AF[i]), v = KV2*vr[i], r = [Pf[0] - C[0], Pf[1] - C[1]], rl = Math.hypot(r[0], r[1]), w = Math.sign(-r[1]*tf[0] + r[0]*tf[1])*v/rl;   /* 땅 속도 (w r_z, −w r_x) = −v t_f */
+        TB.ss.push(ss); ss += v*(tf[0]*rad0[0] + tf[1]*rad0[1])*du;
         TB.x.push(ox); TB.z.push(oz); TB.ph.push(ph); TB.phi.push(phi); TB.R.push(rl); TB.cx.push(C[0]); TB.cz.push(C[1]); TB.sr.push(sr); WK.forEach(q => TB[q].push(an[q]));
         { const dx = Pf[0] - ox, dz = Pf[1] - oz, c = Math.cos(ph), s2 = Math.sin(ph); TB.gx.push(TB.x[0] + dx*c - dz*s2); TB.gz.push(TB.z[0] + dx*s2 + dz*c); }
         const nx = ox + du*w*(oz - C[1]), nz = oz - du*w*(ox - C[0]); ox = nx; oz = nz; ph += w*du; phi += v/RE0*du; sr += w*Math.hypot(Pr[0] - C[0], Pr[1] - C[1])*du;
@@ -19483,9 +19485,9 @@ function GRIP_TIRE_BUILD(kit, opt){
       if(lastU !== null){ if(u < lastU - 0.5){ K = cmp(T1, K); kN++; } else if(u > lastU + 0.5){ K = cmp(T1i, K); kN--; } } lastU = u;
       WK.forEach(q => C4[q].set(0, 0, 0, 0, at(TB[q], u) + kN*AE[q], ST[q]));
       /* 12-11 (7판, 지윤 그림): 회색 원 무늬 = 처음(횡력 0) 선회 중심(뒤 차축 연장선 위)에 화면 고정, 처음 각속도(차 속도 / R0)로 일정하게 돎.
-         슬립각으로 선회 반경이 커져 차가 바깥 원으로 나가는 만큼(TB.dd, 쌓임), 차를 옮기는 대신 원들이 중심 쪽으로 오그라듦(동심원 반지름 − S).
+         슬립각으로 선회 반경이 커져 차가 바깥 원으로 나가는 만큼(TB.dd, 쌓임), 차를 옮기는 대신 원들이 중심 쪽으로 오그라듦(동심원 반지름 − S, S = TB.ss: 12-14부터 바깥 성분 적분 — 땅 기준 거리 TB.dd 는 횡력 0 에서도 새 원을 도는 동안 계속 변해 오그라듦이 이어졌음).
          (7판의 지나온 길은 8판에서 회전 반경 원으로 바뀜) */
-      const ox = TB.cx[0], oz = TB.cz[0], W0 = Math.sign(TB.ph[NT])*KV2/R0, ph = W0*(u + kN), D1 = TB.dd[NT], Sg = at(TB.dd, u), S = Sg + kN*D1;
+      const ox = TB.cx[0], oz = TB.cz[0], W0 = Math.sign(TB.ph[NT])*KV2/R0, ph = W0*(u + kN), D1 = TB.ss[NT], Sg = at(TB.ss, u), S = Sg + kN*D1;
       const D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
       const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
         [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RGc - r)/1.5)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
