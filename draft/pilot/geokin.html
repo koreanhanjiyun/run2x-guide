@@ -20,14 +20,14 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <h1>시범: 바퀴 궤적 (캠버 게인 · 범프 스티어)</h1>
   <p class="sub">파란 글 = 새로 쓴 문장. 12-14 C안 (기하 = 개념 카드, 세팅 = 부품 카드). 같은 묶음: <a href="geokin.html">바퀴 궤적</a> · <a href="geoforce.html">힘의 경로</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
   <div class="pair">
-    <section class="card"><h2>그림 1 · 앞에서: 순간 중심 · 정면 스윙암 · 캠버 변화</h2><div id="f1"></div></section>
-    <section class="card"><h2>그림 2 · 앞에서: 타이로드 연장선 · 범프 스티어</h2><div id="f2"></div></section>
+    <section class="card"><h2>그림 1 · 앞에서, 차체 롤: 순간 중심 · 정면 스윙암 · 캠버 보상</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 앞에서, 두 바퀴 같이 범프: 타이로드 연장선 · 범프 스티어</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>메모</b><ul>
     <li class="new">자리: 서스 원리 묶음, 「조향축」 다음</li>
-    <li class="new">REF4 하드포인트 그대로 suspKin 으로 풂. 왼쪽 앞바퀴만 범프 ↔ 리바운드 ±25 mm (규정 최소 행정), 6초 주기</li>
-    <li class="new">REF4 값: 정면 순간 중심은 차 가운데를 넘어 반대쪽, 정면 스윙암 1.32 m → 캠버 게인 약 0.043 °/mm (범프 21 mm 에서 약 0.97° 네거티브)</li>
-    <li class="new">그림 2 빨간 점선 = 타이로드 안쪽 끝을 30 mm 올린 경우 (계산만, 부품은 REF4 그대로). REF4 토 변화는 범프 21 mm 에서 약 0.07°</li>
+    <li class="new">REF4 하드포인트 그대로 suspKin 으로 풂. 그림 1 = 차체 롤 ±3° (그림용), 그림 2 = 두 바퀴 같이 ±25 mm (규정 최소 행정), 6초 주기. 숫자는 「이 바퀴」(앞 왼쪽) 것</li>
+    <li class="new">REF4 값: 정면 순간 중심은 차 가운데를 넘어 반대쪽, 정면 스윙암 1.33 m → 캠버 게인 약 0.043 °/mm. 롤 1° 마다 바깥 바퀴가 롤로 잃는 캠버의 약 45 % 를 되찾음</li>
+    <li class="new">그림 2 빨간 점선 = 타이로드 안쪽 끝을 30 mm 올린 경우 (계산만, 부품은 REF4 그대로)</li>
   </ul></div>
   <section class="card"><h2>「바퀴 궤적 (캠버 게인 · 범프 스티어)」 Wheel Kinematics</h2>
     <div class="rt-g"><p><span class="new">서스펜션이 움직이면 바퀴는 수직으로만 움직이지 않고, 링크 배치로 정해지는 궤적을 따라 움직이며 캠버와 토가 함께 변합니다. 정적 캠버 · 토를 맞춰도 주행 중 값은 이 변화량만큼 달라지므로, 변화량 자체를 서스펜션 기하로 설계합니다.</span></p></div>

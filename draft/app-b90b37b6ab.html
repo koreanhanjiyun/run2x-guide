@@ -18402,42 +18402,44 @@ function GEO_BUILD(kit, which){
   const icOf = K => { const n = now(K), u1 = toS(K, mid(H.UIf, H.UIr)), u2 = toSv(K, n.UBJ), l1 = toS(K, mid(H.LIf, H.LIr)), l2 = toSv(K, n.LBJ); return { u1, u2, l1, l2, ic:cross2(u1, u2, l1, l2) }; };
   const AMP = 0.025, PER = 6;
   if(which === 1 || which === 2){
-    const K = C4.FL, ws = [C4.FL, C4.FR];
-    const ref = ws.map(c => c.set(0, 0, 0, 0, 0)), cp0 = carS(ref[0].p), cam0 = ref[0].cam;
-    const xs = ws.map(c => carS(c.set(0, 0, 0, 0, 0).p)[0]), sg = Math.sign(xs[0] - xs[1]);
-    /* 땅: 오른쪽 바퀴 밑은 고정, 움직이는 왼쪽 바퀴 밑은 바퀴와 함께 오르내리는 판 (턱을 넘는 모습) */
-    L([[xs[0] - sg*0.2, 0], [xs[1] - sg*0.6, 0]], REF); const gMv = mkL(REF), gSet = y => setP(gMv, [[xs[0] + sg*0.35, y], [xs[0] - sg*0.2, y]]);
+    /* 12-14 A안: 한쪽 요철이 아니라 표준 두 경우로 봄 — 그림 1 = 차체 롤(캠버 보상), 그림 2 = 헤이브(두 바퀴 같이 범프, 범프 스티어). 기하 값은 한 코너의 차체 대비 움직임으로 정해짐 */
+    const K = C4.FL, ref = [C4.FL, C4.FR].map(c => c.set(0, 0, 0, 0, 0)), xs = ref.map(q => carS(q.p)[0]), sg = Math.sign(xs[0] - xs[1]);
+    L([[xs[0] + sg*0.45, 0], [xs[1] - sg*0.45, 0]], REF);
     const lU = mkL(GR, true), lL = mkL(GR, true), icD = mkDot(AC, 0.014), icT = lab('순간 중심', '#c86400', 0, -16);
+    const RX = [xs[0] - sg*0.3, 1.13], wT = lab('이 바퀴', '#3a4550', 0, -8); at(wT.obj, [xs[0], 0.55]);   /* 숫자는 이 바퀴(앞 왼쪽) 것 */
+    const sgn = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '+' : '−') + Math.abs(d).toFixed(2));
     if(which === 1){
-      const dim = mkL(AC), dimA = mkL(AC), dimB = mkL(AC), dT = lab('정면 스윙암 길이 l', '#c86400', 0, 14), rd = lab('', '#2f6fd0', 0, 20), bT = lab('', '#3a4550', 0, 0);
-      function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u), r = K.set(0, 0, 0, hT, 0); root.updateMatrixWorld(true);
-        const g = icOf(K), cp = carS(r.p), ic = g.ic; gSet(cp[1]);
+      const RA = 3*Math.PI/180, c0 = -ref[0].cam;   /* 캠버 = −cam (+ = 위가 바깥, 범프에서 네거티브로 감을 앞 그림에서 확인) */
+      const dim = mkL(AC), dimA = mkL(AC), dimB = mkL(AC), dT = lab('', '#c86400', 0, 14);
+      const r1 = lab('', '#3a4550', 0, 0), r2 = lab('', '#2f6fd0', 0, 20), r3 = lab('', '#c0392b', 0, 40), r4 = lab('', '#c0392b', 0, 60); [r1, r2, r3, r4].forEach(l => at(l.obj, RX));
+      function pose(u){ const ro = RA*Math.sin(2*Math.PI*u), rs = CH.body(0, ro, 0); root.updateMatrixWorld(true);
+        const g = icOf(K), cp = carS(rs[0].p), ic = g.ic;
         setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
         const yd = -0.05; setP(dim, [[cp[0], yd], [ic[0], yd]]); setP(dimA, [[cp[0], yd - 0.015], [cp[0], yd + 0.015]]); setP(dimB, [[ic[0], yd - 0.015], [ic[0], ic[1]]]);
-        at(dT.obj, [(cp[0] + ic[0])/2 + 0.25, yd]); setT(dT, '정면 스윙암 길이 l = ' + Math.abs(cp[0] - ic[0]).toFixed(2) + ' m');
-        const dc = -(r.cam - cam0)*180/Math.PI;   /* set().cam 은 바퀴 축의 위 성분: 커지면 바퀴 위가 안쪽 = 네거티브 방향 → 부호를 뒤집어 캠버 부호로 */
-        at(bT.obj, [-0.86, -0.10]); at(rd.obj, [-0.86, -0.10]);
-        const bump = hT*1000; setT(bT, (Math.abs(bump) < 0.5 ? '바퀴 상하 0 mm' : (bump > 0 ? '범프 +' : '리바운드 ') + Math.abs(bump).toFixed(0) + ' mm'));
-        rd.color = Math.abs(dc) < 0.02 ? '#7c8696' : dc < 0 ? '#2f6fd0' : '#c0392b'; if(rd.el) rd.el.style.color = rd.color;
-        setT(rd, Math.abs(dc) < 0.02 ? '캠버 변화 0°' : (dc < 0 ? '네거티브 방향 ' : '포지티브 방향 ') + Math.abs(dc).toFixed(2) + '°'); }
+        at(dT.obj, [(cp[0] + ic[0])/2, yd]); setT(dT, '정면 스윙암 길이 l = ' + Math.abs(cp[0] - ic[0]).toFixed(2) + ' m');
+        const phi = Math.abs(ro)*180/Math.PI, outer = rs[0].travel > rs[1].travel, dg = (-rs[0].cam - c0)*180/Math.PI, dGain = dg - (outer ? 1 : -1)*phi;
+        setT(r1, phi < 0.05 ? '차체 롤 0°' : '차체 롤 ' + phi.toFixed(1) + '° · ' + (outer ? '바깥' : '안쪽') + ' 바퀴');
+        setT(r2, '캠버 게인 몫 ' + sgn(dGain) + '°');
+        setT(r3, '땅 기준 캠버 ' + sgn(dg) + '°'); setT(r4, phi < 0.05 ? '' : '롤로 잃은 캠버의 ' + Math.round(100*Math.abs(dGain)/phi) + ' % 회복'); }
       pose(0); return { root, legends:LG, pose };
     }
-    /* which 2: 타이로드 연장선 (REF4 = 파랑) · 안쪽 끝을 30 mm 올린 경우 (빨강 점선, 계산만) */
+    /* which 2: 헤이브 — 두 바퀴 같이 범프 ↔ 리바운드, 차체가 내려오고 땅은 고정. 타이로드 연장선 (REF4 = 파랑) · 안쪽 끝을 30 mm 올린 경우 (빨강 점선, 계산만) */
+    const base = hold.matrix.clone(), Tm = new T.Matrix4();
     const HA = Object.assign({}, H, { TRI:[H.TRI[0], H.TRI[1] + 0.03, H.TRI[2]] }), KA = suspKin(T, HA), K0 = suspKin(T, H), c0 = V(...SUSP_W.F);
     const thOf = dy => { let th = 0; for(let i = 0; i < 30; i++){ const f = t => c0.clone().applyMatrix4(K0.solve(t, 0).M).y - c0.y - dy, h = 1e-5, d = (f(th + h) - f(th - h))/(2*h), s = f(th)/d; th -= s; if(Math.abs(s) < 1e-10) break; } return th; };
     const toeOf = (Kk, th) => { const a = V(0, 0, 1).transformDirection(Kk.solve(th, 0).M); return Math.atan2(a.x, a.z)*180/Math.PI; };
     const t0 = toeOf(K0, 0), tA0 = toeOf(KA, 0);
     const lT = mkL(BLU), lA = mkL(RED, true), triD = mkDot(BLU, 0.009), triA = mkDot(RED, 0.009);
-    const rdR = lab('', '#2f6fd0', 0, 20), rdA = lab('', '#c0392b', 0, 40), bT = lab('', '#3a4550', 0, 0), tT = lab('타이로드 연장선', '#2f6fd0', -70, -14);
-    function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u), r = K.set(0, 0, 0, hT, 0); root.updateMatrixWorld(true);
-      const g = icOf(K), ic = g.ic, cp = carS(r.p); gSet(cp[1]); setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
+    const bT = lab('', '#3a4550', 0, 0), rdR = lab('', '#2f6fd0', 0, 20), rdA = lab('안쪽 끝을 30 mm 올리면', '#c0392b', 0, 40), rdB = lab('', '#c0392b', 0, 60), tT = lab('타이로드 연장선', '#2f6fd0', -70, -14); [bT, rdR, rdA, rdB].forEach(l => at(l.obj, RX));
+    function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u); CH.body(0, 0, 0); const r = K.set(0, 0, 0, hT, 0); C4.FR.set(0, 0, 0, hT, 0);
+      hold.matrix.copy(base).multiply(Tm.makeTranslation(0, -r.p.y, 0)); root.updateMatrixWorld(true);   /* 바퀴가 땅에 붙게 차체를 내림 */
+      const g = icOf(K), ic = g.ic; setP(lU, [g.u2, ext(g.u2, ic, 1.06)]); setP(lL, [g.l2, ext(g.l2, ic, 1.06)]); at(icD, ic); at(icT.obj, ic);
       const th = thOf(hT), tri = toS(K, H.TRI), tro = toSv(K, K0.solve(th, 0).TRO), triAlt = toS(K, HA.TRI), troAlt = toSv(K, KA.solve(th, 0).TRO);
       const span = (ic[0] - tro[0])/(tri[0] - tro[0]) + 0.08;
       setP(lT, [tro, ext(tro, tri, span)]); setP(lA, [troAlt, ext(troAlt, triAlt, span)]); at(triD, tri); at(triA, triAlt); at(tT.obj, tri);
       const dR = toeOf(K0, th) - t0, dA = toeOf(KA, th) - tA0, f = d => (Math.abs(d) < 0.005 ? '0.00' : (d > 0 ? '토 아웃 ' : '토 인 ') + Math.abs(d).toFixed(2)) + '°';
-      [rdR, rdA, bT].forEach(l => at(l.obj, [-0.86, -0.10]));
-      const bump = hT*1000; setT(bT, (Math.abs(bump) < 0.5 ? '바퀴 상하 0 mm' : (bump > 0 ? '범프 +' : '리바운드 ') + Math.abs(bump).toFixed(0) + ' mm'));
-      setT(rdR, 'REF4 토 변화 ' + f(dR)); setT(rdA, '안쪽 끝을 30 mm 올리면 ' + f(dA)); }
+      const bump = hT*1000; setT(bT, '같이 ' + (Math.abs(bump) < 0.5 ? '0 mm' : (bump > 0 ? '범프 +' : '리바운드 ') + Math.abs(bump).toFixed(0) + ' mm'));
+      setT(rdR, 'REF4: ' + f(dR)); setT(rdB, f(dA)); }
     pose(0); return { root, legends:LG, pose };
   }
   if(which === 3){
@@ -20212,9 +20214,9 @@ const INK_PILOT = {
   setup: (hero) => [   /* 12-14 C안 시안: 부품 카드 세팅 그림 (앞 왼쪽 코너 확대, 범프 ↔ 리바운드, 모션비) */
     { build:kit => SETUP_BUILD(kit, hero), view:{ target:new THREE.Vector3(-0.62, 0.30, 0), half:0.40, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 앞에서 확대: 바퀴가 범프 · 리바운드할 때 푸시로드가 벨크랭크를 돌려 댐퍼를 누름, 바퀴 변위 · 댐퍼 변위 · 모션비' },
   ],
-  geokin: () => [   /* 12-14 C안 시안 「바퀴 궤적」: 그림 1 캠버 게인(순간 중심 · 정면 스윙암), 그림 2 범프 스티어(타이로드 연장선) */
-    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 왼쪽 앞바퀴가 범프 · 리바운드할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 변화' },
-    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 타이로드 연장선과 순간 중심, 범프에 따른 토 변화 (REF4 와 안쪽 끝을 30 mm 올린 경우)' },
+  geokin: () => [   /* 12-14 C안 시안 「바퀴 궤적」: 그림 1 롤 · 캠버 보상(순간 중심 · 정면 스윙암), 그림 2 헤이브 · 범프 스티어(타이로드 연장선) */
+    { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, 캠버 게인이 롤로 잃은 캠버를 되찾는 정도' },
+    { build:kit => GEO_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 두 바퀴가 같이 범프 · 리바운드할 때 타이로드 연장선과 순간 중심, 토 변화 (REF4 와 안쪽 끝을 30 mm 올린 경우)' },
   ],
   geoforce: () => [   /* 12-14 C안 시안 「힘의 경로」: 그림 1 롤 센터(앞에서, 롤), 그림 2 안티(옆에서, 제동 피치) */
     { build:kit => GEO_BUILD(kit, 3), view:{ target:new THREE.Vector3(0, 0.36, 0), half:0.82, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 차축을 앞에서 봄: 차체가 롤할 때 접지 중심과 순간 중심을 잇는 두 선이 만나는 롤 센터, 무게중심, 롤 모멘트 팔' },
