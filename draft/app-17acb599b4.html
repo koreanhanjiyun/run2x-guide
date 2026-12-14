@@ -19381,16 +19381,17 @@ function GRIP_TIRE_BUILD(kit, opt){
     for(let j = 0; j < NGL - (2*NL + 1); j++){ const s = -RG + ((j*0.1 - off) % (2*RG) + 2*RG) % (2*RG); seg(s, -RG, s, RG); }   /* 가로줄: 진행 반대(−d)로 흐름 */
     gG.attributes.position.needsUpdate = gG.attributes.color.needsUpdate = true; };
   /* 땅에 눕힌 화살표 · 세운 화살표 */
-  const flat = (col, ro) => { const m = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:col, depthTest:false, side:T.DoubleSide})); m.renderOrder = ro || 10; root.add(m); return m; };
+  const flat = (col, ro) => { const m = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:col, depthTest:false, side:T.DoubleSide, transparent:true, opacity:1})); m.renderOrder = ro || 10; root.add(m); return m; };   /* 12-14: transparent = 반투명 띠(회전 반경 원)보다 나중에 그려져 위에 보임 */
   const setArrow = (m, p0, p1, w, hl, up) => { const dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1e-6, ux = dx/L, uz = dz/L, b = [p1[0] - ux*hl, p1[1] - uz*hl], hw = Math.max(w*1.6, hl*0.55), px = -uz, pz = ux;
     const V = (a, q) => up ? new T.Vector3(a, q, cz + 0.13) : new T.Vector3(a, YG, q);
     const pts = [V(p0[0] + px*w/2, p0[1] + pz*w/2), V(p0[0] - px*w/2, p0[1] - pz*w/2), V(b[0] + px*w/2, b[1] + pz*w/2), V(p0[0] - px*w/2, p0[1] - pz*w/2), V(b[0] - px*w/2, b[1] - pz*w/2), V(b[0] + px*w/2, b[1] + pz*w/2),
       V(b[0] + px*hw, b[1] + pz*hw), V(b[0] - px*hw, b[1] - pz*hw), V(p1[0], p1[1])];
     m.geometry.dispose(); m.geometry = new T.BufferGeometry().setFromPoints(pts); };
-  const hdA = flat(0x5b6270), trA = flat(0x2f6fd0), fyA = flat(0x2f6fd0), fzA = flat(0x6a3fb5);
+  const CAR = !!opt.car, AW = CAR ? 2.2 : 1;   /* 12-14 지윤: 차 그림은 멀리서 봐서 화살표가 연함 → 굵고 진하게 */
+  const hdA = flat(CAR ? 0x2b3340 : 0x5b6270), trA = flat(CAR ? 0x1d5bc4 : 0x2f6fd0), fyA = flat(CAR ? 0x1d5bc4 : 0x2f6fd0), fzA = flat(0x6a3fb5);
   const arcL = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({color:0x3a4550, depthTest:false})); arcL.renderOrder = 10; root.add(arcL);
   const tHd = new T.Object3D(), tTr = new T.Object3D(), tAl = new T.Object3D(), tFy = new T.Object3D(), tFz = new T.Object3D(), tSt = new T.Object3D(), tSl = new T.Object3D(); root.add(tHd, tTr, tAl, tFy, tFz, tSt, tSl);
-  const O = [cx - RT - 0.04, cz + 0.02], LA = 0.40, RA = 0.24;
+  const O = CAR ? [cx, cz] : [cx - RT - 0.04, cz + 0.02], S0 = CAR ? RT + 0.03 : 0, LA = 0.40, RA = S0 + 0.24;   /* 12-14 지윤: 차 그림은 두 화살표가 타이어 중심에서 뻗은 선 위(타이어 앞 끝 바로 밖에서 시작) */
   function pose(u){ const S = GRIP_C.at(GRIP_C.e(u));
     const al = Math.atan(KV*S.t), d = [-Math.cos(al), Math.sin(al)];   /* 진행 방향 (x, z): 앞(−x)에서 바깥(+z)으로 α */
     if(carPose) carPose(u, S);
@@ -19401,12 +19402,12 @@ function GRIP_TIRE_BUILD(kit, opt){
     tSt.position.set(cx - 0.55*aL, YG, cz + base + dzT(cx - 0.55*aL) + HW);
     tSl.visible = xsl > -0.75; const Xq = cx - ((xsl - 1)/2)*aL; tSl.position.set(Xq, YG, cz + base + dzT(Xq) + HW);
     /* 휠 방향 · 진행 방향 · α (타이어 앞, 땅 위) */
-    setArrow(hdA, O, [O[0] - LA, O[1]], 0.007, 0.035); tHd.position.set(O[0] - LA, YG, O[1]);
-    setArrow(trA, O, [O[0] + d[0]*LA, O[1] + d[1]*LA], 0.010, 0.04); tTr.position.set(O[0] + d[0]*LA, YG, O[1] + d[1]*LA);
+    const E = S0 + LA; setArrow(hdA, [O[0] - S0, O[1]], [O[0] - E, O[1]], 0.007*AW, 0.035*AW); tHd.position.set(O[0] - E, YG, O[1]);
+    setArrow(trA, [O[0] + d[0]*S0, O[1] + d[1]*S0], [O[0] + d[0]*E, O[1] + d[1]*E], 0.010*AW, 0.04*AW); tTr.position.set(O[0] + d[0]*E, YG, O[1] + d[1]*E);
     const arc = []; for(let j = 0; j <= 20; j++){ const q = al*j/20; arc.push(new T.Vector3(O[0] - RA*Math.cos(q), YG, O[1] + RA*Math.sin(q))); } arcL.geometry.dispose(); arcL.geometry = new T.BufferGeometry().setFromPoints(al > 0.02 ? arc : []);
     tAl.visible = al > 0.07; tAl.position.set(O[0] - (RA + 0.03)*Math.cos(al/2), YG, O[1] + (RA + 0.03)*Math.sin(al/2));
     /* 횡력: 접지면 안쪽 끝에서 코너 안(−z)으로, 길이 ∝ F · 하중: 타이어 위에서 아래로, 길이 ∝ n */
-    const LF = 0.28*Fn; fyA.visible = tFy.visible = LF > 0.03; setArrow(fyA, [cx, cz + base - HW - 0.02], [cx, cz + base - HW - 0.02 - LF], 0.012, 0.04); tFy.position.set(cx, YG, cz + base - HW - 0.02 - LF);
+    const LF = 0.28*Fn; fyA.visible = tFy.visible = LF > 0.03; setArrow(fyA, [cx, cz + base - HW - 0.02], [cx, cz + base - HW - 0.02 - LF], 0.012*AW, 0.04*AW); tFy.position.set(cx, YG, cz + base - HW - 0.02 - LF);
     fzA.visible = false; tFz.position.set(cx + RT - 0.02, YG, cz + 0.19);   /* 하중: 위에서 보면 세로 화살표가 안 보이므로 글로 (접지면 크기로도 보임) */
     if(opt.car){ const zin = !kit.view || kit.view.r <= 4.1;   /* 12-11 지윤: 바퀴 라벨은 r 4.04 정도로 확대했을 때부터. 횡력 · 회전 반경 라벨은 늘 */
       [tHd, tTr, tFz, tSt].forEach(o2 => { o2.visible = zin; }); tAl.visible = tAl.visible && zin; tSl.visible = tSl.visible && zin; }
@@ -20010,7 +20011,7 @@ const INK_PILOT = {
     { build:GRIP_XGRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_X.PER }, margin:10, px:0.75, controls:false, aria:'구동력 F_x – 슬립률 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 슬립률이 작을 때는 비례해 커지고 약 0.1 에서 최대, 그 뒤 접지면 전체가 미끄러지며 줄어듦. 하중 2배 곡선은 2배에 못 미침' },
   ],
   slip: () => [   /* 「슬립각과 횡력」 시안 12-09: 그림 1 조향된 바깥 앞바퀴(위에서), 그림 2 F_y–α (같은 시계) */
-    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:4.55 },   /* 12-13: 9.0 → 7.5 → 6.2 확대, 12-14 지윤 화면 → 4.55 */ anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
+    { build:kit => GRIP_TIRE_BUILD(kit, { car:true }), view:{ target:new THREE.Vector3(2.15, 0.03, 0.065), th:0, ph:0.01, r:5.2 },   /* 12-13: 9.0 → 7.5 → 6.2 확대, 12-14 지윤 4.55 → 조금 축소 5.2 */ anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'조향된 바깥 앞바퀴를 비스듬히 위에서 봄: 횡G 가 커지면 하중이 늘어 타이어가 더 눌리고, 진행 방향이 휠 방향에서 점점 더 기울어(슬립각) 접지면 고무가 안쪽으로 비틀리며 뒤쪽부터 미끄러짐. 변형 · 각도는 그림용 과장 값 (끌면 회전)' },
     { build:GRIP_GRAPH_BUILD, view:{ target:new THREE.Vector3(-0.78, 0.52, -0.33), th:1.5708, ph:1.5708, r:1.95 }, anim:{ period:GRIP_C.PER }, margin:10, px:0.75, controls:false, aria:'횡력 F_y – 슬립각 – 수직 하중 3D 그래프 (끌면 회전, 첫 시점은 하중 축 정면): 횡G 가 커지면 작동점이 하중 F_z 곡선에서 2F_z 곡선 쪽으로 옮겨 가며, 같은 횡G 증가에 α 가 점점 더 크게 늘어남' },
   ],
   tire: () => [   /* 타이어 · 휠 시안 12-09: 휠 · 타이어만, 하중으로 눌린 타이어 + 마찰력 · 차를 미는 힘 */
