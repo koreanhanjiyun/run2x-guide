@@ -2032,7 +2032,7 @@ function ALIGN_REAL_BUILD(kit, which){
   const C3 = V(cx, cy, cz), P3 = C3.clone().addScaledVector(upIn, -cy/upIn.y);
   /* 12-14 지윤: 앞 그림 = 킹핀 경사만(캐스터 0: 어퍼 볼조인트를 앞뒤로 옮김) + 스크럽 반경 +8 mm(두 볼조인트를 안쪽으로), 옆 그림 = 캐스터만(킹핀 경사 0: 위 · 아래 볼조인트를 반씩 옆으로) */
   const UB = V(...H.UBJ), LB0 = V(...H.LBJ), kz = (UB.z - LB0.z)/(UB.y - LB0.y);
-  const BJ = which === 3 ? (() => { const dz = (cz - 0.008) - (LB0.z - kz*LB0.y); return { U:[LB0.x - UB.x, 0, dz], L:[0, 0, dz] }; })()
+  const BJ = which === 3 ? (() => { const dz = (cz - 0.008) - (LB0.z - kz*LB0.y); return { U:[cx - UB.x, 0, dz], L:[cx - LB0.x, 0, dz] }; })()   /* 12-14: 두 볼조인트 앞뒤 = 바퀴 중심 → 캐스터 0 · 트레일 0 */
            : which === 4 ? { U:[0, 0, (LB0.z - UB.z)/2], L:[0, 0, (UB.z - LB0.z)/2] } : null;
   const U3 = BJ ? UB.clone().add(V(...BJ.U)) : UB, L3 = BJ ? LB0.clone().add(V(...BJ.L)) : LB0, K3 = U3.clone().sub(L3).normalize(), G3 = L3.clone().addScaledVector(K3, -L3.y/K3.y);
   const LG = [];
