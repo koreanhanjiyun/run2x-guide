@@ -3123,12 +3123,24 @@ function GRIP_TIRE_BUILD(kit, opt){
     const TI = TB.x.map((_, i) => { const A = Tu(i/NT), r = Rr(-A.a, A.t[0], A.t[1]); return { a:-A.a, t:[-r[0], -r[1]] }; });   /* T_ui⁻¹ (지나온 길용) */
     let K = { a:0, t:[0, 0] }, kN = 0, lastU = null;
     const NV = 160000, gP = new Float32Array(NV*3), gCc = new Float32Array(NV*3), pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(gP, 3)); pg.setAttribute('color', new T.BufferAttribute(gCc, 3));
-    kit.scene.add(new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.45})));   /* 12-14 C안: 그리드 = 보조선 (0.75 → 0.45) */
-    const gc = new T.Color(), cBold = new T.Color(0x5b6270);
+    { const gm = new T.LineSegments(pg, new T.LineBasicMaterial({vertexColors:true, transparent:true, opacity:0.6})); gm.renderOrder = 0; kit.scene.add(gm); }   /* 12-14 C안: 그리드 = 트랙 위 보조선 */
+    const gc = new T.Color(), cBold = new T.Color(0xffffff), gL = new T.Color(0x8d929a);   /* 12-14: 10 cm 선은 아스팔트에 가깝게(트랙이 묻히지 않게), 0.5 m 선만 흰색 */
     const UD = (() => { const a = TB.cx[0] - Pr[0], b = TB.cz[0] - Pr[1], n = Math.hypot(a, b); return [a/n, b/n]; })();   /* 뒤 차축 중심 → 처음 선회 중심 (연장선 방향) */
-    const RCS = 0.16, NRD = 16000, rdP = new Float32Array(NRD*3), rdC = new Float32Array(NRD*3), rdG = new T.BufferGeometry(), cRd1 = new T.Color(0x8a8f99), cRd2 = new T.Color(0xa9aeb6);   /* 노면 점: 16 cm 칸마다 하나 */
-    rdG.setAttribute('position', new T.BufferAttribute(rdP, 3)); rdG.setAttribute('color', new T.BufferAttribute(rdC, 3));
-    { const rdM = new T.Points(rdG, new T.PointsMaterial({vertexColors:true, size:3, sizeAttenuation:false})); rdM.renderOrder = 0; kit.scene.add(rdM); }
+    /* 12-14 지윤 C안: 진짜 트랙(아스팔트 · 흰 경계선 · 빨강/흰 연석 · 잔디)을 땅에 고정. 차는 이 위를 실제 움직임대로 달림.
+       트랙 중심 · 폭: 여러 주기 동안 네 바퀴가 지나는 땅 위 자리를 모두 담는 가장 좁은 고리(주기마다 선회 중심이 돌아가며 옮겨 가므로 고리 안에 머묾) + 여유 0.8 m */
+    const TRK = (() => { const inv = A => { const r = Rr(-A.a, A.t[0], A.t[1]); return { a:-A.a, t:[-r[0], -r[1]] }; }, W = [[cx, cz]].concat(WK.map(q => PW[q])), pts = []; let Kq = { a:0, t:[0, 0] };
+      for(let k = 0; k < 16; k++){ for(let i = 0; i <= 24; i++){ const A = inv(cmp(Tu(i/24), Kq)); W.forEach(w => pts.push(app(A, w[0], w[1]))); } Kq = cmp(T1, Kq); }
+      const span = (x, z) => { let mn = 1e9, mx = 0; for(const q of pts){ const r = Math.hypot(q[0] - x, q[1] - z); if(r < mn) mn = r; if(r > mx) mx = r; } return [mn, mx]; };
+      let b = null; const srch = (x0, z0, h, st) => { for(let x = x0 - h; x <= x0 + h + 1e-9; x += st) for(let z = z0 - h; z <= z0 + h + 1e-9; z += st){ const q = span(x, z); if(!b || q[1] - q[0] < b.w) b = { x, z, s:q, w:q[1] - q[0] }; } };
+      srch(X0, Z0, 8, 0.5); srch(b.x, b.z, 0.5, 0.05); return b; })();
+    const tkM = (() => { const KW = 0.55, LW = 0.08, ai = TRK.s[0] - 0.8, ao = TRK.s[1] + 0.8, NA = 720, ST = 0.9;
+      const cA = new T.Color(0x6f737a), cL = new T.Color(0xf4f4f4), cR = new T.Color(0xd1261c), cW = new T.Color(0xf2f2f2), cG = new T.Color(0x9dbb86);
+      const B = [[0.3, ai - KW, 'g'], [ai - KW, ai, 'k'], [ai, ai + LW, 'l'], [ai + LW, ao - LW, 'a'], [ao - LW, ao, 'l'], [ao, ao + KW, 'k'], [ao + KW, ao + 7, 'g']];
+      const pos = [], base = []; for(const [r0, r1, t] of B) for(let m = 0; m < NA; m++){ const a0 = 2*Math.PI*m/NA, a1 = 2*Math.PI*(m + 1)/NA, rm = (r0 + r1)/2, c = t === 'a' ? cA : t === 'l' ? cL : t === 'g' ? cG : (Math.floor((a0 + a1)/2*rm/ST) % 2 ? cW : cR);
+        const P = (r, a) => [TRK.x + r*Math.cos(a), TRK.z + r*Math.sin(a)], q = [P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1)];
+        [0, 1, 2, 0, 2, 3].forEach(n => { pos.push(q[n][0], -0.004, q[n][1]); base.push(c.r, c.g, c.b); }); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(base.slice(), 3));
+      const m = new T.Mesh(g, new T.MeshBasicMaterial({vertexColors:true, depthWrite:false, side:T.DoubleSide})); m.renderOrder = -1; m.matrixAutoUpdate = false; kit.scene.add(m); m.userData.base = base; return m; })();
     /* 빨간 선 띠 (땅 위), 점마다 투명도: 8판부터 회전 반경 원 */
     const trM = new T.MeshBasicMaterial({vertexColors:true, transparent:true, depthWrite:false, side:T.DoubleSide}), trG = new T.BufferGeometry(), NTR = 2*NT + 4, trP = new Float32Array(NTR*6*3), trC = new Float32Array(NTR*6*4);
     trG.setAttribute('position', new T.BufferAttribute(trP, 3)); trG.setAttribute('color', new T.BufferAttribute(trC, 4));
@@ -3143,11 +3155,11 @@ function GRIP_TIRE_BUILD(kit, opt){
       /* 12-11 (7판, 지윤 그림): 회색 원 무늬 = 처음(횡력 0) 선회 중심(뒤 차축 연장선 위)에 화면 고정, 처음 각속도(차 속도 / R0)로 일정하게 돎.
          슬립각으로 선회 반경이 커져 차가 바깥 원으로 나가는 만큼(TB.dd, 쌓임), 차를 옮기는 대신 원들이 중심 쪽으로 오그라듦(동심원 반지름 − S, S = TB.ss: 12-14부터 바깥 성분 적분 — 땅 기준 거리 TB.dd 는 횡력 0 에서도 새 원을 도는 동안 계속 변해 오그라듦이 이어졌음).
          (7판의 지나온 길은 8판에서 회전 반경 원으로 바뀜) */
-      /* 12-14 지윤 C안: 원은 오그라들지 않고(모양 · 간격 그대로) 중심이 뒤 차축 연장선을 따라 차에서 S 만큼 멀어짐 → 차 자리의 반지름 선 간격이 넓어짐. 그리드는 보조선(옅게), 실제 땅은 아래 노면 점 무늬 */
+      /* 12-14 지윤 C안: 원은 오그라들지 않고(모양 · 간격 그대로) 중심이 뒤 차축 연장선을 따라 차에서 S 만큼 멀어짐 → 차 자리의 반지름 선 간격이 넓어짐. 그리드는 트랙 위 보조선, 실제 땅은 아래 트랙 */
       const W0 = Math.sign(TB.ph[NT])*KV2/R0, ph = W0*(u + kN), D1 = TB.ss[NT], Sg = at(TB.ss, u), S = Sg + kN*D1;
       const ox = TB.cx[0] + UD[0]*S, oz = TB.cz[0] + UD[1]*S, D = Math.hypot(cx - ox, cz - oz), tq = Math.atan2(cz - oz, cx - ox); let k = 0;
       const put = (x0, z0, x1, z1, hc) => { const r0 = Math.hypot(x0 - cx, z0 - cz), r1 = Math.hypot(x1 - cx, z1 - cz); if((r0 > RGc && r1 > RGc) || k + 2 > NV) return;
-        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gC, cl((RGc - r)/1.5)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
+        [[x0, z0, r0], [x1, z1, r1]].forEach(([x, z, r]) => { gc.copy(bgC).lerp(hc || gL, cl((RGc - r)/1.5)); gP.set([x, -0.0025, z], k*3); gCc.set([gc.r, gc.g, gc.b], k*3); k++; }); };
       for(let j = Math.ceil((D - RGc - R0)/0.1); j <= Math.floor((D + RGc - R0)/0.1); j++){ const rho = R0 + j*0.1; if(rho < 0.05) continue;   /* 동심원 10 cm, 0.5 m 마다 진하게 */
         const cs = (rho*rho + D*D - RGc*RGc)/(2*rho*D), hs = cs <= -1 ? Math.PI : Math.acos(Math.min(1, cs)), n = 80, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
         for(let m = 0; m < n; m++){ const a0 = tq - hs + 2*hs*m/n, a1 = tq - hs + 2*hs*(m + 1)/n; put(ox + rho*Math.cos(a0), oz + rho*Math.sin(a0), ox + rho*Math.cos(a1), oz + rho*Math.sin(a1), hc); } }
@@ -3155,12 +3167,12 @@ function GRIP_TIRE_BUILD(kit, opt){
       for(let j = Math.ceil((tq - hM + ph)/dT); j <= Math.floor((tq + hM + ph)/dT); j++){ const wa = j*dT - ph, c = Math.cos(wa), s2 = Math.sin(wa), n = 40, hc = ((j % 5) + 5) % 5 === 0 ? cBold : null;
         for(let m = 0; m < n; m++){ const ra = r1 + (r2 - r1)*m/n, rb = r1 + (r2 - r1)*(m + 1)/n; put(ox + ra*c, oz + ra*s2, ox + rb*c, oz + rb*s2, hc); } }
       pg.setDrawRange(0, k); pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
-      /* 12-14 지윤 C안: 실제 노면 = 땅에 붙은 점 무늬(아스팔트 골재 느낌). 땅 → 화면 = T_u ∘ T_1^k (바퀴 지나온 길과 같은 변환) → 차가 바깥으로 밀려나는 실제 움직임 */
-      { const A = cmp(Tu(u), K), r = Rr(-A.a, A.t[0], A.t[1]), Ai = { a:-A.a, t:[-r[0], -r[1]] }, g0 = app(Ai, cx, cz), H = (a, b, s) => { const v = Math.sin(a*127.1 + b*311.7 + s*74.7)*43758.5453; return v - Math.floor(v); };
-        let n = 0; for(let i = Math.floor((g0[0] - RGc)/RCS); i <= Math.ceil((g0[0] + RGc)/RCS); i++) for(let j = Math.floor((g0[1] - RGc)/RCS); j <= Math.ceil((g0[1] + RGc)/RCS); j++){
-          const p = app(A, (i + H(i, j, 1))*RCS, (j + H(i, j, 2))*RCS), rr = Math.hypot(p[0] - cx, p[1] - cz); if(rr > RGc || n >= NRD) continue;
-          rdP.set([p[0], -0.003, p[1]], n*3); gc.copy(bgC).lerp(H(i, j, 3) < 0.5 ? cRd1 : cRd2, cl((RGc - rr)/1.5)); rdC.set([gc.r, gc.g, gc.b], n*3); n++; }
-        rdG.setDrawRange(0, n); rdG.attributes.position.needsUpdate = rdG.attributes.color.needsUpdate = true; }
+      /* 12-14 지윤 C안: 트랙 = 땅 → 화면 변환 T_u ∘ T_1^k (바퀴 지나온 길과 같은 변환) → 차가 바깥으로 밀려나는 실제 움직임. 가장자리는 바탕색으로 흐려짐 */
+      { const A = cmp(Tu(u), K), g = tkM.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, bs = tkM.userData.base, ca = Math.cos(A.a), sa = Math.sin(A.a);
+        tkM.matrix.makeTranslation(A.t[0], 0, A.t[1]).multiply(new T.Matrix4().makeRotationY(A.a)); tkM.matrixWorldNeedsUpdate = true;
+        for(let n = 0; n < P.length; n += 3){ const x = P[n]*ca + P[n + 2]*sa + A.t[0], z = -P[n]*sa + P[n + 2]*ca + A.t[1], f = cl((RGc - Math.hypot(x - cx, z - cz))/1.5);
+          Cc[n] = bgC.r + (bs[n] - bgC.r)*f; Cc[n + 1] = bgC.g + (bs[n + 1] - bgC.g)*f; Cc[n + 2] = bgC.b + (bs[n + 2] - bgC.b)*f; }
+        g.attributes.color.needsUpdate = true; }
       /* 12-11 (8판, 지윤): 지나온 길 대신 지금의 회전 반경 원(빨강). 중심 = 지금 선회 중심(뒤 차축 연장선 위), 반지름 = 앞바퀴까지 거리.
          슬립각이 커지면 원이 커지고(최대 약 396 m, 거의 직선), 횡력이 빠지면 다시 작아짐. 바닥 무늬 보이는 범위(RGc) 안만 그림 */
       const qx = at(TB.cx, u), qz = at(TB.cz, u), Rf = Math.hypot(cx - qx, cz - qz), tf0 = Math.atan2(cz - qz, cx - qx);
