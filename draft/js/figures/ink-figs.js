@@ -3171,7 +3171,7 @@ function GRIP_TIRE_BUILD(kit, opt){
       /* 12-14 지윤 C안: 트랙 = 땅 → 화면 변환 T_u ∘ T_1^k (바퀴 지나온 길과 같은 변환) → 차가 바깥으로 밀려나는 실제 움직임. 가장자리는 바탕색으로 흐려짐 */
       { const A = cmp(Tu(u), K), g = tkM.geometry, P = g.attributes.position.array, Cc = g.attributes.color.array, bs = tkM.userData.base, ca = Math.cos(A.a), sa = Math.sin(A.a);
         tkM.matrix.makeTranslation(A.t[0], 0, A.t[1]).multiply(new T.Matrix4().makeRotationY(A.a)); tkM.matrixWorldNeedsUpdate = true;
-        for(let n = 0; n < P.length; n += 3){ const x = P[n]*ca + P[n + 2]*sa + A.t[0], z = -P[n]*sa + P[n + 2]*ca + A.t[1], f = cl((RGc - Math.hypot(x - cx, z - cz))/1.5);
+        for(let n = 0; n < P.length; n += 3){ const x = P[n]*ca + P[n + 2]*sa + A.t[0], z = -P[n]*sa + P[n + 2]*ca + A.t[1], f = 0.55*cl((RGc - Math.hypot(x - cx, z - cz))/1.5);   /* 12-14 지윤: 트랙 전체를 뿌옇게 (바탕색 쪽으로 45 %) */
           Cc[n] = bgC.r + (bs[n] - bgC.r)*f; Cc[n + 1] = bgC.g + (bs[n + 1] - bgC.g)*f; Cc[n + 2] = bgC.b + (bs[n + 2] - bgC.b)*f; }
         g.attributes.color.needsUpdate = true; }
       /* 12-11 (8판, 지윤): 지나온 길 대신 지금의 회전 반경 원(빨강). 중심 = 지금 선회 중심(뒤 차축 연장선 위), 반지름 = 앞바퀴까지 거리.
