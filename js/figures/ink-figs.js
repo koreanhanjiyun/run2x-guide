@@ -3377,7 +3377,7 @@ function GRIP_LOAD_BUILD(kit, opt){ opt = opt || {}; const REAL = !!opt.real;   
   const axX = tag(), axY = tag(); axX.position.copy(W(G[0] + GW + 0.06, G[1])); axY.position.copy(W(G[0], G[1] + GH + 0.06));
   { const P = [], L = []; for(let j = 0; j <= 80; j++){ const n = NX*j/80; P.push([gx(n), gy(GRIP_L.f(n))]); L.push([gx(n), gy(n)]); } lineObj(P, 0x2f6fd0, 3);
     const dl = new T.Line(new T.BufferGeometry().setFromPoints(L.filter((p, i) => i <= 80*FY/NX).map(p => W(p[0], p[1]))), new T.LineDashedMaterial({color:0x8a94a6, dashSize:0.012, gapSize:0.009, depthTest:false})); dl.computeLineDistances(); add(dl, 2); }
-  const tCur = tag(), tLin = tag(); tCur.position.copy(W(gx(2.05), gy(GRIP_L.f(2.05)))); tLin.position.copy(W(gx(1.35), gy(1.35)));
+  const tCur = tag(), tLin = tag(); tCur.position.copy(W(gx(0.62), gy(GRIP_L.f(0.62))))   /* 12-14: 끝(2.05)에 두면 '바깥 바퀴'와 겹쳐 곡선 왼쪽 위로 */; tLin.position.copy(W(gx(1.35), gy(1.35)));
   const chord = lineObj([], 0x5b6270, 4), lost = mesh(0xe5482f, 6), dots = [0, 1, 2, 3].map(i => add(new T.Mesh(new T.CircleGeometry(i === 3 ? 0.011 : 0.014, 20), mat([0x2f6fd0, 0x2f6fd0, 0x1d2433, 0xffffff][i])), 8 + (i === 3 ? 1 : 0)));
   const ring = lineObj(circ(0, 0, 0.012, 24), 0x1d2433, 10);
   const tIn = tag(), tOut = tag(), tAvg = tag(), tLost = tag(), tSum = tag(), tNo = tag();
@@ -3408,7 +3408,7 @@ function GRIP_LOAD_BUILD(kit, opt){ opt = opt || {}; const REAL = !!opt.real;   
     { obj:tSum, text:'두 바퀴 합 2.00', color:'#1d2433', anchor:[0, 0, 0], dx:6, dy:0 },
     { obj:axX, text:'수직 하중 (F_z 배수)', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:16, end:true },
     { obj:axY, text:'최대 마찰력', color:'#3a4550', anchor:[0, 0, 0], dx:-8, dy:0, rot:true },
-    { obj:tCur, text:'타이어', color:'#2f6fd0', anchor:[0, 0, 0], dx:-2, dy:14, end:true },
+    { obj:tCur, text:'타이어', color:'#2f6fd0', anchor:[0, 0, 0], dx:-8, dy:-6, end:true },
     { obj:tLin, text:'마찰 계수 일정', color:'#5b6270', anchor:[0, 0, 0], dx:-10, dy:-4, end:true },
     { obj:tIn, text:'안쪽 바퀴', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:10 },
     { obj:tOut, text:'바깥 바퀴', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:14 },
