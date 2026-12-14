@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 안티 다이브 · 안티 스쿼트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>안티 다이브 · 안티 스쿼트</b></p>
+  <h1>시범: 안티 다이브 · 안티 스쿼트</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 옆에서, 제동: 앞 암 피벗 축 · 안티 다이브</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 옆에서, 가속: 뒤 암 피벗 축 · 안티 스쿼트</h2><div id="f2"></div></section>
+  </div>
+  <div class="note"><b>메모</b><ul>
+    <li class="new">자리: 「롤 센터」 다음</li>
+    <li class="new">그림의 차는 앞 · 뒤 모두 A암 피벗 축이 평행 → 측면 순간 중심이 없어 안티 0 %. 가상 예(축을 기울인 회색 점선)는 뺌</li>
+    <li class="new">제동 · 가속 피치 2° 는 그림용으로 키운 값</li>
+  </ul></div>
+  <section class="card"><h2>「안티 다이브 · 안티 스쿼트」 Anti-Dive · Anti-Squat</h2>
+    <div class="rt-g"><p><span class="new">제동 · 가속 때 앞뒤로 옮겨지는 하중도 롤 센터와 같은 원리로 스프링 경로와 링크 경로로 나뉘어 전달됩니다. 측면에서는 그 비율을 측면 순간 중심이 정합니다.</span></p><ul class="new"><li><b>측면 순간 중심</b>: 옆에서 본 어퍼 암 · 로워 암 피벗 축의 연장선이 만나는 점입니다. 두 축이 평행하면 만나지 않고, 링크 경로가 없습니다.</li><li><b>링크 경로 성분</b>: 차체를 피치시키지 않으므로, 이 비율만큼 피치 변화가 줄어듭니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">앞뒤에 각각 다음 이름으로 적용합니다.</span></p><ul class="new"><li><b>안티 다이브</b>: 앞 서스펜션에 적용해 제동 시 앞이 내려가는 양을 줄입니다.</li><li><b>안티 스쿼트</b>: 뒤 서스펜션에 적용해 가속 시 뒤가 내려가는 양을 줄입니다.</li><li><b>기준점</b>: 힘의 반력을 너클이 받으면(아웃보드 브레이크) 타이어 접지 중심에서, 차체에 고정된 모터 · 디퍼렌셜이 하프 샤프트로 구동하면 바퀴 중심에서 측면 순간 중심을 잇는 선의 기울기가 효과의 크기를 정합니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 피치 변화를 줄이되, 값이 크면 노면 입력이 링크로 직접 전달되므로 0 % 이거나 일부만 적용하는 경우가 많습니다.</span></p></div>
+    <div class="rt-g"><p><b>주의</b> <span class="new">피벗 축을 기울여 측면 순간 중심을 만들면, 바퀴가 상하로 움직일 때 옆에서 본 너클이 회전해 캐스터가 함께 변합니다.</span></p></div>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1215a"></script>
+<script>
+  const F = INK_PILOT.anti(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
