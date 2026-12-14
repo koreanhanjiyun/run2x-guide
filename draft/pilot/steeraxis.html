@@ -24,7 +24,8 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <section class="card"><h2>그림 2 · 옆에서: 캐스터 · 트레일</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>그림 (REF4 실제 모델)</b><ul>
-    <li class="new">12-14: 앞 · 옆을 두 그림으로 나누고 원형 확대는 뺌. 옆 그림은 바퀴 바깥에서 봄 (오른쪽이 차 앞). 타이어 · 림은 고스트, 파란 선 = 두 볼조인트를 잇는 킹핀축</li>
+    <li class="new">12-14: 앞 · 옆을 두 그림으로 나누고 원형 확대는 뺌. 옆 그림은 바퀴 안쪽(차 가운데 쪽)에서 봄 (오른쪽이 차 앞, 너클이 휠 · 디스크에 안 가림). 타이어 · 림은 고스트, 파란 선 = 두 볼조인트를 잇는 킹핀축</li>
+    <li class="new">앞 그림: 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄. 옆 그림: 불투명 타이어, A암 고정 세로 관만. 바퀴는 처음 30 %는 곧은 자세(치수 보임), 나머지는 좌우 조향. 끌기 = 이동, 휠 = 확대, 두 번 누르기 = 처음 화면</li>
     <li class="new">거리는 타이어 중심선(바퀴 중심 → 접지 중심)과 킹핀축 지면점 사이. 간격이 좁아 치수 화살표를 바깥에서 안쪽으로. 값은 REF4 정적 자세 그대로</li>
   </ul></div>
   <section class="card"><h2>카드 글 (전체) · 「조향축 (킹핀축)」 Steering Axis Geometry</h2>
@@ -35,10 +36,10 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 </main>
 <script src="../vendor/three/three.min.js"></script>
 <script src="../js/figures/view3d.js?v=1210a"></script>
-<script src="../js/figures/ink3d.js?v=1211a"></script>
+<script src="../js/figures/ink3d.js?v=1214e"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1214c"></script>
+<script src="../js/figures/ink-figs.js?v=1214f"></script>
 <script>
   const F = INK_PILOT.steeraxis(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
