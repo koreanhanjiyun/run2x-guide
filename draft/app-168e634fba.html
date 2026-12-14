@@ -18239,6 +18239,64 @@ function UPRIGHT_KP_BUILD(kit, opt){ opt = opt || {};   /* 12-13 얼라이먼트
       { obj:tSR, text:'스크럽 반경', color:'#c0392b', anchor:[0, 0, 0], dx:-30, dy:16 },
     ].concat(opt.trail ? [{ obj:tTr, text:'트레일', color:'#1f8a5b', anchor:[0, 0, 0], dx:-18, dy:16 }] : []) };
 }
+/* 「바퀴 각도 (캠버 · 토)」 그림 (12-14, REF4 차 전체 = CHASSIS_BUILD bare): which 1 = 앞에서 본 캠버, which 2 = 위에서 본 토 (앞바퀴 둘, 킹핀축 둘레 조향으로 ±5° 그림용 과장).
+   표시선은 화면 좌표(2D)로 늘 위에 그림. 바퀴 축 방향을 화면에 투영해 바퀴 가운데 면 · 진행 방향을 구함 → 부호 실수 없이 좌우 바퀴 모두 같은 식 */
+function ALIGN_CAR_BUILD(kit, which){
+  const { T, scene } = kit, root = new T.Group(); scene.add(root);
+  const V = (...a) => new T.Vector3(...a), R0 = SUSP_W.R0, xF = SUSP_W.F[0], xR = SUSP_W.R[0];
+  const W = (x, y) => V(-x, y, 0), D2 = w => [-w.x, w.y];
+  const CH = CHASSIS_BUILD(kit, 3, { bare:true }), C4 = CH.corners; scene.remove(CH.root);
+  const hold = new T.Group(); hold.matrixAutoUpdate = false; hold.add(CH.root); root.add(hold);
+  /* 차 좌표 (x 앞 · y 위 · z 옆) → 세계: 1 = 앞에서(차 앞이 카메라 쪽), 2 = 위에서(차 앞이 화면 오른쪽, 차 위가 카메라 쪽) */
+  const B = which === 1 ? [[0, 0, -1], [0, 1, 0], [1, 0, 0]] : [[-1, 0, 0], [0, 0, -1], [0, -1, 0]], A3 = which === 1 ? V(xF, 0, 0) : V((xF + xR)/2, 0, 0);
+  hold.matrix.makeBasis(...B.map(v => V(...v))).multiply(new T.Matrix4().makeTranslation(-A3.x, -A3.y, -A3.z));
+  CH.body(0, 0, 0); root.updateMatrixWorld(true);
+  const top = (o, ro) => { o.renderOrder = ro || 20; root.add(o); return o; };
+  const lm = (c, d) => d ? new T.LineDashedMaterial({color:c, dashSize:0.02, gapSize:0.013, depthTest:false}) : new T.LineBasicMaterial({color:c, depthTest:false});
+  const mkL = (c, d) => top(new T.Line(new T.BufferGeometry(), lm(c, d)));
+  const setP = (l, pts) => { l.geometry.dispose(); l.geometry = new T.BufferGeometry().setFromPoints(pts.map(([x, y]) => W(x, y))); if(l.material.isLineDashedMaterial) l.computeLineDistances(); };
+  const L = (pts, c, d) => { const l = mkL(c, d); setP(l, pts); return l; };
+  const mkFan = () => top(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:0xe07b00, transparent:true, opacity:0.25, depthTest:false, depthWrite:false, side:T.DoubleSide})), 19);
+  const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
+  const AC = 0xe07b00, REF = 0x7c8696, DK = 0x3a4550, RED = 0xc0392b;
+  /* 각 표시 하나 (기준 방향 e0 → 바퀴 방향 e1, 꼭짓점 o, 반지름 r) */
+  const mark = () => ({ ref:mkL(REF, true), ln:mkL(RED), arc:mkL(AC), fan:mkFan(), t:tag() });
+  const setMark = (m, o, e0, e1, r, back) => { const a0 = Math.atan2(e0[1], e0[0]), a1 = Math.atan2(e1[1], e1[0]);
+    setP(m.ref, [[o[0] - e0[0]*back, o[1] - e0[1]*back], [o[0] + e0[0]*(r + 0.04), o[1] + e0[1]*(r + 0.04)]]);
+    setP(m.ln, [[o[0] - e1[0]*back, o[1] - e1[1]*back], [o[0] + e1[0]*(r + 0.04), o[1] + e1[1]*(r + 0.04)]]);
+    const arc = []; for(let k = 0; k <= 16; k++){ const a = a0 + (a1 - a0)*k/16; arc.push([o[0] + r*Math.cos(a), o[1] + r*Math.sin(a)]); }
+    setP(m.arc, arc); const tri = []; for(let k = 0; k < 16; k++) tri.push(o, arc[k], arc[k + 1]);
+    m.fan.geometry.dispose(); m.fan.geometry = new T.BufferGeometry().setFromPoints(tri.map(([x, y]) => W(x, y)));
+    m.t.position.copy(W(o[0] + e0[0]*(r + 0.04), o[1] + e0[1]*(r + 0.04))); return (a1 - a0)*180/Math.PI; };
+  /* 바퀴 하나의 화면 정보: 중심 c, 투영한 바퀴 축 a(단위) */
+  const wheel = K => { root.updateMatrixWorld(true); const c = D2(K.cg.getWorldPosition(V())), w = V(0, 0, 1).transformDirection(K.cg.matrixWorld), a = [-w.x, w.y], n = Math.hypot(...a); return { c, a:[a[0]/n, a[1]/n] }; };
+  const LG = [], FW = [C4.FL, C4.FR];
+  if(which === 1){
+    const ws = FW.map(wheel), xc = (ws[0].c[0] + ws[1].c[0])/2;
+    L([[xc - 0.95, 0], [xc + 0.95, 0]], REF);
+    ws.forEach(({ c, a }) => { let u = [-a[1], a[0]]; if(u[1] < 0) u = [-u[0], -u[1]];   /* 바퀴 가운데 면 위 방향 */
+      const p = [c[0] - u[0]*R0, c[1] - u[1]*R0], m = mark(), ang = setMark(m, p, [0, 1], u, 0.62, 0), deg = Math.abs(ang);
+      const inward = Math.sign(u[0]) === Math.sign(xc - p[0]), right = p[0] > xc;
+      LG.push({ obj:m.t, text:(inward ? '네거티브' : '포지티브') + ' 캠버 ' + deg.toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:right ? 4 : -4, dy:-8, end:!right }); });
+    L([[xc, 0.02], [xc, 0.66]], REF, true);
+    return { root, legends:LG };
+  }
+  /* 토: 앞바퀴 둘. st 부호는 실제로 돌려 보고 토 인이 + 가 되게 정함 */
+  const toeIn = (K, yc) => { const { c, a } = wheel(K); let h = [-a[1], a[0]]; if(h[0] < 0) h = [-h[0], -h[1]];
+    return { c, h, deg:Math.atan2(Math.sign(yc - c[1])*h[1], h[0])*180/Math.PI }; };
+  const yc0 = (wheel(C4.FL).c[1] + wheel(C4.FR).c[1])/2;
+  const SG = FW.map(K => { K.set(0, 0, 0, 0, 0, 0.05); const d = toeIn(K, yc0).deg; K.set(0, 0, 0, 0, 0, 0); return d > 0 ? 1 : -1; });
+  const ms = FW.map(() => mark()), lgT = ms.map(m => ({ obj:m.t, text:'토', color:'#c86400', anchor:[0, 0, 0], dx:8, dy:0 })); lgT.forEach(l => LG.push(l));
+  /* 진행 방향 화살표: 차 앞쪽 */
+  { const x0 = wheel(C4.FL).c[0] + 0.45, y = yc0; L([[x0, y], [x0 + 0.22, y]], DK); const hd = top(new T.Mesh(new T.ShapeGeometry(new T.Shape([W(x0 + 0.27, y), W(x0 + 0.20, y + 0.03), W(x0 + 0.20, y - 0.03)].map(v => new T.Vector2(v.x, v.y)))), new T.MeshBasicMaterial({color:DK, depthTest:false, side:T.DoubleSide})), 21);
+    const o = tag(); o.position.copy(W(x0 + 0.13, y)); LG.push({ obj:o, text:'진행 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-22, dy:-18 }); }
+  const DEG = 5*Math.PI/180;
+  function pose(u){ const s = Math.sin(2*Math.PI*u)*DEG; FW.forEach((K, k) => K.set(0, 0, 0, 0, 0, SG[k]*s));
+    FW.forEach((K, k) => { const r = toeIn(K, yc0), m = ms[k], ang = setMark(m, r.c, [1, 0], r.h, 0.40, 0.40), up = r.c[1] > yc0;
+      m.t.position.copy(W(r.c[0] - 0.05, r.c[1] + (up ? 0.17 : -0.17))); lgT[k].dy = up ? -6 : 8; lgT[k].dx = -30; const a = Math.abs(r.deg); if(lgT[k].el) lgT[k].el.textContent = a < 0.3 ? '토 0°' : (r.deg > 0 ? '토 인 ' : '토 아웃 ') + a.toFixed(1) + '°'; }); }
+  pose(0);
+  return { root, legends:LG, pose };
+}
 /* 「얼라이먼트」 그림 (12-13, REF4 실제 모델): 앞 왼쪽 코너(UPRIGHT_BUILD)를 두 방향에서 본 것을 한 그림에 나란히.
    which 1 = 바퀴 각도: 왼쪽 앞에서(캠버), 오른쪽 위에서(토 인 ↔ 토 아웃, UPRIGHT_BUILD toe 와 같은 움직임)
    which 2 = 조향축: 왼쪽 앞에서(킹핀 경사 · 스크럽 반경), 오른쪽 바깥 옆에서(캐스터 · 트레일). 타이어 · 림은 고스트라 너클 · 볼조인트가 보임
@@ -18310,46 +18368,24 @@ function ALIGN_REAL_BUILD(kit, which){
     pose(0);
     return { root, legends:LG, pose };
   }
-  /* 조향축: 왼쪽 앞에서(킹핀 경사 · 스크럽 반경), 오른쪽 바퀴 바깥 옆에서(캐스터 · 트레일). 접지면 둘레는 원형 확대 */
-  const XB = 0.85, A3 = [cx, 0, cz];
-  const cA = corner({}, 'front', A3, 0, 0), cB = corner({}, 'side', A3, XB, 0);
-  [cA, cB].forEach(c => { hideKP(c); c.pose(0.2); });
-  /* 원 안 선분 자르기 */
-  const clip = (a, b, c, R) => { const dx = b[0] - a[0], dy = b[1] - a[1], fx = a[0] - c[0], fy = a[1] - c[1], A = dx*dx + dy*dy, B = 2*(fx*dx + fy*dy), C = fx*fx + fy*fy - R*R, D = B*B - 4*A*C;
-    if(D <= 0) return null; const s = Math.sqrt(D), t0 = Math.max(0, (-B - s)/(2*A)), t1 = Math.min(1, (-B + s)/(2*A)); if(t1 <= t0) return null; return [[a[0] + dx*t0, a[1] + dy*t0], [a[0] + dx*t1, a[1] + dy*t1]]; };
-  [cA, cB].forEach((c, i) => { const g = c.toD(G3), u = c.toD(U3), l = c.toD(L3), tp = c.toD(U3.clone().addScaledVector(K3, (0.68 - U3.y)/K3.y)), pc = c.toD(P3), wc = c.toD(C3);
-    const col = i ? 0x1f8a5b : 0xc0392b, colS = i ? '#1f8a5b' : '#c0392b', dist = Math.abs(pc[0] - g[0]);
-    L([[pc[0] - 0.34, 0], [pc[0] + 0.34, 0]], REF);
-    /* 킹핀축 + 각 */
-    L([g, tp], BLU); dot(u, BLU); dot(l, BLU);
-    const ang = Math.atan2(tp[0] - g[0], tp[1] - g[1]), e = angMark(g, ang, 0.62, 0.68);
-    LG.push({ obj:tag(tp[0], tp[1]), text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-6 });
-    LG.push({ obj:tag(e[0], e[1]), text:(i ? '캐스터 각 ' : '킹핀 경사각 ') + Math.abs(ang*180/Math.PI).toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:i ? 8 : -8, dy:4, end:!i });
-    /* 타이어 중심선: 바퀴 중심 → 접지 중심 */
-    L([wc, pc], DK); dot(wc, DK, 0.009); dot(pc, DK, 0.007); dot(g, BLU, 0.007);
-    LG.push({ obj:tag(pc[0] + (wc[0] - pc[0])*0.25, wc[1]*0.25), text:'타이어 중심선', color:'#3a4550', anchor:[0, 0, 0], dx:-6, dy:0, end:true });
-    /* 원형 확대: 접지 중심 ~ 킹핀축 지면점 */
-    const m = i ? 6 : 12, src = [(pc[0] + g[0])/2, 0], Zc = [src[0] + (i ? -0.12 : -0.17), -0.25], RZ = 0.18, r1 = 0.028;
-    const z = q => [Zc[0] + m*(q[0] - src[0]), Zc[1] + m*(q[1] - src[1])];
-    const circ = (c0, r, n) => Array.from({length:n + 1}, (_, k) => [c0[0] + r*Math.cos(2*Math.PI*k/n), c0[1] + r*Math.sin(2*Math.PI*k/n)]);
-    L(circ(src, r1, 40), 0x5b6270, false, 22);
-    { const dx = Zc[0] - src[0], dy = Zc[1] - src[1], Ld = Math.hypot(dx, dy), gm = Math.acos((r1 - RZ)/Ld), a0 = Math.atan2(dy, dx);
-      [gm, -gm].forEach(s => { const nx = Math.cos(a0 + s), ny = Math.sin(a0 + s); L([[src[0] + r1*nx, src[1] + r1*ny], [Zc[0] + RZ*nx, Zc[1] + RZ*ny]], 0x8a94a6, false, 22); }); }
-    const ring = circ(Zc, RZ, 96), gy = Zc[1];   /* 확대 원 안 노면 높이 = 원 가운데 */
-    fill(ring, 0xffffff, 1, 23);
-    fill(ring.map(([x, y]) => [x, Math.max(y, gy)]), 0xdfe3e9, 1, 24);   /* 타이어 고무 (접지면 안) */
-    fill(ring.map(([x, y]) => [x, Math.min(y, gy)]), 0xb9c0cb, 1, 24);   /* 노면 */
-    const seg = (a, b, colr, ro) => { const s = clip(z(a), z(b), Zc, RZ); if(s) L(s, colr, false, ro || 25); };
-    seg([pc[0] - 0.2, 0], [pc[0] + 0.2, 0], 0x5b6270);
-    { const d = [wc[0] - pc[0], wc[1] - pc[1]]; seg(pc, [pc[0] + d[0]*0.2, pc[1] + d[1]*0.2], DK); }   /* 노면 위만 */
-    { const d = [tp[0] - g[0], tp[1] - g[1]]; seg(g, [g[0] + d[0]*0.2, g[1] + d[1]*0.2], BLU); }
-    L(circ(Zc, RZ, 96), 0x5b6270, false, 26);
-    { const a = z(pc), b = z(g), yb = gy - 0.030; dot(a, DK, 0.0075, 26); dot(b, BLU, 0.0075, 26);
-      [a, b].forEach(q => L([[q[0], gy], [q[0], yb - 0.012]], col, false, 25)); L([[a[0], yb], [b[0], yb]], col, false, 25);
-      [[a, b], [b, a]].forEach(([p0, p1]) => { const sg = Math.sign(p1[0] - p0[0]); fill([[p0[0], yb], [p0[0] + sg*0.014, yb + 0.006], [p0[0] + sg*0.014, yb - 0.006]], col, 1, 26); }); }
-    LG.push({ obj:tag(Zc[0] + RZ, Zc[1] - 0.03), text:(i ? '트레일 ' : '스크럽 반경 ') + Math.round(dist*1000) + ' mm', color:colS, anchor:[0, 0, 0], dx:8, dy:0 });
-    LG.push({ obj:tag(Zc[0] + RZ*0.72, Zc[1] + RZ*0.72), text:'×' + m, color:'#7c8696', anchor:[0, 0, 0], dx:4, dy:-4 });
-    LG.push({ obj:tag(pc[0] - 0.36, 0.78), text:i ? '옆에서' : '앞에서', color:'#3a4550', anchor:[0, 0, 0], dx:0, dy:0 }); });
+  /* 조향축 (12-14 분리): which 3 = 앞에서(킹핀 경사 · 스크럽 반경), 4 = 바퀴 바깥 옆에서(캐스터 · 트레일, 오른쪽이 차 앞). 타이어 · 림은 고스트 */
+  const A3 = [cx, 0, cz], c = corner({}, which === 3 ? 'front' : 'side', A3, 0, 0), i = which === 3 ? 0 : 1; hideKP(c); c.pose(0.2);
+  const g = c.toD(G3), u = c.toD(U3), l = c.toD(L3), tp = c.toD(U3.clone().addScaledVector(K3, (0.68 - U3.y)/K3.y)), pc = c.toD(P3), wc = c.toD(C3);
+  const col = i ? 0x1f8a5b : 0xc0392b, colS = i ? '#1f8a5b' : '#c0392b', dist = Math.abs(pc[0] - g[0]);
+  L([[pc[0] - 0.40, 0], [pc[0] + 0.40, 0]], REF);
+  L([g, tp], BLU); dot(u, BLU); dot(l, BLU);
+  const ang = Math.atan2(tp[0] - g[0], tp[1] - g[1]), e = angMark(g, ang, 0.62, 0.68);
+  LG.push({ obj:tag(tp[0], tp[1]), text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-6 });
+  LG.push({ obj:tag(e[0], e[1]), text:(i ? '캐스터 각 ' : '킹핀 경사각 ') + Math.abs(ang*180/Math.PI).toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:i ? 8 : -8, dy:4, end:!i });
+  /* 타이어 중심선 (바퀴 중심 → 접지 중심) */
+  L([wc, pc], DK); dot(wc, DK, 0.009); dot(pc, DK, 0.007); dot(g, BLU, 0.007);
+  LG.push({ obj:tag(pc[0] + (wc[0] - pc[0])*0.12, wc[1]*0.12), text:'타이어 중심선', color:'#3a4550', anchor:[0, 0, 0], dx:-6, dy:0, end:true });
+  /* 거리 치수: 보조선을 땅 아래로 내리고, 간격이 좁아 화살표는 바깥에서 안쪽으로 */
+  { const yb = -0.045, x0 = Math.min(pc[0], g[0]), x1 = Math.max(pc[0], g[0]), AL = 0.035;
+    [pc, g].forEach(q => L([[q[0], -0.004], [q[0], yb - 0.018]], col));
+    L([[x0 - AL - 0.05, yb], [x1 + AL + 0.05, yb]], col);
+    fill([[x0, yb], [x0 - AL, yb + 0.010], [x0 - AL, yb - 0.010]], col, 1, 21); fill([[x1, yb], [x1 + AL, yb + 0.010], [x1 + AL, yb - 0.010]], col, 1, 21);
+    LG.push({ obj:tag(x1 + AL + 0.05, yb), text:(i ? '트레일 ' : '스크럽 반경 ') + Math.round(dist*1000) + ' mm', color:colS, anchor:[0, 0, 0], dx:6, dy:0 }); }
   return { root, legends:LG };
 }
 /* 「얼라이먼트」 그림 1 (12-13 감 잡기 시안): 왼쪽 = 앞에서 본 두 바퀴(네거티브 캠버), 오른쪽 = 위에서 본 두 바퀴(토 인 ↔ 토 아웃, 움직임).
@@ -19901,11 +19937,12 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.SS }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 거의 항상 노면에 닿아 있음. 차체는 한두 번 살짝 출렁이고 멈춰 승차감이 좋음 (끌면 회전)' },
   ],
   alignment: () => [   /* 「얼라이먼트 (바퀴 각도)」 감 잡기 시안 12-13: 그림 1 = 바퀴 각도(캠버 · 토), 그림 2 = 조향축(킹핀 경사 · 캐스터 · 스크럽 · 트레일) */
-    { build:kit => ALIGN_REAL_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.34, 0), half:0.45, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 서스: 앞에서 본 두 앞바퀴의 네거티브 캠버' },
-    { build:kit => ALIGN_REAL_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.02, 0), half:0.45, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'REF4 앞 서스: 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
+    { build:kit => ALIGN_CAR_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.55, 0), half:0.66, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 차 전체를 앞에서 본 두 앞바퀴의 네거티브 캠버' },
+    { build:kit => ALIGN_CAR_BUILD(kit, 2), view:{ target:new THREE.Vector3(-0.12, 0, 0), half:0.95, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'REF4 차 전체를 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
-    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(-0.42, 0.19, 0), half:0.66, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 왼쪽 코너: 앞에서 본 킹핀 경사각 · 스크럽 반경과, 옆에서 본 캐스터 각 · 트레일 (접지 중심 원형 확대)' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(-0.22, 0.32, 0), half:0.46, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.32, 0), half:0.46, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 왼쪽 코너를 바퀴 바깥 옆에서 본 캐스터 각과 트레일' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
