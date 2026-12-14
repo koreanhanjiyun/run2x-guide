@@ -17960,7 +17960,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const { T, scene, M, part, ghost } = kit;
   const A = o.asm ? { bj:[], kb:[] } : null;   /* o.asm: 그림 2(조립)용 — 움직일 부품 핸들을 모아 돌려줌 */
   const root = new T.Group(); scene.add(root);
-  const H = SUSP_HP.F, K = suspKin(T, H), [cx, cy, cz] = SUSP_W.F;
+  const H = SUSP_HP.F, add3 = (a, d) => a.map((v, k) => v + d[k]), HK = o.bj ? Object.assign({}, H, { UBJ:add3(H.UBJ, o.bj.U), LBJ:add3(H.LBJ, o.bj.L) }) : H, K = suspKin(T, HK), [cx, cy, cz] = SUSP_W.F;   /* o.bj (12-14 조향축): 볼조인트 옮김 {U:[dx,dy,dz], L:[…]} → 너클 · A암을 매끄럽게 휘어 맞춤 */
   /* 너클 (주인공) + 어퍼 볼조인트 브래킷: 너클 변환 M 을 그대로 행렬로 */
   const kn = new T.Group(); kn.matrixAutoUpdate = false; root.add(kn);
   { const km = o.toe ? M.dark : M.hero, a = part(suspGeo(T, 'F_knu'), km, {edges:35}), b = part(suspGeo(T, 'F_knb'), km, {edges:35});   /* o.toe: 얼라이먼트(토) 시안 = 타이로드가 주인공 */ kn.add(a, b); if(A){ A.knu = a; A.knb = b; } }
@@ -18062,6 +18062,18 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const hinge = (k, q) => { const A = V(H[k + 'If']), a = V(H[k + 'Ir']).sub(A).normalize(), v0 = armQ0[k].clone().sub(A), v1 = q.clone().sub(A);
     v0.addScaledVector(a, -v0.dot(a)); v1.addScaledVector(a, -v1.dot(a)); const th = Math.atan2(a.dot(v0.clone().cross(v1)), v0.dot(v1));
     armM[k].matrix.makeTranslation(A.x, A.y, A.z).multiply(new T.Matrix4().makeRotationAxis(a, th)).multiply(new T.Matrix4().makeTranslation(-A.x, -A.y, -A.z)); armM[k].matrixWorldNeedsUpdate = true; };
+  if(o.bj){   /* 너클: 볼조인트 둘레(3.5 cm 안 = 통째, 6.5 cm 밖 = 그대로)만 옮김 → 베어링 자리 · 타이로드 자리는 그대로. 작은 부품(볼 · 볼트 · 너트)은 통째로. A암: 안쪽 축에서 멀수록 더 (바깥 끝 = 볼조인트만큼) */
+    const U0 = V(H.UBJ), L0 = V(H.LBJ), dU = V(o.bj.U), dL = V(o.bj.L), P = new T.Vector3(), D = new T.Vector3(), Cn = new T.Vector3();
+    const sm = x => { const s = Math.min(1, Math.max(0, (x - 0.035)/0.03)); return 1 - s*s*(3 - 2*s); };
+    const fld = (q, out) => out.copy(dU).multiplyScalar(sm(q.distanceTo(U0))).addScaledVector(dL, sm(q.distanceTo(L0)));
+    const move = (m, f) => { m.geometry = m.geometry.clone(); const a = m.geometry.attributes.position; for(let k = 0; k < a.count; k++){ P.fromBufferAttribute(a, k); f(P, D); a.setXYZ(k, P.x + D.x, P.y + D.y, P.z + D.z); } a.needsUpdate = true; m.geometry.computeBoundingSphere(); };
+    kn.children.forEach(ch => { if(ch === cg) return; const ms = []; ch.traverse(m => { if(m.geometry && m.geometry.attributes.position) ms.push(m); }); if(!ms.length) return;
+      ms[0].geometry.computeBoundingSphere(); const bs = ms[0].geometry.boundingSphere;
+      if(bs.radius < 0.03){ fld(Cn.copy(bs.center), D); const d = D.clone(); ms.forEach(m => move(m, (q, out) => out.copy(d))); }
+      else ms.forEach(m => move(m, fld)); });
+    ['U', 'L'].forEach(k => { const A0 = V(H[k + 'If']), ax = V(H[k + 'Ir']).sub(A0).normalize(), B0 = V(H[k + 'BJ']), dk = k === 'U' ? dU : dL;
+      const pd = q => { const v = q.clone().sub(A0); return v.addScaledVector(ax, -v.dot(ax)).length(); }, L1 = pd(B0);
+      armM[k].traverse(m => { if(m.geometry && m.geometry.attributes.position) move(m, (q, out) => out.copy(dk).multiplyScalar(Math.min(1, pd(q)/L1))); }); }); }
   /* 킹핀축 (두 볼조인트를 잇는 선, 위아래로 늘림) */
   const kp = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({color:0x2f6fd0, dashSize:0.012, gapSize:0.008})); root.add(kp);
   const kpTag = new T.Object3D(); root.add(kpTag);
@@ -18321,7 +18333,7 @@ function ALIGN_CAR_BUILD(kit, which){
     return { c, h, deg:Math.atan2(Math.sign(yc - c[1])*h[1], h[0])*180/Math.PI }; };
   const yc0 = (wheel(C4.FL).c[1] + wheel(C4.FR).c[1])/2;
   /* 12-14 지윤: 뒷바퀴 토도 움직임, 앞바퀴와 반 주기 어긋나게 (앞 · 뒤 토는 따로 맞춘다는 것이 보이게). 토만 보이게 네 바퀴 모두 캠버 0 */
-  const AW = [C4.FL, C4.FR, C4.RL, C4.RR], CBW = [CBF, CBF, CBR, CBR], PH = [0, 0, 0.5, 0.5];
+  const AW = [C4.FL, C4.FR, C4.RL, C4.RR], CBW = [CBF, CBF, CBR, CBR], PH = [0, 0, 0.25, 0.25];
   const SG = AW.map((K, k) => { K.set(0, 0, 0, 0, 0, 0.05, CBW[k]); const d = toeIn(K, yc0).deg; K.set(0, 0, 0, 0, 0, 0, CBW[k]); return d > 0 ? 1 : -1; });
   const ms = AW.map(() => mark()), lgT = ms.map(m => ({ obj:m.t, text:'토', color:'#c86400', anchor:[0, 0, 0], dx:8, dy:0 })); lgT.forEach(l => LG.push(l));
   /* 진행 방향 화살표: 차 앞쪽 */
@@ -18367,7 +18379,11 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 바퀴 가운데 면이 땅과 만나는 점(접지 중심) · 그 면 안의 위 방향 · 킹핀축 지면점 (차 좌표, 왼쪽 앞바퀴) */
   const ax = which >= 3 ? V(0, 0, 1) : V(...SUSP_CAM).normalize(),   /* 12-14 지윤: 조향축 그림은 캠버 · 토 0 */ upIn = V(0, 1, 0).addScaledVector(ax, -ax.y).normalize();
   const C3 = V(cx, cy, cz), P3 = C3.clone().addScaledVector(upIn, -cy/upIn.y);
-  const U3 = V(...H.UBJ), L3 = V(...H.LBJ), K3 = U3.clone().sub(L3).normalize(), G3 = L3.clone().addScaledVector(K3, -L3.y/K3.y);
+  /* 12-14 지윤: 앞 그림 = 킹핀 경사만(캐스터 0: 어퍼 볼조인트를 앞뒤로 옮김) + 스크럽 반경 +8 mm(두 볼조인트를 안쪽으로), 옆 그림 = 캐스터만(킹핀 경사 0: 위 · 아래 볼조인트를 반씩 옆으로) */
+  const UB = V(...H.UBJ), LB0 = V(...H.LBJ), kz = (UB.z - LB0.z)/(UB.y - LB0.y);
+  const BJ = which === 3 ? (() => { const dz = (cz - 0.008) - (LB0.z - kz*LB0.y); return { U:[LB0.x - UB.x, 0, dz], L:[0, 0, dz] }; })()
+           : which === 4 ? { U:[0, 0, (LB0.z - UB.z)/2], L:[0, 0, (UB.z - LB0.z)/2] } : null;
+  const U3 = BJ ? UB.clone().add(V(...BJ.U)) : UB, L3 = BJ ? LB0.clone().add(V(...BJ.L)) : LB0, K3 = U3.clone().sub(L3).normalize(), G3 = L3.clone().addScaledVector(K3, -L3.y/K3.y);
   const LG = [];
   if(which === 1){   /* 캠버: 앞에서 본 두 앞바퀴 */
     const A3 = [cx, 0, 0], cs = [false, true].map(m => corner({ tire:true }, 'front', A3, 0, 0, m));
@@ -18408,7 +18424,7 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 조향축 (12-14): which 3 = 앞에서(킹핀 경사 · 스크럽 반경), 4 = 바퀴 바깥 옆에서(캐스터 · 트레일, 오른쪽이 차 앞).
      앞 = 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄 / 옆 = 불투명 타이어(옆에서는 휠 안쪽을 가리지 않음), 가로 관 없음.
      바퀴는 랙으로 좌우 조향 (UPRIGHT_BUILD 단계 ③ 과 같은 움직임). 타이어 중심선 · 거리는 매 장면 다시 잼 */
-  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, solidRim:true, halfRim:true, noSpin:true, zeroAlign:true } : { tire:true, noHoriz:true, solidRim:true, noSpin:true, zeroAlign:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
+  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, noHoriz:true, solidRim:true, halfRim:true, noSpin:true, zeroAlign:true, bj:BJ } : { tire:true, noHoriz:true, solidRim:true, noSpin:true, zeroAlign:true, bj:BJ }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
   if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클 옆벽만: 시선 방향으로 볼을 가리는 삼각형 · 모서리 선을 지움 */
     const kp = c.kn.children[0], LB = L3, RC = 0.016, cut = q => q.x > LB.x + 0.002 && q.x < LB.x + 0.04 && Math.hypot(q.y - LB.y, q.z - LB.z) < RC, Q = V();   /* 12-14 지윤: 너클을 반으로 자르지 않고, 로워 볼조인트 앞(카메라 쪽) 옆벽에만 작은 창을 냄 (시선 방향 원통 안) */
     [...kp.children, ...(c.kn.children[1] ? c.kn.children[1].children : [])].forEach(o => { if(!o.geometry) return; const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
