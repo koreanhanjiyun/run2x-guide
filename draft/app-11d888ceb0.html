@@ -18382,7 +18382,8 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 12-14 지윤: 앞 그림 = 킹핀 경사만(캐스터 0: 어퍼 볼조인트를 앞뒤로 옮김) + 스크럽 반경 +8 mm(두 볼조인트를 안쪽으로), 옆 그림 = 캐스터만(킹핀 경사 0: 위 · 아래 볼조인트를 반씩 옆으로) */
   const UB = V(...H.UBJ), LB0 = V(...H.LBJ), kz = (UB.z - LB0.z)/(UB.y - LB0.y);
   const BJ = which === 3 ? (() => { const dz = (cz - 0.008) - (LB0.z - kz*LB0.y); return { U:[cx - UB.x, 0, dz], L:[cx - LB0.x, 0, dz] }; })()   /* 12-14: 두 볼조인트 앞뒤 = 바퀴 중심 → 캐스터 0 · 트레일 0 */
-           : which === 4 ? { U:[0, 0, (LB0.z - UB.z)/2], L:[0, 0, (UB.z - LB0.z)/2] } : null;
+           : which === 4 ? (() => { const dt = Math.tan(8*Math.PI/180) - (LB0.x - UB.x)/(UB.y - LB0.y);   /* 12-14 지윤: 캐스터 4° → 8° (그림용으로 키움). 바퀴 중심 높이의 축 위치는 그대로 두고 기울임 → 트레일도 늘어남 */
+               return { U:[-(UB.y - cy)*dt, 0, (LB0.z - UB.z)/2], L:[-(LB0.y - cy)*dt, 0, (UB.z - LB0.z)/2] }; })() : null;
   const U3 = BJ ? UB.clone().add(V(...BJ.U)) : UB, L3 = BJ ? LB0.clone().add(V(...BJ.L)) : LB0, K3 = U3.clone().sub(L3).normalize(), G3 = L3.clone().addScaledVector(K3, -L3.y/K3.y);
   const LG = [];
   if(which === 1){   /* 캠버: 앞에서 본 두 앞바퀴 */
@@ -20027,7 +20028,7 @@ const INK_PILOT = {
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
     { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(0.10, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'REF4 앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
-    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'REF4 앞 왼쪽 코너를 바퀴 바깥 옆에서 본 캐스터 각과 트레일' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, rMin:0.12, aria:'REF4 앞 왼쪽 코너를 바퀴 옆에서 본 캐스터 각과 트레일 (캐스터는 그림용으로 키운 8°)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
