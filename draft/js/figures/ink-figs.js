@@ -1908,6 +1908,11 @@ function ALIGN_CAR_BUILD(kit, which){
   const B = which === 1 ? [[0, 0, -1], [0, 1, 0], [1, 0, 0]] : [[-1, 0, 0], [0, 0, -1], [0, -1, 0]], A3 = which === 1 ? V(xF, 0, 0) : V((xF + xR)/2, 0, 0);
   hold.matrix.makeBasis(...B.map(v => V(...v))).multiply(new T.Matrix4().makeTranslation(-A3.x, -A3.y, -A3.z));
   CH.body(0, 0, 0); root.updateMatrixWorld(true);
+  /* 차 좌표에서 바퀴 축의 위 성분 (= sin 캠버, 좌우 거울이라 왼쪽 코너만 봄) → 캠버 0 이 되는 cb 를 할선법으로 */
+  const invR = () => { CH.root.updateMatrixWorld(true); return new T.Matrix4().copy(CH.root.matrixWorld).invert(); };
+  const ay = (K, cb) => { K.set(0, 0, 0, 0, 0, 0, cb); const iv = invR(); return V(0, 0, 1).transformDirection(K.cg.matrixWorld).transformDirection(iv).y; };
+  const zeroCb = K => { let a = 0, b = 0.02, fa = ay(K, a), fb = ay(K, b); for(let k = 0; k < 8 && Math.abs(fb) > 1e-9; k++){ const c = b - fb*(b - a)/(fb - fb + (fb - fa) || 1e-12); a = b; fa = fb; b = c; fb = ay(K, b); } K.set(0, 0, 0, 0, 0, 0, 0); return b; };
+  const CBF = zeroCb(C4.FL), CBR = zeroCb(C4.RL);
   const top = (o, ro) => { o.renderOrder = ro || 20; root.add(o); return o; };
   const lm = (c, d) => d ? new T.LineDashedMaterial({color:c, dashSize:0.02, gapSize:0.013, depthTest:false}) : new T.LineBasicMaterial({color:c, depthTest:false});
   const mkL = (c, d) => top(new T.Line(new T.BufferGeometry(), lm(c, d)));
@@ -1929,26 +1934,42 @@ function ALIGN_CAR_BUILD(kit, which){
   const wheel = K => { root.updateMatrixWorld(true); const c = D2(K.cg.getWorldPosition(V())), w = V(0, 0, 1).transformDirection(K.cg.matrixWorld), a = [-w.x, w.y], n = Math.hypot(...a); return { c, a:[a[0]/n, a[1]/n] }; };
   const LG = [], FW = [C4.FL, C4.FR];
   if(which === 1){
-    const ws = FW.map(wheel), xc = (ws[0].c[0] + ws[1].c[0])/2;
-    L([[xc - 0.95, 0], [xc + 0.95, 0]], REF);
-    ws.forEach(({ c, a }) => { let u = [-a[1], a[0]]; if(u[1] < 0) u = [-u[0], -u[1]];   /* 바퀴 가운데 면 위 방향 */
-      const p = [c[0] - u[0]*R0, c[1] - u[1]*R0], m = mark(), ang = setMark(m, p, [0, 1], u, 0.62, 0), deg = Math.abs(ang);
-      const inward = Math.sign(u[0]) === Math.sign(xc - p[0]), right = p[0] > xc;
-      LG.push({ obj:m.t, text:(inward ? '네거티브' : '포지티브') + ' 캠버 ' + deg.toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:right ? 4 : -4, dy:-8, end:!right }); });
-    L([[xc, 0.02], [xc, 0.66]], REF, true);
-    return { root, legends:LG };
+    /* 앞에서: 뒷바퀴 · 메인 롤후프 뒤 부재를 지움 (차 좌표 x < XC 인 삼각형 · 선분, 앞 코너 둘은 그대로) */
+    const XC = 0.645; C4.RL.G.visible = C4.RR.G.visible = false;
+    { const iv = invR(), keep = new Set([C4.FL.G, C4.FR.G, C4.RL.G, C4.RR.G]), done = new Map(), P = V();
+      const under = o => { for(let q = o; q; q = q.parent) if(keep.has(q)) return true; return false; };
+      const objs = []; CH.root.traverse(o => { if((o.isMesh || o.isLineSegments) && !under(o)) objs.push(o); });
+      objs.forEach(o => { const g = o.geometry, M4 = iv.clone().multiply(o.matrixWorld), key = g.uuid + (o.isLineSegments ? 'L' : 'M');
+        if(done.has(key)){ o.geometry = done.get(key); return; }
+        const pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
+        for(let f = 0; f < cnt; f += n){ let sx = 0; const ids = []; for(let k = 0; k < n; k++){ const i = idx ? idx.getX(f + k) : f + k; ids.push(i); P.fromBufferAttribute(pos, i).applyMatrix4(M4); sx += P.x; }
+          if(sx/n < XC) continue; ids.forEach(i => { out.push(pos.getX(i), pos.getY(i), pos.getZ(i)); if(NA) nrm.push(NA.getX(i), NA.getY(i), NA.getZ(i)); }); }
+        const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(out, 3)); if(NA) ng.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+        if(o.material && o.material.isLineDashedMaterial) { o.geometry = ng; o.computeLineDistances(); } else o.geometry = ng; done.set(key, ng); }); }
+    const ws0 = FW.map(wheel), xc = (ws0[0].c[0] + ws0[1].c[0])/2;
+    L([[xc - 0.95, 0], [xc + 0.95, 0]], REF); L([[xc, 0.02], [xc, 0.66]], REF, true);
+    const ms = FW.map(() => mark()), lgC = ms.map(m => ({ obj:m.t, text:'캠버', color:'#c86400', anchor:[0, 0, 0], dx:-4, dy:-8, end:true })); lgC.forEach(l => LG.push(l));
+    const AMP = 5*Math.PI/180;   /* 그림용 ±5° (네거티브 ↔ 포지티브) */
+    function pose(u){ const cb = CBF + AMP*Math.sin(2*Math.PI*u); FW.forEach(K => K.set(0, 0, 0, 0, 0, 0, cb));
+      FW.forEach((K, k) => { const { c, a } = wheel(K); let w = [-a[1], a[0]]; if(w[1] < 0) w = [-w[0], -w[1]];
+        const p = [c[0] - w[0]*R0, c[1] - w[1]*R0], ang = setMark(ms[k], p, [0, 1], w, 0.62, 0), deg = Math.abs(ang), right = p[0] > xc, inward = Math.sign(w[0]) === Math.sign(xc - p[0]);
+        lgC[k].end = !right; lgC[k].dx = right ? 4 : -4;
+        if(lgC[k].el) lgC[k].el.textContent = deg < 0.3 ? '캠버 0°' : (inward ? '네거티브 캠버 ' : '포지티브 캠버 ') + deg.toFixed(1) + '°'; }); }
+    pose(0);
+    return { root, legends:LG, pose };
   }
   /* 토: 앞바퀴 둘. st 부호는 실제로 돌려 보고 토 인이 + 가 되게 정함 */
   const toeIn = (K, yc) => { const { c, a } = wheel(K); let h = [-a[1], a[0]]; if(h[0] < 0) h = [-h[0], -h[1]];
     return { c, h, deg:Math.atan2(Math.sign(yc - c[1])*h[1], h[0])*180/Math.PI }; };
   const yc0 = (wheel(C4.FL).c[1] + wheel(C4.FR).c[1])/2;
-  const SG = FW.map(K => { K.set(0, 0, 0, 0, 0, 0.05); const d = toeIn(K, yc0).deg; K.set(0, 0, 0, 0, 0, 0); return d > 0 ? 1 : -1; });
+  const SG = FW.map(K => { K.set(0, 0, 0, 0, 0, 0.05, CBF); const d = toeIn(K, yc0).deg; K.set(0, 0, 0, 0, 0, 0, CBF); return d > 0 ? 1 : -1; });
   const ms = FW.map(() => mark()), lgT = ms.map(m => ({ obj:m.t, text:'토', color:'#c86400', anchor:[0, 0, 0], dx:8, dy:0 })); lgT.forEach(l => LG.push(l));
   /* 진행 방향 화살표: 차 앞쪽 */
   { const x0 = wheel(C4.FL).c[0] + 0.45, y = yc0; L([[x0, y], [x0 + 0.22, y]], DK); const hd = top(new T.Mesh(new T.ShapeGeometry(new T.Shape([W(x0 + 0.27, y), W(x0 + 0.20, y + 0.03), W(x0 + 0.20, y - 0.03)].map(v => new T.Vector2(v.x, v.y)))), new T.MeshBasicMaterial({color:DK, depthTest:false, side:T.DoubleSide})), 21);
     const o = tag(); o.position.copy(W(x0 + 0.13, y)); LG.push({ obj:o, text:'진행 방향', color:'#3a4550', anchor:[0, 0, 0], dx:-22, dy:-18 }); }
   const DEG = 5*Math.PI/180;
-  function pose(u){ const s = Math.sin(2*Math.PI*u)*DEG; FW.forEach((K, k) => K.set(0, 0, 0, 0, 0, SG[k]*s));
+  [C4.RL, C4.RR].forEach(K => K.set(0, 0, 0, 0, 0, 0, CBR));   /* 토만 보이게: 네 바퀴 모두 캠버 0 */
+  function pose(u){ const s = Math.sin(2*Math.PI*u)*DEG; FW.forEach((K, k) => K.set(0, 0, 0, 0, 0, SG[k]*s, CBF));
     FW.forEach((K, k) => { const r = toeIn(K, yc0), m = ms[k], ang = setMark(m, r.c, [1, 0], r.h, 0.40, 0.40), up = r.c[1] > yc0;
       m.t.position.copy(W(r.c[0] - 0.05, r.c[1] + (up ? 0.17 : -0.17))); lgT[k].dy = up ? -6 : 8; lgT[k].dx = -30; const a = Math.abs(r.deg); if(lgT[k].el) lgT[k].el.textContent = a < 0.3 ? '토 0°' : (r.deg > 0 ? '토 인 ' : '토 아웃 ') + a.toFixed(1) + '°'; }); }
   pose(0);
@@ -2665,12 +2686,13 @@ function CHASSIS_BUILD(kit, ST0, opt){ opt = opt || {};   /* opt.bare (12-10 「
       const UB = r0.UBJ, LB = r0.LBJ, fU = nearAny(UB), fL = nearAny(LB), SG = [[UB, fU], [LB, fL], [UB, fL]].map(([a, b]) => kit.cylBetween(a, b, 0.011, 16));
       [UB, LB, fU, fL].forEach(q => SG.push(new T.SphereGeometry(0.014, 16, 12).translate(q.x, q.y, q.z)));
       G.add(part(mergeGeo(T, SG), frameMat, {edges:0})); }
-    function set(aC, pc, ro, hT, ang, st){   /* st: 조향 (킹핀 축 = 아래 → 위 볼조인트 둘레 회전, 이 코너의 왼쪽 좌표 기준) */ const BM = bodyM(pc, sg*ro).multiply(twM(sg*aC)), f = th => contact(BM.clone().multiply(K.solve(th, 0).M)).p.y - (h0 + hT);
+    function set(aC, pc, ro, hT, ang, st, cb){   /* cb (12-14 「바퀴 각도」 그림): 캠버 표시용, 너클을 로워 볼조인트를 지나는 앞뒤 축 둘레로 돌림 (실제 조절 = 심 두께) */   /* st: 조향 (킹핀 축 = 아래 → 위 볼조인트 둘레 회전, 이 코너의 왼쪽 좌표 기준) */ const BM = bodyM(pc, sg*ro).multiply(twM(sg*aC)), f = th => contact(BM.clone().multiply(K.solve(th, 0).M)).p.y - (h0 + hT);
       if(!RIG) for(let i = 0; i < 12; i++){ const e = 1e-4, d = (f(thL + e) - f(thL - e))/(2*e), s = f(thL)/d; thL -= s; if(Math.abs(s) < 1e-7) break; }
       const r = K.solve(thL, 0), RS = st ? new T.Matrix4().makeTranslation(r.LBJ.x, r.LBJ.y, r.LBJ.z).multiply(new T.Matrix4().makeRotationAxis(r.UBJ.clone().sub(r.LBJ).normalize(), st)).multiply(new T.Matrix4().makeTranslation(-r.LBJ.x, -r.LBJ.y, -r.LBJ.z)) : null;
-      kn.matrix.copy(RS ? RS.clone().multiply(r.M) : r.M); kn.matrixWorldNeedsUpdate = true; spin.rotation.z = ang;
-      const mU = hingeM('U', r.UBJ), mL = hingeM('L', r.LBJ); arm.U.matrix.copy(mU); arm.L.matrix.copy(mL); arm.U.matrixWorldNeedsUpdate = arm.L.matrixWorldNeedsUpdate = true;
-      tie.matrix.copy(link(r.TRI, RS ? r.TRO.clone().applyMatrix4(RS) : r.TRO, r0.TRI, r0.TRO)); tie.matrixWorldNeedsUpdate = true;
+      const RC = cb ? new T.Matrix4().makeTranslation(r.LBJ.x, r.LBJ.y, r.LBJ.z).multiply(new T.Matrix4().makeRotationX(cb)).multiply(new T.Matrix4().makeTranslation(-r.LBJ.x, -r.LBJ.y, -r.LBJ.z)) : null, RQ = RC && RS ? RC.clone().multiply(RS) : (RC || RS);
+      kn.matrix.copy(RQ ? RQ.clone().multiply(r.M) : r.M); kn.matrixWorldNeedsUpdate = true; spin.rotation.z = ang;
+      const mU = hingeM('U', RC ? r.UBJ.clone().applyMatrix4(RC) : r.UBJ), mL = hingeM('L', r.LBJ); arm.U.matrix.copy(mU); arm.L.matrix.copy(mL); arm.U.matrixWorldNeedsUpdate = arm.L.matrixWorldNeedsUpdate = true;
+      tie.matrix.copy(link(r.TRI, RQ ? r.TRO.clone().applyMatrix4(RQ) : r.TRO, r0.TRI, r0.TRO)); tie.matrixWorldNeedsUpdate = true;
       const PA = PA0.clone().applyMatrix4(C.pushOn === 'U' ? mU : mL), g2 = f2 => rotYZ(PB0, PIV, f2).distanceTo(PA) - Lp;
       for(let i = 0; i < 20; i++){ const e = 1e-5, d = (g2(phi + e) - g2(phi - e))/(2*e), s = g2(phi)/d; phi -= s; if(Math.abs(s) < 1e-9) break; }
       const PB = rotYZ(PB0, PIV, phi), DO = rotYZ(DO0, PIV, phi);
@@ -3594,7 +3616,7 @@ const INK_PILOT = {
     { build:kit => CHASSIS_BUILD(kit, 3), view:{ target:new THREE.Vector3(1.15, 0.45, 0.05), th:-0.986, ph:1.328, r:2.889, ortho:true }, anim:{ period:CH_T.SS }, syncView:'susp', margin:10, px:0.75, controls:false, aria:'서스펜션 있음: 같은 연석에서 연석에 오른 바퀴만 오르내리고 링크 · 스프링 · 댐퍼가 움직여 네 바퀴가 거의 항상 노면에 닿아 있음. 차체는 한두 번 살짝 출렁이고 멈춰 승차감이 좋음 (끌면 회전)' },
   ],
   alignment: () => [   /* 「얼라이먼트 (바퀴 각도)」 감 잡기 시안 12-13: 그림 1 = 바퀴 각도(캠버 · 토), 그림 2 = 조향축(킹핀 경사 · 캐스터 · 스크럽 · 트레일) */
-    { build:kit => ALIGN_CAR_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.55, 0), half:0.66, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 차 전체를 앞에서 본 두 앞바퀴의 네거티브 캠버' },
+    { build:kit => ALIGN_CAR_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.55, 0), half:0.66, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'REF4 차를 앞에서 본 두 앞바퀴: 캠버가 네거티브 ↔ 포지티브로 바뀜' },
     { build:kit => ALIGN_CAR_BUILD(kit, 2), view:{ target:new THREE.Vector3(-0.12, 0, 0), half:0.95, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'REF4 차 전체를 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
