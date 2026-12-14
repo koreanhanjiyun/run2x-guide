@@ -3560,6 +3560,8 @@ const INK_PILOT = {
   alignment: () => [   /* 「얼라이먼트 (바퀴 각도)」 감 잡기 시안 12-13: 그림 1 = 바퀴 각도(캠버 · 토), 그림 2 = 조향축(킹핀 경사 · 캐스터 · 스크럽 · 트레일) */
     { build:kit => ALIGN_REAL_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.34, 0), half:0.45, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 서스: 앞에서 본 두 앞바퀴의 네거티브 캠버' },
     { build:kit => ALIGN_REAL_BUILD(kit, 2), view:{ target:new THREE.Vector3(0, 0.02, 0), half:0.45, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:true, aria:'REF4 앞 서스: 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
+  ],
+  steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
     { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(-0.42, 0.19, 0), half:0.66, mode:'side' }, margin:10, controls:false, fixed:true, aria:'REF4 앞 왼쪽 코너: 앞에서 본 킹핀 경사각 · 스크럽 반경과, 옆에서 본 캐스터 각 · 트레일 (접지 중심 원형 확대)' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */

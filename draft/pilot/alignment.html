@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>시범: 얼라이먼트 (바퀴 각도)</title>
+<title>시범: 바퀴 각도 (캠버 · 토)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="ink.css?v=1208g">
@@ -16,25 +16,21 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 </head>
 <body>
 <main>
-  <p class="crumb">시작 › 서스 › <b>얼라이먼트 (바퀴 각도)</b></p>
-  <h1>시범: 얼라이먼트 (바퀴 각도) · 글 먼저</h1>
-  <p class="sub">파란 글 = 새로 쓴 문장. 슬립각과 횡력 다음, 허브 · 휠 베어링 앞에 들어갈 카드. 각도마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만 (식 · 설계 수치는 설계 항목에서).</p>
+  <p class="crumb">시작 › 서스 › <b>바퀴 각도 (캠버 · 토)</b></p>
+  <h1>시범: 바퀴 각도 (캠버 · 토)</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 슬립각과 횡력 다음에 들어갈 카드 (12-14: 조향축은 <a href="steeraxis.html">조향축 (킹핀축)</a> 카드로 분리). 각도마다 정의 · 부르는 법 · 효과 · 이유 한 줄까지만 (식 · 설계 수치는 설계 항목에서).</p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 캠버: 앞에서 본 두 앞바퀴</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 토: 위에서 본 두 앞바퀴</h2><div id="f2"></div></section>
-    <section class="card"><h2>그림 3 · 조향축: 킹핀 경사 · 캐스터 · 스크럽 반경 · 트레일</h2><div id="f3"></div></section>
   </div>
   <div class="note"><b>그림 (12-13 시안 3: REF4 실제 모델)</b><ul>
     <li class="new">캠버 · 토는 두 앞바퀴를 함께 (한쪽만이면 롤 · 조향과 구분이 안 됨). 오른쪽 바퀴 = 왼쪽 코너를 좌우로 뒤집은 것</li>
     <li class="new">토: 「토 조절」 카드 시안과 같은 움직임(타이로드 길이 ±5 mm → 토 약 ±5°, 그림용 과장), 6초 주기. 캠버는 REF4 정적 값 그대로</li>
-    <li class="new">그림 3: 타이어 중심선(바퀴 중심 → 접지 중심)과 킹핀축 지면점 사이 거리를 원형 확대(앞 ×12, 옆 ×6)로. 타이어 · 림은 고스트</li>
   </ul></div>
-  <section class="card"><h2>카드 글 (전체) · 「얼라이먼트 (바퀴 각도)」 Wheel Alignment</h2>
-    <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 몇 가지 각도를 주어 붙잡습니다. 이 각도들을 묶어 <b>얼라이먼트</b>라고 하며, 크게 두 묶음입니다.</span></p><ul class="new"><li><b>바퀴 각도</b>: 바퀴 자체가 기운 각도 (캠버 · 토)</li><li><b>조향축</b>: 조향할 때 바퀴가 도는 축의 기울기와 위치 (캐스터 · 킹핀 경사 · 스크럽 반경)</li></ul></div>
-    <div class="rt-g"><p><span class="new">바퀴 각도는 접지면 압력과 슬립각을 직접 바꿉니다.</span></p><ul class="new"><li><b>캠버</b>: 앞에서 볼 때 바퀴 위쪽이 기운 각입니다. 위가 차 안쪽으로 기울면 네거티브, 바깥으로 기울면 포지티브입니다. 선회 때 바깥 바퀴는 차체 롤과 타이어 변형으로 바깥쪽으로 눕는데, 네거티브 캠버를 미리 주면 접지면 압력이 고르게 유지됩니다.</li><li><b>토</b>: 위에서 볼 때 바퀴 앞쪽이 향한 각입니다. 좌우 바퀴 앞쪽이 안쪽으로 모이면 토 인, 바깥으로 벌어지면 토 아웃입니다. 직진할 때도 바퀴에 작은 슬립각이 생겨, 토 인은 직진 안정성을, 토 아웃은 코너 진입 때 빠른 조향 반응을 줍니다.</li></ul></div>
-    <div class="rt-g"><p><span class="new">조향축은 너클의 위 · 아래 볼조인트를 잇는 선으로, <b>킹핀축</b>이라고도 합니다.</span></p><ul class="new"><li><b>캐스터</b>: 옆에서 볼 때 조향축이 기운 각입니다. 축 위쪽이 뒤로 기울면 포지티브입니다. 축이 노면과 만나는 점이 접지 중심보다 앞에 오고(이 거리가 <b>트레일</b>), 접지면의 횡력이 바퀴를 직진 쪽으로 되돌리는 <b>조향 복원력</b>을 만듭니다. 조향하면 바깥 바퀴가 네거티브 캠버 쪽으로 기웁니다.</li><li><b>킹핀 경사</b>: 앞에서 볼 때 조향축 위쪽이 차 안쪽으로 기운 각입니다. 조향하면 차 앞이 살짝 들려, 그 무게가 바퀴를 직진 쪽으로 되돌립니다. 조향하면 바깥 바퀴는 포지티브 캠버 쪽으로 조금 기웁니다.</li><li><b>스크럽 반경</b>: 앞에서 볼 때 조향축이 노면과 만나는 점과 접지 중심 사이 거리입니다. 클수록 제동력 · 노면 충격이 조향 휠로 크게 전해집니다.</li></ul></div>
+  <section class="card"><h2>카드 글 (전체) · 「바퀴 각도 (캠버 · 토)」 Wheel Alignment</h2>
+    <div class="rt-g"><p><span class="new">서스펜션은 바퀴를 똑바로 세우지 않고 각도를 조금 주어 붙잡습니다. 바퀴 자체가 기운 이 각도가 <b>캠버</b>와 <b>토</b>이며, 접지면 압력과 슬립각을 직접 바꿉니다.</span></p><ul class="new"><li><b>캠버</b>: 앞에서 볼 때 바퀴 위쪽이 기운 각입니다. 위가 차 안쪽으로 기울면 네거티브, 바깥으로 기울면 포지티브입니다. 선회 때 바깥 바퀴는 차체 롤과 타이어 변형으로 바깥쪽으로 눕는데, 네거티브 캠버를 미리 주면 접지면 압력이 고르게 유지됩니다.</li><li><b>토</b>: 위에서 볼 때 바퀴 앞쪽이 향한 각입니다. 좌우 바퀴 앞쪽이 안쪽으로 모이면 토 인, 바깥으로 벌어지면 토 아웃입니다. 직진할 때도 바퀴에 작은 슬립각이 생겨, 토 인은 직진 안정성을, 토 아웃은 코너 진입 때 빠른 조향 반응을 줍니다.</li></ul></div>
     <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차는 코너가 많고 조향각이 커서 각도를 이렇게 맞추는 경우가 많습니다.</span></p><ul class="new"><li><b>캠버</b>: 앞뒤 모두 네거티브</li><li><b>토</b>: 앞은 0 근처나 약한 토 아웃, 뒤는 약한 토 인</li><li><b>확인</b>: 주행 직후 트레드 안쪽 · 가운데 · 바깥 온도를 재 캠버가 알맞은지 봅니다.</li></ul></div>
-    <div class="rt-g"><p><b>주의</b> <span class="new">얼라이먼트는 정지 상태 값입니다. 차체가 롤 · 피치하거나 부품이 휘면 각도가 바뀌므로, 주행 중 변화까지 함께 봐야 합니다.</span></p></div>
+    <div class="rt-g"><p><b>주의</b> <span class="new">캠버 · 토는 정지 상태 값입니다. 차체가 롤 · 피치하거나 부품이 휘면 각도가 바뀌므로, 주행 중 변화까지 함께 봐야 합니다.</span></p></div>
   </section>
 </main>
 <script src="../vendor/three/three.min.js"></script>
@@ -42,9 +38,9 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1211a"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1213g"></script>
+<script src="../js/figures/ink-figs.js?v=1214a"></script>
 <script>
-  const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]); window.__f3 = INK3D.mount(document.getElementById('f3'), F[2]);
+  const F = INK_PILOT.alignment(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
 </body>
 </html>
