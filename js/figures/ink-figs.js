@@ -2060,8 +2060,8 @@ function ALIGN_REAL_BUILD(kit, which){
      앞 = 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄 / 옆 = 불투명 타이어(옆에서는 휠 안쪽을 가리지 않음), 가로 관 없음.
      바퀴는 랙으로 좌우 조향 (UPRIGHT_BUILD 단계 ③ 과 같은 움직임). 타이어 중심선 · 거리는 매 장면 다시 잼 */
   const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, solidRim:true, halfRim:true, noSpin:true } : { tire:true, noHoriz:true, solidRim:true, noSpin:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
-  if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클: 볼 중심에서 3.4 cm 안 · 볼보다 앞인 삼각형 · 모서리 선을 지움 */
-    const kp = c.kn.children[0], LB = L3, RC = 0.05, cut = q => q.x > LB.x - 0.012 && q.distanceTo(LB) < RC, Q = V();   /* 12-14: 3.4 → 5 cm, 볼 중심 1.2 cm 뒤까지 */
+  if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클 옆벽만: 시선 방향으로 볼을 가리는 삼각형 · 모서리 선을 지움 */
+    const kp = c.kn.children[0], LB = L3, RC = 0.016, cut = q => q.x > LB.x + 0.002 && q.x < LB.x + 0.04 && Math.hypot(q.y - LB.y, q.z - LB.z) < RC, Q = V();   /* 12-14 지윤: 너클을 반으로 자르지 않고, 로워 볼조인트 앞(카메라 쪽) 옆벽에만 작은 창을 냄 (시선 방향 원통 안) */
     [...kp.children, ...(c.kn.children[1] ? c.kn.children[1].children : [])].forEach(o => { if(!o.geometry) return; const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
       for(let f = 0; f < cnt; f += n){ const ids = []; Q.set(0, 0, 0); for(let k = 0; k < n; k++){ const ii = idx ? idx.getX(f + k) : f + k; ids.push(ii); Q.x += pos.getX(ii)/n; Q.y += pos.getY(ii)/n; Q.z += pos.getZ(ii)/n; }
         if(cut(Q)) continue; ids.forEach(ii => { out.push(pos.getX(ii), pos.getY(ii), pos.getZ(ii)); if(NA) nrm.push(NA.getX(ii), NA.getY(ii), NA.getZ(ii)); }); }
@@ -2086,7 +2086,7 @@ function ALIGN_REAL_BUILD(kit, which){
     const KM = c.kn.matrix, wc3 = C3.clone().applyMatrix4(KM), ax3 = ax.clone().transformDirection(KM), up3 = V(0, 1, 0).addScaledVector(ax3, -ax3.y).normalize(), p3 = wc3.clone().addScaledVector(up3, -wc3.y/up3.y);
     const zP = p3.clone().applyMatrix4(c.g.matrix).z, zG = G3.clone().applyMatrix4(c.g.matrix).z, redTop = zP > zG;   /* 12-14 지윤: 2D 라도 앞뒤가 느껴지게 */
     pDot.renderOrder = cl.renderOrder = redTop ? 24 : 21; gDot.renderOrder = kL.renderOrder = redTop ? 21 : 24;
-    const wc = c.toD(wc3), pc = c.toD(p3); setP(cl, [wc, pc]); wDot.position.copy(W(...wc)); pDot.position.copy(W(...pc));
+    const wc = c.toD(wc3), pc = c.toD(p3), tt = [2*wc[0] - pc[0], 2*wc[1] - pc[1]]; setP(cl, [tt, pc]);   /* 12-14 지윤: 중심선은 타이어 위 끝 → 접지점 (바퀴 중심을 지나는 지름) */ wDot.position.copy(W(...wc)); pDot.position.copy(W(...pc));
     tCl.position.copy(W(pc[0] + (wc[0] - pc[0])*0.12, wc[1]*0.12));
     const yb = -0.032, x0 = Math.min(pc[0], g[0]), x1 = Math.max(pc[0], g[0]), AH = 0.03;
     setP(ex[0], [[pc[0], -0.004], [pc[0], yb - 0.012]]); setP(ex[1], [[g[0], -0.004], [g[0], yb - 0.012]]); setP(dl, [[x0 - AH - 0.04, yb], [x1 + AH + 0.04, yb]]);
