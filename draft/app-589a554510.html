@@ -18406,20 +18406,20 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 조향축 (12-14): which 3 = 앞에서(킹핀 경사 · 스크럽 반경), 4 = 바퀴 바깥 옆에서(캐스터 · 트레일, 오른쪽이 차 앞).
      앞 = 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄 / 옆 = 불투명 타이어(옆에서는 휠 안쪽을 가리지 않음), 가로 관 없음.
      바퀴는 랙으로 좌우 조향 (UPRIGHT_BUILD 단계 ③ 과 같은 움직임). 타이어 중심선 · 거리는 매 장면 다시 잼 */
-  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, solidRim:true, halfRim:true, noSpin:true } : { tire:true, noHoriz:true, solidRim:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
+  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, solidRim:true, halfRim:true, noSpin:true } : { tire:true, noHoriz:true, solidRim:true, noSpin:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
   if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클: 볼 중심에서 3.4 cm 안 · 볼보다 앞인 삼각형 · 모서리 선을 지움 */
-    const kp = c.kn.children[0], LB = L3, RC = 0.034, cut = q => q.x > LB.x - 0.004 && q.distanceTo(LB) < RC, Q = V();
-    kp.children.forEach(o => { const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
+    const kp = c.kn.children[0], LB = L3, RC = 0.05, cut = q => q.x > LB.x - 0.012 && q.distanceTo(LB) < RC, Q = V();   /* 12-14: 3.4 → 5 cm, 볼 중심 1.2 cm 뒤까지 */
+    [...kp.children, ...(c.kn.children[1] ? c.kn.children[1].children : [])].forEach(o => { if(!o.geometry) return; const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
       for(let f = 0; f < cnt; f += n){ const ids = []; Q.set(0, 0, 0); for(let k = 0; k < n; k++){ const ii = idx ? idx.getX(f + k) : f + k; ids.push(ii); Q.x += pos.getX(ii)/n; Q.y += pos.getY(ii)/n; Q.z += pos.getZ(ii)/n; }
         if(cut(Q)) continue; ids.forEach(ii => { out.push(pos.getX(ii), pos.getY(ii), pos.getZ(ii)); if(NA) nrm.push(NA.getX(ii), NA.getY(ii), NA.getZ(ii)); }); }
-      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(out, 3)); if(NA) ng.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); o.geometry = ng; });
-    if(kp.children[0].material) kp.children[0].material = kp.children[0].material.clone(), kp.children[0].material.side = T.DoubleSide; }
-  const i = F ? 0 : 1, g = c.toD(G3), u = c.toD(U3), l = c.toD(L3), tp = c.toD(U3.clone().addScaledVector(K3, (0.58 - U3.y)/K3.y)), RED = 0xc0392b;
+      if(out.length/3 === cnt) return; const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(out, 3)); if(NA) ng.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); o.geometry = ng;
+      if(o.isMesh && o.material && o.material.side === T.FrontSide){ o.material = o.material.clone(); o.material.side = T.DoubleSide; } }); }   /* 잘린 부품만 양면 (안쪽 면이 보이게). 윤곽용 뒷면 껍질(BackSide)은 그대로 */
+  const i = F ? 0 : 1, g = c.toD(G3), u = c.toD(U3), l = c.toD(L3), tp = c.toD(U3.clone().addScaledVector(K3, (0.50 - U3.y)/K3.y)), RED = 0xc0392b;
   L([[g[0] - 0.40, 0], [g[0] + 0.40, 0]], REF);
-  L([g, tp], BLU); dot(u, BLU); dot(l, BLU); dot(g, BLU, 0.007);
-  const ang = Math.atan2(tp[0] - g[0], tp[1] - g[1]), e = angMark(g, ang, 0.52, 0.58);
-  LG.push({ obj:tag(tp[0], tp[1]), text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:6, dy:-6 });
-  LG.push({ obj:tag(e[0], e[1]), text:(i ? '캐스터 각 ' : '킹핀 경사각 ') + Math.abs(ang*180/Math.PI).toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:i ? 8 : -8, dy:4, end:!i });
+  const kL = L([g, tp], BLU), ring = p => { const m = new T.Mesh(new T.RingGeometry(0.0085, 0.011, 24), new T.MeshBasicMaterial({color:BLU, depthTest:false})); m.position.copy(W(p[0], p[1])); return top(m, 22); }; ring(u); ring(l); const gDot = dot(g, BLU, 0.007);   /* 볼조인트는 고리로 (가운데 볼이 보이게) */
+  const ang = Math.atan2(tp[0] - g[0], tp[1] - g[1]), e = angMark(g, ang, 0.44, 0.50);
+  LG.push({ obj:tag(tp[0], tp[1]), text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:F ? -8 : 6, dy:-4, end:F });
+  LG.push({ obj:tag(e[0], e[1]), text:(i ? '캐스터 각 ' : '킹핀 경사각 ') + Math.abs(ang*180/Math.PI).toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:i ? 8 : -16, dy:4, end:!i });
   /* 움직이는 표시: 타이어 중심선 · 접지 중심 · 거리 치수 (보조선을 땅 아래로, 간격이 좁아 화살표는 바깥에서 안쪽으로) */
   const cl = mkL(RED), ex = [mkL(RED), mkL(RED)], dl = mkL(RED), wDot = dot([0, 0], RED, 0.009), pDot = dot([0, 0], RED, 0.007);
   const hd = [0, 1].map(() => top(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:RED, depthTest:false, side:T.DoubleSide})), 21));
@@ -18427,15 +18427,18 @@ function ALIGN_REAL_BUILD(kit, which){
   LG.push(lgCl, lgD);
   const tri = (m, pts) => { m.geometry.dispose(); m.geometry = new T.BufferGeometry().setFromPoints(pts.map(([x, y]) => W(x, y))); };
   const HOLD = 0.3;   /* 처음 30 % 는 곧은 자세(스크럽 반경 · 트레일은 곧은 자세에서 정의) → 치수 보임, 나머지는 좌우 조향 */
-  function pose(uu){ const st = uu >= HOLD; c.pose(st ? (8 + 4*(uu - HOLD)/(1 - HOLD))/12 : 8/12);   /* UP_T 단계 ③ (조향) 한 주기 */
+  function pose(uu){ LG.forEach(l => { if(l.el && !l.bgOn){ l.bgOn = 1; Object.assign(l.el.style, { background:'rgba(255,255,255,.88)', padding:'0 4px', borderRadius:'4px' }); } });   /* 첫 화면을 키워 글이 타이어 위에 올라가므로 흰 바탕 */
+    const st = uu >= HOLD; c.pose(st ? (8 + 4*(uu - HOLD)/(1 - HOLD))/12 : 8/12);   /* UP_T 단계 ③ (조향) 한 주기 */
     [ex[0], ex[1], dl, hd[0], hd[1]].forEach(o => o.visible = !st); if(lgD.el) lgD.el.style.visibility = st ? 'hidden' : 'visible';
     const KM = c.kn.matrix, wc3 = C3.clone().applyMatrix4(KM), ax3 = ax.clone().transformDirection(KM), up3 = V(0, 1, 0).addScaledVector(ax3, -ax3.y).normalize(), p3 = wc3.clone().addScaledVector(up3, -wc3.y/up3.y);
+    const zP = p3.clone().applyMatrix4(c.g.matrix).z, zG = G3.clone().applyMatrix4(c.g.matrix).z, redTop = zP > zG;   /* 12-14 지윤: 2D 라도 앞뒤가 느껴지게 */
+    pDot.renderOrder = cl.renderOrder = redTop ? 24 : 21; gDot.renderOrder = kL.renderOrder = redTop ? 21 : 24;
     const wc = c.toD(wc3), pc = c.toD(p3); setP(cl, [wc, pc]); wDot.position.copy(W(...wc)); pDot.position.copy(W(...pc));
     tCl.position.copy(W(pc[0] + (wc[0] - pc[0])*0.12, wc[1]*0.12));
-    const yb = -0.045, x0 = Math.min(pc[0], g[0]), x1 = Math.max(pc[0], g[0]), AH = 0.035;
-    setP(ex[0], [[pc[0], -0.004], [pc[0], yb - 0.018]]); setP(ex[1], [[g[0], -0.004], [g[0], yb - 0.018]]); setP(dl, [[x0 - AH - 0.05, yb], [x1 + AH + 0.05, yb]]);
-    tri(hd[0], [[x0, yb], [x0 - AH, yb + 0.010], [x0 - AH, yb - 0.010]]); tri(hd[1], [[x1, yb], [x1 + AH, yb + 0.010], [x1 + AH, yb - 0.010]]);
-    tDim.position.copy(W(F ? x0 - AH - 0.05 : x1 + AH + 0.05, yb));
+    const yb = -0.032, x0 = Math.min(pc[0], g[0]), x1 = Math.max(pc[0], g[0]), AH = 0.03;
+    setP(ex[0], [[pc[0], -0.004], [pc[0], yb - 0.012]]); setP(ex[1], [[g[0], -0.004], [g[0], yb - 0.012]]); setP(dl, [[x0 - AH - 0.04, yb], [x1 + AH + 0.04, yb]]);
+    tri(hd[0], [[x0, yb], [x0 - AH, yb + 0.008], [x0 - AH, yb - 0.008]]); tri(hd[1], [[x1, yb], [x1 + AH, yb + 0.008], [x1 + AH, yb - 0.008]]);
+    tDim.position.copy(W(F ? x0 - AH - 0.04 : x1 + AH + 0.04, yb));
     const txt = (i ? '트레일 ' : '스크럽 반경 ') + Math.round(Math.abs(pc[0] - g[0])*1000) + ' mm'; lgD.text = txt; if(lgD.el) lgD.el.textContent = txt; }
   pose(0);
   return { root, legends:LG, pose };
@@ -20000,8 +20003,8 @@ const INK_PILOT = {
     { build:kit => ALIGN_CAR_BUILD(kit, 2), view:{ target:new THREE.Vector3(-0.12, 0, 0), half:0.95, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 차 전체를 위에서 본 두 앞바퀴의 토 인 · 토 아웃' },
   ],
   steeraxis: () => [   /* 12-14: 바퀴 각도 시안의 그림 3 을 조향축 카드로 분리 */
-    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(0.08, 0.28, 0), half:0.39, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
-    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.28, 0), half:0.39, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 바퀴 바깥 옆에서 본 캐스터 각과 트레일' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 3), view:{ target:new THREE.Vector3(0.10, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 앞에서 본 킹핀 경사각과 스크럽 반경' },
+    { build:kit => ALIGN_REAL_BUILD(kit, 4), view:{ target:new THREE.Vector3(0, 0.245, 0), half:0.289, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'REF4 앞 왼쪽 코너를 바퀴 바깥 옆에서 본 캐스터 각과 트레일' },
   ],
   align: () => [   /* 얼라이먼트(토) 시안 12-08: 위에서 본 앞 왼쪽 코너 */
     { build:kit => UPRIGHT_BUILD(kit, { toe:true }), view:{ target:new THREE.Vector3(1.65, 0.30, 0.40), th:Math.PI, ph:0.02, r:1.25, ortho:true }, anim:{ period:6 }, margin:10, px:0.75, controls:false, aria:'토: 위에서 본 앞 왼쪽 바퀴. 랙은 그대로 두고 타이로드 길이만 늘고 줄면 바퀴가 볼조인트 축을 중심으로 돌아 토인 · 토아웃이 바뀜. 각도는 그림용 과장 (끌면 회전)' },
