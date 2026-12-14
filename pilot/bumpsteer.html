@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 범프 스티어</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>범프 스티어</b></p>
+  <h1>시범: 범프 스티어</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 앞에서, 두 바퀴 같이 범프: 타이로드 연장선</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 2 · 앞에서, 바퀴 상하: 토 변화 곡선</h2><div id="f2"></div></section>
+  </div>
+  <div class="note"><b>메모</b><ul>
+    <li class="new">자리: 「캠버 게인」 다음</li>
+    <li class="new">그림의 차 값: 같이 범프 +25 mm 에서 토 인 0.08°, 리바운드 −25 mm 에서 토 아웃 0.06°. 그림 2 가로 눈금 끝 = 0.1°</li>
+  </ul></div>
+  <section class="card"><h2>「범프 스티어」 Bump Steer</h2>
+    <div class="rt-g"><p><span class="new">바퀴가 상하로 움직일 때 타이로드(뒤는 토 링크) 바깥 끝이 그리는 원호가 너클 연결점의 궤적과 다르면, 링크가 너클을 킹핀축 둘레로 회전시켜 운전자 입력 없이 토가 변합니다. 이를 <b>범프 스티어</b>라고 합니다.</span></p><ul class="new"><li><b>영향</b>: 노면 요철과 차체 롤에 따라 운전자 입력 없이 조향이 발생해 직진 안정성과 선회 응답이 저하됩니다.</li><li><b>롤 스티어</b>: 롤에서는 외측 바퀴가 범프, 내측 바퀴가 리바운드 방향으로 움직이므로, 같은 토 변화가 좌우 바퀴에서 차 전체의 조향으로 나타납니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">타이로드도 A암과 같은 순간 중심을 중심으로 움직이게 배치하면 토 변화가 최소가 됩니다.</span></p><ul class="new"><li><b>안쪽 끝</b>: 정면에서 두 암의 안쪽 피벗을 잇는 선 위에 둡니다.</li><li><b>바깥 끝</b>: 정면에서 두 볼조인트를 잇는 선 위에 둡니다.</li><li><b>결과</b>: 타이로드 연장선이 순간 중심을 지나고, 타이로드 길이가 두 암 길이 사이의 알맞은 값이 됩니다.</li></ul></div>
+    <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 랙 · 볼조인트 · 암 피벗을 좁은 공간에 함께 배치하므로 다음을 같은 단계에서 정합니다.</span></p><ul class="new"><li><b>설계</b>: 바퀴 상하 행정 전체에서 토 변화가 작도록 랙 높이 · 타이로드 하드포인트를 정합니다.</li><li><b>조립 후</b>: 바퀴를 행정 범위에서 올리고 내리며 토를 측정하고, 타이로드 끝 높이를 스페이서로 맞추는 경우가 많습니다.</li></ul></div>
+    <div class="rt-g"><p><b>주의</b> <span class="new">정적 자세에서 조건을 맞춰도 바퀴가 움직이면 순간 중심이 이동하므로, 행정 끝으로 갈수록 토 변화가 커질 수 있습니다. 행정 전체에서 확인합니다.</span></p></div>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1215a"></script>
+<script>
+  const F = INK_PILOT.bumpsteer(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
