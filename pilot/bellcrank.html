@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>시범: 벨크랭크 (세팅 문단)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="ink.css?v=1208g">
+<style>.new{color:#1f5fd6}.card ul{margin:.3em 0 .6em 1.2em}.card p{line-height:1.7}</style>
+<style>.eq{margin:.4em 0 .1em;padding:2px 0;min-height:1.6em;text-align:center}.eq mjx-container{margin:0!important;text-align:center!important;position:relative}mjx-assistive-mml{position:absolute!important;top:0;left:0;clip:rect(1px,1px,1px,1px);padding:1px 0 0!important;border:0!important;width:auto!important;overflow:hidden!important;user-select:none}.sym{margin:0 0 .8em;font-size:13.5px;color:#5b6270;text-align:right}.note ul{margin:.2em 0 .7em 1.2em}.note li{margin:.1em 0}.note b{color:var(--ink-1,#1d2433)}.rt-g{margin:0 0 1.3em}.rt-g:last-child{margin-bottom:0}.rt-g>p{margin:0 0 .3em}.rt-g>ul{margin:.1em 0 .35em;padding-left:2.4em}.rt-g>ul li{margin:.1em 0}.rt-g>:last-child{margin-bottom:0}.rt-g .eq{padding-left:2.4em}.rt-g .eq mjx-container{text-align:left!important}.rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}.rt-eqr .eq{margin:0;padding-left:2.4em;flex:none}.rt-eqr .sym{margin:0;font-size:12.5px;text-align:left}</style>
+<script>/* 수식: 사이트와 같은 MathJax(tex-svg). .eq[data-tex] 를 블록 수식으로. 시안 폴더 위치(저장소 · 게시본)에 따라 경로를 두 번 시도 */
+window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>document.querySelectorAll('.eq[data-tex]').forEach(el=>{el.appendChild(MathJax.tex2svg(el.dataset.tex,{display:true}));}));}},svg:{fontCache:'local'},options:{enableMenu:false,enableAssistiveMml:false}};
+(()=>{const add=(src,next)=>{const s=document.createElement('script');s.src=src;if(next)s.onerror=next;document.head.appendChild(s);};add('../vendor/mathjax/tex-svg-full.js',()=>add('../../vendor/mathjax/tex-svg-full.js'));})();</script>
+</head>
+<body>
+<main>
+  <p class="crumb">시작 › 서스 › <b>벨크랭크 (세팅 문단)</b></p>
+  <h1>시범: 벨크랭크 (세팅 문단)</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-14 C안 (기하 = 개념 카드, 세팅 = 부품 카드). 같은 묶음: <a href="geokin.html">바퀴 궤적</a> · <a href="geoforce.html">힘의 경로</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 · 앞에서 확대: 벨크랭크(강조) 회전 · 댐퍼 변위 · 모션비</h2><div id="f1"></div></section>
+  </div>
+  <div class="note"><b>메모</b><ul>
+    <li class="new">기존 글 검정 + 새 문단 파랑</li>
+    <li class="new">그림: 모션비는 REF4 하드포인트로 계산한 그 순간 값 (댐퍼 변위 / 바퀴 변위)</li>
+  </ul></div>
+  <section class="card"><h2>「벨크랭크(로커)」 Bellcrank (Rocker)</h2>
+    <div class="rt-g"><p>푸시로드가 옮겨 온 움직임은 비스듬한 방향이고, 댐퍼는 차체 안쪽 공간에 맞는 방향으로 놓입니다. 또 바퀴가 움직인 양과 댐퍼가 움직이는 양의 비율(모션비)을 원하는 값으로 맞춰야 스프링과 댐퍼가 의도한 강성과 감쇠를 냅니다. 움직임의 방향을 꺾고 크기를 조절해 주는 부품이 필요합니다.</p></div>
+    <div class="rt-g"><p>벨크랭크는 프레임에 피벗으로 달린 판으로, 피벗에서 떨어진 여러 구멍에 푸시로드, 댐퍼, 안티롤바 링크가 붙습니다. 판이 피벗을 중심으로 돌면 각 구멍은 피벗에서의 거리에 비례해 움직이므로, 푸시로드 구멍과 댐퍼 구멍의 거리 비율과 각도가 모션비를 정합니다. 구멍 위치와 막대 각도에 따라 바퀴가 많이 올라갈수록 비율이 커지거나 작아지게 만들 수도 있습니다.</p></div>
+    <div class="rt-g"><p>벨크랭크는 흔히 판 두 장 사이에 막대 끝을 끼워 볼트가 양쪽 판을 모두 지나게 만듭니다. 바퀴가 올라가면 푸시로드가 벨크랭크를 돌리고, 같은 회전이 댐퍼와 안티롤바 링크를 함께 움직입니다.</p></div>
+    <div class="rt-g"><p><span class="new">모션비는 바퀴 변위에 대한 스프링 변위의 비입니다. 바퀴에서 본 강성(휠 레이트)은 스프링 강성에 모션비의 제곱을 곱한 값입니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="k_w = k_s\,MR^2"></div><p class="sym new">k<sub>w</sub> 휠 레이트 · k<sub>s</sub> 스프링 강성 · MR 모션비 (스프링 변위 / 바퀴 변위)</p></div><p><span class="new">스프링 변위가 바퀴 변위의 MR 배이고, 스프링 힘이 바퀴에 전달될 때 다시 MR 배가 되므로 제곱이 됩니다. 댐퍼 감쇠 계수도 같은 관계를 따릅니다.</span></p></div>
+    <div class="rt-g"><p><b>FS에서는</b> 알루미늄 판을 CNC로 가공하고, 두 장을 겹쳐 사이에 베어링을 넣은 형태가 흔합니다.</p></div>
+    <div class="rt-g"><p><b>주의</b> 피벗 베어링에 큰 하중이 걸리고, 마운트 위치가 프레임 노드와 맞아야 합니다.</p></div>
+  </section>
+</main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1214zb"></script>
+<script>
+  const F = INK_PILOT.setup('bc'); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
+</body>
+</html>
