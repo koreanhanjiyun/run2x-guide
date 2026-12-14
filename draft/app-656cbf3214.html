@@ -17962,7 +17962,12 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   /* 바퀴 쪽: 허브 · 휠 · 디스크는 너클에 달려 돎, 캘리퍼는 너클에 고정, 타이어는 고스트 */
   /* 바퀴 묶음 축 = REF4 베어링 축 (위가 안쪽으로 약 3° 기울어진 정적 캠버, SUSP_CAM). 너클 · 베어링 · 허브 · 휠이 한 축 */
   const cg = new T.Group(); cg.position.set(cx, cy, cz); cg.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...SUSP_CAM)); kn.add(cg);
-  const wh = suspWheel(kit, {ghostRim:true, stud:true}); cg.add(wh);
+  const wh = suspWheel(kit, {ghostRim:!o.solidRim, stud:true}); cg.add(wh);   /* o.solidRim (12-14 조향축): 휠 불투명. o.halfRim: 앞쪽(바퀴 지역 +x) 반을 지움 (o.halfTire 와 같이) */
+  if(o.halfRim){ const rp = wh.children.find(q => q.userData.asm === 'rim'), Q = new T.Vector3();
+    rp.children.forEach(m => { const g = m.geometry, pos = g.attributes.position, idx = g.index, n = m.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
+      for(let f = 0; f < cnt; f += n){ const ids = []; Q.set(0, 0, 0); for(let k = 0; k < n; k++){ const ii = idx ? idx.getX(f + k) : f + k; ids.push(ii); Q.x += pos.getX(ii)/n; }
+        if(Q.x > 0) continue; ids.forEach(ii => { out.push(pos.getX(ii), pos.getY(ii), pos.getZ(ii)); if(NA) nrm.push(NA.getX(ii), NA.getY(ii), NA.getZ(ii)); }); }
+      const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(out, 3)); if(NA) ng.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3)); m.geometry = ng; }); }
   const calG = new T.Group(); calG.add(wh.userData.cal); cg.add(calG);
   if(!A){ if(o.halfTire){ const hg = halfTireGeo(T, 64); cg.add(part(hg.shell, kit.toon(0x3b4049, {side:T.DoubleSide}), {edges:0}), part(hg.cap, kit.toon(0x6b7380, {side:T.DoubleSide}), {edges:0})); }   /* o.halfTire (12-14 조향축 앞 그림): 앞쪽 반을 잘라낸 타이어 + 단면 */
     else cg.add(o.tire ? part(tireGeo(T, 48), kit.toon(0x3b4049), {edges:0}) : ghost(tireGeo(T, 48), 40)); }   /* o.tire (12-13 얼라이먼트 그림 1): 실제 타이어 */
@@ -18056,7 +18061,7 @@ function UPRIGHT_BUILD(kit, o){ o = o || {};
   const kp = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({color:0x2f6fd0, dashSize:0.012, gapSize:0.008})); root.add(kp);
   const kpTag = new T.Object3D(); root.add(kpTag);
   function pose(u){ const { i, q } = UP_T.ph(u), w = Math.sin(q*Math.PI*2);
-    const thL = i === 1 ? 0.085*w : 0, s = i === 2 ? 0.012*w : 0, phi = -u*Math.PI*6;   /* 바퀴는 세 단계 내내 돎 (4 s 에 한 바퀴) */
+    const thL = i === 1 ? 0.085*w : 0, s = i === 2 ? 0.012*w : 0, phi = o.noSpin ? 0 : -u*Math.PI*6;   /* 바퀴는 세 단계 내내 돎 (4 s 에 한 바퀴) */
     const r = K.solve(thL, s); kn.matrix.copy(r.M); kn.matrixWorldNeedsUpdate = true; wh.rotation.z = phi; brgSpin.forEach(b => { b.ir.rotation.z = phi; b.sp.rotation.z = phi*CAGE; });
     const rq = new T.Quaternion().setFromRotationMatrix(r.M), pu = r.UBJ, pl = r.LBJ;
     hinge('U', pu); hinge('L', pl); clv.position.z = s;
@@ -18397,7 +18402,7 @@ function ALIGN_REAL_BUILD(kit, which){
   /* 조향축 (12-14): which 3 = 앞에서(킹핀 경사 · 스크럽 반경), 4 = 바퀴 바깥 옆에서(캐스터 · 트레일, 오른쪽이 차 앞).
      앞 = 타이어 앞쪽 반을 잘라 단면으로, 로워 볼조인트 앞 너클을 조금 파냄 / 옆 = 불투명 타이어(옆에서는 휠 안쪽을 가리지 않음), 가로 관 없음.
      바퀴는 랙으로 좌우 조향 (UPRIGHT_BUILD 단계 ③ 과 같은 움직임). 타이어 중심선 · 거리는 매 장면 다시 잼 */
-  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true } : { tire:true, noHoriz:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
+  const A3 = [cx, 0, cz], F = which === 3, c = corner(F ? { halfTire:true, solidRim:true, halfRim:true, noSpin:true } : { tire:true, noHoriz:true, solidRim:true }, F ? 'front' : 'side', A3, 0, 0); hideKP(c); c.pose(0.2);
   if(F){   /* 로워 볼조인트 앞(카메라 쪽) 너클: 볼 중심에서 3.4 cm 안 · 볼보다 앞인 삼각형 · 모서리 선을 지움 */
     const kp = c.kn.children[0], LB = L3, RC = 0.034, cut = q => q.x > LB.x - 0.004 && q.distanceTo(LB) < RC, Q = V();
     kp.children.forEach(o => { const g = o.geometry, pos = g.attributes.position, idx = g.index, n = o.isLineSegments ? 2 : 3, cnt = idx ? idx.count : pos.count, out = [], nrm = [], NA = g.attributes.normal;
