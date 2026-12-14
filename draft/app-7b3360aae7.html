@@ -18376,6 +18376,14 @@ function GEO_BUILD(kit, which){
         if(sx/n < XC) continue; ids.forEach(i => { out.push(pos.getX(i), pos.getY(i), pos.getZ(i)); if(NA) nrm.push(NA.getX(i), NA.getY(i), NA.getZ(i)); }); }
       const ng = new T.BufferGeometry(); ng.setAttribute('position', new T.Float32BufferAttribute(out, 3)); if(NA) ng.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
       if(o.material && o.material.isLineDashedMaterial){ o.geometry = ng; o.computeLineDistances(); } else o.geometry = ng; done.set(key, ng); }); }
+  /* 12-14 지윤: 주인공 = 색을 칠한 코너의 A암(+ 타이로드). 푸시로드 · 벨크랭크 · 쇽은 뺌, 프레임 · 다른 코너 · 그 밖의 부품은 옅은 회색 외곽선만 (표시선이 묻히지 않게) */
+  const HU = kit.M.hero, HT = kit.toon(0x4a7fe0), PU = 0x8a5cd6;   /* A암 = 보라, 타이로드 = 파랑 (각 연장선과 같은 색) */
+  const emph = (Ks, tieHero) => { Object.values(C4).forEach(c => [c.push, c.bc, c.shU, c.shL, c.coil].forEach(g => { g.visible = false; }));
+    const FM = new T.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}), FLn = new T.LineBasicMaterial({color:0xc4cad3});
+    const OM = kit.outlineMat.clone(); OM.uniforms.uColor.value = new T.Color(0xb9c0ca); OM.uniforms.uPx = kit.outlineMat.uniforms.uPx; OM.uniforms.uOrtho = kit.outlineMat.uniforms.uOrtho;   /* 외곽선 = 옅은 회색 (굵기는 원래 것과 같이 움직임) */
+    const keep = new Set(Ks.map(K => K.G)), fade = o => { if(keep.has(o)) return; if(o.isMesh) o.material = o.material === kit.outlineMat ? OM : FM; else if(o.isLine || o.isLineSegments) o.material = FLn; o.children.forEach(fade); };
+    fade(CH.root); const paintG = (g, m) => g.traverse(o => { if(o.isMesh){ o.material = m; o.renderOrder = 5; } });
+    Ks.forEach(K => { paintG(K.arm.U, HU); paintG(K.arm.L, HU); if(tieHero) paintG(K.tie, HT); else { keep.delete(K.G); fade(K.tie); } }); };
   /* 표시선 도우미 (늘 위) */
   const top = (o, ro) => { o.renderOrder = ro || 20; root.add(o); return o; };
   const lm = (c, d) => d ? new T.LineDashedMaterial({color:c, dashSize:0.02, gapSize:0.013, depthTest:false}) : new T.LineBasicMaterial({color:c, depthTest:false});
@@ -18405,13 +18413,7 @@ function GEO_BUILD(kit, which){
     /* 12-14 A안: 한쪽 요철이 아니라 표준 두 경우로 봄 — 그림 1 = 차체 롤(캠버 보상), 그림 2 = 헤이브(두 바퀴 같이 범프, 범프 스티어). 기하 값은 한 코너의 차체 대비 움직임으로 정해짐 */
     const K = C4.FL, ref = [C4.FL, C4.FR].map(c => c.set(0, 0, 0, 0, 0)), xs = ref.map(q => carS(q.p)[0]), sg = Math.sign(xs[0] - xs[1]);
     /* 12-14 지윤: 주인공 = 앞 왼쪽 A암(그림 1 · 2) · 타이로드(그림 2). 푸시로드 · 벨크랭크 · 쇽은 뺌, 프레임 · 반대쪽 코너는 옅은 선만 (표시선이 묻히지 않게) */
-    Object.values(C4).forEach(c => [c.push, c.bc, c.shU, c.shL, c.coil].forEach(g => { g.visible = false; }));
-    const FM = new T.MeshBasicMaterial({color:0xffffff, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1}), FLn = new T.LineBasicMaterial({color:0xc4cad3});
-    const OM = kit.outlineMat.clone(); OM.uniforms.uColor.value = new T.Color(0xb9c0ca); OM.uniforms.uPx = kit.outlineMat.uniforms.uPx; OM.uniforms.uOrtho = kit.outlineMat.uniforms.uOrtho;   /* 외곽선 = 옅은 회색 (굵기는 원래 것과 같이 움직임) */
-    const fade = o => { if(o === K.G) return; if(o.isMesh) o.material = o.material === kit.outlineMat ? OM : FM; else if(o.isLine || o.isLineSegments) o.material = FLn; o.children.forEach(fade); }; fade(CH.root);
-    const HU = kit.M.hero, HT = kit.toon(0x4a7fe0), PU = 0x8a5cd6;   /* A암 = 보라, 타이로드 = 파랑 (그 연장선과 같은 색) */
-    const paintG = (g, m) => g.traverse(o => { if(o.isMesh){ o.material = m; o.renderOrder = 5; } });
-    paintG(K.arm.U, HU); paintG(K.arm.L, HU); if(which === 2) paintG(K.tie, HT); else K.tie.traverse(o => { if(o.isMesh) o.material = o.material === kit.outlineMat ? OM : FM; else if(o.isLine || o.isLineSegments) o.material = FLn; });   /* 그림 1: 타이로드도 옅게 */
+    emph([K], which === 2);
     L([[xs[0] + sg*0.45, 0], [xs[1] - sg*0.45, 0]], REF);
     const lU = mkL(PU, true), lL = mkL(PU, true), icD = mkDot(AC, 0.014), icT = lab('순간 중심', '#c86400', 0, -16);
     const RX = [xs[0] - sg*0.3, 1.13];   /* 숫자는 색을 칠한 앞 왼쪽 코너 것 */
@@ -18462,7 +18464,7 @@ function GEO_BUILD(kit, which){
     const ws = [C4.FL, C4.FR], RA = 3*Math.PI/180;   /* 그림용 롤 ±3° */
     const r0s = CH.body(0, 0, 0); root.updateMatrixWorld(true);
     const xs = r0s.slice(0, 2).map(q => carS(q.p)[0]); L([[Math.min(...xs) - 0.4, 0], [Math.max(...xs) + 0.4, 0]], REF);
-    const lc = ws.map(() => mkL(AC, true)), la = ws.map(() => [mkL(GR, true), mkL(GR, true)]), icD = ws.map(() => mkDot(GR, 0.009));
+    emph(ws, false); const lc = ws.map(() => mkL(AC, true)), la = ws.map(() => [mkL(PU, true), mkL(PU, true)]), icD = ws.map(() => mkDot(PU, 0.009));
     const rcD = mkDot(AC, 0.016), rcT = lab('롤 센터', '#c86400', 16, 16), cgT = lab('무게중심', '#3a4550', -16, -16, true), armT = lab('롤 모멘트 팔', '#3a4550', 8, 0), rT = lab('', '#3a4550', 0, 0);
     const cgL = mkL(DK), cgQ = [0, 1].map(() => top(new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:0x111111, depthTest:false, side:T.DoubleSide})), 23)), cgW = top(new T.Mesh(new T.CircleGeometry(0.026, 32), new T.MeshBasicMaterial({color:0xffffff, depthTest:false})), 22);
     const dimL = mkL(DK), cgPt = V(xF, LOADTR.H, 0);
