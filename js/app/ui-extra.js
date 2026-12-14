@@ -36,7 +36,7 @@ document.addEventListener('pointerdown',e=>{ const h=e.target.closest('.toc-rs')
 
 /* ---------- 변경 이력: 한 버전 안을 설계 내용 → 도구 → 기능 → 화면 순으로 묶고 이름표 (문구는 그대로, 순서만) ---------- */
 function clGroup(ul){ const lis=[...ul.children].filter(x=>x.tagName==='LI'); if(lis.length<4) return;
-  const kind=li=>{ const t=li.textContent.trim(); if(li.querySelector('.cl-fix') || li.dataset.go) return 0; if(/^도구\s?\d|^도구 \d/.test(t) || /^도구/.test(t)) return 1; if(/^화면/.test(t)) return 3; return 2; };
+  const kind=li=>{ const t=li.textContent.trim(); if(li.querySelector('.cl-fix') || li.dataset.go || li.classList.contains('cl-c')) return 0;   /* cl-c: 링크 없는 설계 내용 (카드 추가 등) */ if(/^도구\s?\d|^도구 \d/.test(t) || /^도구/.test(t)) return 1; if(/^화면/.test(t)) return 3; return 2; };
   const G=[[],[],[],[]]; lis.forEach(li=>G[kind(li)].push(li)); if(G.filter(g=>g.length).length<2) return;
   const lab=['설계 내용','도구','기능','화면']; ul.innerHTML='';
   G.forEach((g,i)=>{ if(!g.length) return; const h=document.createElement('li'); h.className='cl-grp'; h.textContent=lab[i]; ul.append(h, ...g); }); }
