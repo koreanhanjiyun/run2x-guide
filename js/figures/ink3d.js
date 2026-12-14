@@ -165,6 +165,9 @@ const INK3D = (() => {
       let base = 0; fit = () => { if(!base){ const s0 = {th:orb.st.th, ph:orb.st.ph, r:orb.st.r}; orb.set('iso'); base = need(); Object.assign(orb.st, s0); } orb.st.k = need()/base; };
       const bd = fig.querySelector('.ink-3d'); if(bd){ bd.style.pointerEvents = 'auto'; bd.style.cursor = 'pointer'; bd.title = '처음 시점으로'; bd.removeAttribute('aria-hidden'); bd.setAttribute('role', 'button');
         bd.addEventListener('click', () => { orb.set('iso'); dirty = true; }); } }
+    if(o.panZoom){ const bd = document.createElement('div'); bd.className = 'ink-3d'; bd.setAttribute('role', 'button'); bd.title = '끌기 = 이동, 휠 = 확대 · 누르면 처음 화면'; bd.style.pointerEvents = 'auto'; bd.style.cursor = 'pointer'; labs.brW = 86; labs.brH = 40;   /* 12-14: 확대 가능 칩 (3D 칩과 같은 자리 · 모양) */
+      bd.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14"><circle cx="6.8" cy="6.8" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 10l3.6 3.6M4.9 6.8h3.8M6.8 4.9v3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>확대</span>';
+      fig.insertBefore(bd, lb); bd.addEventListener('click', () => { orb.set(o.view.mode); dirty = true; }); }
     if(o.panZoom){ cv.style.cursor = 'grab'; cv.title = '끌기 = 이동, 휠 = 확대, 두 번 누르기 = 처음 화면'; cv.addEventListener('dblclick', () => { orb.set(o.view.mode); dirty = true; }); }   /* 12-14 */
     let unbind = null; if(o.fixed) cv.style.cursor = 'default'; else unbind = V3D.controls(cv, { rot:(dx, dy) => { if(o.panZoom){ orb.pan(dx, dy); dirty = true; return; } orb.rot(dx, dy); sync(); dirty = true; share(); },   /* panZoom (12-14): 돌리기 없이 끌면 평행 이동, 휠 = 확대 */ pan:(dx, dy) => { if(fit) return; orb.pan(dx, dy); dirty = true; share(); }, zoom:f => { orb.zoom(f); dirty = true; share(); } });
     const size = () => { kit.renderer.setSize(fig.clientWidth, fig.clientHeight, false); dirty = true; }; addEventListener('resize', size); size();
