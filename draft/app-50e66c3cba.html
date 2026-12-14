@@ -18416,7 +18416,7 @@ function ALIGN_REAL_BUILD(kit, which){
       if(o.isMesh && o.material && o.material.side === T.FrontSide){ o.material = o.material.clone(); o.material.side = T.DoubleSide; } }); }   /* 잘린 부품만 양면 (안쪽 면이 보이게). 윤곽용 뒷면 껍질(BackSide)은 그대로 */
   const i = F ? 0 : 1, g = c.toD(G3), u = c.toD(U3), l = c.toD(L3), tp = c.toD(U3.clone().addScaledVector(K3, (0.50 - U3.y)/K3.y)), RED = 0xc0392b;
   L([[g[0] - 0.40, 0], [g[0] + 0.40, 0]], REF);
-  const kL = L([g, tp], BLU), ring = p => { const m = new T.Mesh(new T.RingGeometry(0.0085, 0.011, 24), new T.MeshBasicMaterial({color:BLU, depthTest:false})); m.position.copy(W(p[0], p[1])); return top(m, 22); }; ring(u); ring(l); const gDot = dot(g, BLU, 0.007);   /* 볼조인트는 고리로 (가운데 볼이 보이게) */
+  const kL = L([g, tp], BLU); dot(u, BLU); dot(l, BLU); const gDot = dot(g, BLU, 0.007);
   const ang = Math.atan2(tp[0] - g[0], tp[1] - g[1]), e = angMark(g, ang, 0.44, 0.50);
   LG.push({ obj:tag(tp[0], tp[1]), text:'킹핀축', color:'#2f6fd0', anchor:[0, 0, 0], dx:F ? -8 : 6, dy:-4, end:F });
   LG.push({ obj:tag(e[0], e[1]), text:(i ? '캐스터 각 ' : '킹핀 경사각 ') + Math.abs(ang*180/Math.PI).toFixed(1) + '°', color:'#c86400', anchor:[0, 0, 0], dx:i ? 8 : -16, dy:4, end:!i });
