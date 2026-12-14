@@ -3946,3 +3946,7 @@ details.acc-js::details-content{transition:none!important;block-size:var(--accH)
 .cp-desc .rt-eqr{display:flex;align-items:center;gap:1.6em;margin:.5em 0 .6em}
 .cp-desc .rt-eqr .eq{margin:0;flex:none}
 .cp-desc .rt-sym{font-size:12.5px;color:var(--muted,#6b7280);margin:0;line-height:1.5}
+
+/* 12-14 지윤: 부품 카드의 FS에서는 · 주의 · 설계 항목은 본문과 별개라 카드 아래쪽에 붙이고 윗선으로 구분 */
+.cp-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.cp-grid.cp-one .cp-b{align-self:stretch}
