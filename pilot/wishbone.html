@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>시범: 위시본(A암)·더블 위시본 (정리)</title>
+<title>시범: 서스 형식과 더블 위시본</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="ink.css?v=1208g">
@@ -16,21 +16,34 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 </head>
 <body>
 <main>
-  <p class="crumb">시작 › 서스 › <b>위시본(A암)·더블 위시본 (정리)</b></p>
-  <h1>시범: 위시본(A암)·더블 위시본 (정리)</h1>
-  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="susptype.html">서스 형식과 순간 중심</a> · <a href="wishbone.html">위시본(A암)·더블 위시본</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <p class="crumb">시작 › 서스 › <b>서스 형식과 더블 위시본</b></p>
+  <h1>시범: 서스 형식과 더블 위시본</h1>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="wishbone.html">서스 형식과 더블 위시본</a> · <a href="instcenter.html">순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <div class="pair">
+    <section class="card"><h2>그림 1 · 앞에서, 범프 · 롤: 형식 네 가지의 바깥 바퀴 캠버</h2><div id="f1"></div></section>
+  </div>
   <div class="note"><b>메모</b><ul>
-    <li class="new">캠버 · 순간 중심 설명을 빼고 부품(구조 · 체결)만 남김. 원리는 「서스 형식과 순간 중심」 카드로</li>
-    <li class="new">사이트 그림의 순간 중심 연장선 · 글도 반영 때 뺄 예정 (이 시안에는 그림 없음)</li>
-    <li class="new">설계 바로가기에서 s_fvsa · s_rc · s_anti 는 기하 카드로 옮김</li>
+    <li class="new">자리: 서스 원리 묶음, 「조향축」 다음. 순서 = 서스 형식과 더블 위시본 → 순간 중심 → 캠버 게인 → 범프 스티어 → 롤 센터 → 안티</li>
+    <li class="new">옛 「서스 형식과 순간 중심」 앞 절반 + 옛 「위시본(A암)·더블 위시본」을 합침. id 는 wishbone 그대로 (설계 바로가기 u_arm · s_pivot 유지)</li>
+    <li class="new">그림은 일반 치수 도식 (트레드 1.2 m · 타이어 반지름 0.23 m, 그림의 차 아님). 앞 절반 = 두 바퀴 같이 범프 0 → 70 mm, 뒤 절반 = 차체 롤 0 → 7° (둘 다 그림용으로 FS 실제보다 크게, 한 방향). 캠버 숫자 옆 괄호 = 그 구간 최대값</li>
+    <li class="new">반영 때 사이트의 A암 그림(순간 중심 연장선 · 글은 뺌)을 그림 2로 둘 예정. 이 시안에는 없음</li>
   </ul></div>
-  <section class="card"><h2>「위시본(A암)·더블 위시본」 Wishbone (A-arm) · Double Wishbone</h2>
-    <div class="rt-g"><p><span class="new">너클은 바퀴와 함께 위아래로 움직이되, 앞뒤 · 좌우로는 차체에 단단히 붙어 있어야 합니다. 더블 위시본은 이 조건을 너클 위아래의 A자 모양 링크 두 개(위시본, A암)로 만족시킵니다. 두 암의 길이 · 각도가 바퀴 궤적을 정하는 원리는 「서스 형식과 순간 중심」 카드에서 다룹니다.</span></p></div>
-    <div class="rt-g"><p><span class="new">A암은 다음과 같이 생겼습니다.</span></p><ul class="new"><li><b>안쪽 두 다리</b>: 프레임 브래킷의 두 점에 붙어, 두 점을 잇는 피벗 축으로만 돕니다.</li><li><b>바깥 꼭짓점</b>: 볼조인트로 너클에 붙어, 조향과 바퀴 상하에 따른 너클 회전을 허용합니다.</li><li><b>삼각형</b>: 두 다리가 벌어져 있어 앞뒤 힘(제동 · 구동)과 좌우 힘(횡력)을 모두 받습니다.</li></ul></div>
-    <div class="rt-g"><p><span class="new">각 A암은 양 끝이 관절이라 거의 당기거나 미는 축력만 받으므로 가는 강관으로 가볍게 만들 수 있습니다. 흔히 프레임 쪽 끝은 로드엔드로 브래킷에 볼트로 잡고, 너클 쪽 끝은 볼조인트에 잇습니다.</span></p></div>
-    <div class="rt-g"><p><b>FS에서는</b> <span class="new">강관이나 CFRP 튜브 양 끝에 로드엔드 · 구면 베어링을 단 형태입니다.</span></p></div>
+  <section class="card"><h2>「서스 형식과 더블 위시본」 Suspension Type · Double Wishbone</h2>
+    <div class="rt-g"><p><span class="new">바퀴는 노면을 따라 위아래로 움직여야 합니다. 이때 캠버 · 토 · 바퀴의 좌우 위치가 어떻게 함께 변하는지는 바퀴를 차체에 잇는 링크의 배치, 곧 서스펜션 형식이 정합니다 (그림 1).</span></p><ul class="new"><li><b>강체 차축</b>: 좌우 바퀴를 한 축으로 묶습니다. 구조가 단순하고 튼튼하며 차체가 롤해도 노면에 대한 캠버가 거의 변하지 않아, 큰 하중을 받는 트럭 등에 씁니다. 대신 한쪽 바퀴가 요철을 넘으면 차축이 기울어 반대쪽 바퀴의 캠버도 함께 변하고, 현가하 질량이 큽니다.</li><li><b>스윙 액슬</b>: 차체 가운데 가까이의 피벗을 중심으로 도는 반축에 바퀴를 고정합니다. 부품이 적은 단순한 독립 현가입니다. 대신 스윙암이 짧아 캠버 변화가 크고, 롤 센터가 높아 횡력이 차체를 들어 올립니다.</li><li><b>맥퍼슨 스트럿</b>: 댐퍼 몸통이 너클을 겸하고 위 끝을 차체에 고정합니다. 부품이 적고 차지하는 공간이 작아, 승용차 앞바퀴에 흔히 씁니다. 대신 롤할 때 되찾는 캠버가 작고, 바퀴 위쪽에 스트럿을 받칠 차체가 필요합니다.</li><li><b>더블 위시본</b>: 너클 위아래를 두 A암으로 차체에 잇습니다. 두 암의 길이 · 각도로 순간 중심을 원하는 곳에 둘 수 있어, 롤할 때 되찾는 캠버와 범프 때 캠버 변화를 함께 맞출 수 있습니다.</li></ul><p><span class="new">포뮬러 차는 타이어 접지를 최대로 써야 해 캠버를 정밀하게 맞춰야 하고, 바퀴 위에 차체가 없어 더블 위시본을 채택합니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">너클은 바퀴와 함께 위아래로 움직이되, 앞뒤 · 좌우로는 차체에 단단히 붙어 있어야 합니다. 더블 위시본은 너클 위아래를 A자 모양 링크 두 개(위시본, A암)로 차체에 이어 이 조건을 만족시킵니다.</span></p><ul class="new"><li><b>안쪽 두 다리</b>: 프레임 브래킷의 두 점에 붙어, 두 점을 잇는 피벗 축으로만 돕니다.</li><li><b>바깥 꼭짓점</b>: 볼조인트로 너클에 붙어, 조향과 바퀴 상하에 따른 너클 회전을 허용합니다.</li><li><b>삼각형</b>: 두 다리가 벌어져 있어 앞뒤 힘(제동 · 구동)과 좌우 힘(횡력)을 모두 받습니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">각 A암은 양 끝이 관절이라 거의 당기거나 미는 축력만 받으므로 가는 관으로 가볍게 만들 수 있습니다. 흔히 프레임 쪽 끝은 로드엔드로 브래킷에 볼트로 잡고, 너클 쪽 끝은 볼조인트에 잇습니다.</span></p></div>
+    <div class="rt-g"><p><b>FS에서는</b> <span class="new">FSK 규정은 서스펜션 형식을 정하지 않고, 네 바퀴 모두 서스펜션을 달아 바퀴가 위아래 각 25 mm 이상 움직이도록 요구합니다. FS 차량의 더블 위시본은 다음과 같은 경우가 많습니다.</span></p><ul class="new"><li><b>배치</b>: 푸시로드 · 풀로드로 스프링 · 댐퍼를 차체 안쪽에 둡니다.</li><li><b>재료</b>: 강관이나 CFRP 튜브 양 끝에 로드엔드 · 구면 베어링을 답니다.</li></ul></div>
     <div class="rt-g"><p><b>주의</b> <span class="new">하드포인트가 많아 설계 · 제작 정밀도가 필요하고, 프레임 쪽 위치가 프레임과 함께 정해져야 합니다.</span></p></div>
   </section>
 </main>
+<script src="../vendor/three/three.min.js"></script>
+<script src="../js/figures/view3d.js?v=1214m"></script>
+<script src="../js/figures/ink3d.js?v=1214h"></script>
+<script src="../js/figures/susp-mesh.js?v=1204a"></script>
+<script src="../js/figures/ink-baked.js?v=1204a"></script>
+<script src="../js/figures/ink-figs.js?v=1215g"></script>
+<script>
+  const F = INK_PILOT.susptype(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
+</script>
 </body>
 </html>
