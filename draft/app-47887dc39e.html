@@ -18616,16 +18616,17 @@ function SUSPTYPE_BUILD(kit){
     setP(mkL(0x7c8696), [sh([-0.78, 0]), sh([0.78, 0])]);
     lab(ty.n, '#1d232a', sh([-0.66, 0.95]), 0, 0); lab(ty.note, '#5b6470', sh([-0.66, -0.04]), 0, 10);
     Q.wh = [tire(), tire()]; Q.bd = body(ty.box[0], ty.box[1]); if(ty.deck) Q.dk = body(ty.deck[0], ty.deck[1]);
-    Q.cRef = mkL(0x7c8696, true); Q.cLn = mkL(0x2f6fd0); Q.cT = lab('', '#2f6fd0', sh([-0.66, 0.95]), 0, 17);
+    Q.cRef = mkL(0x7c8696, true); Q.cLn = mkL(0x2f6fd0); Q.cArc = mkL(0x2f6fd0); Q.cT = lab('', '#2f6fd0', sh([-0.66, 0.95]), 0, 17);
+    Q.cFan = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.30, depthTest:false, side:T.DoubleSide})); Q.cFan.renderOrder = 19; root.add(Q.cFan);
     if(i === 0){ Q.beam = rod(0.028, HERO); Q.spr = [0, 1].map(() => { const g = part(kit.springGeo(0.045, 4, 0.008), KN, {edges:0}); root.add(g); return g; }); }
     if(i === 1) Q.sh2 = [rod(0.018, HERO), rod(0.018, HERO)];
     if(i === 2){ Q.arm = [rod(0.011, HERO), rod(0.011, HERO)]; Q.tube = [rod(0.028, HERO), rod(0.028, HERO)]; Q.prod = [rod(0.010, KN), rod(0.010, KN)]; Q.kn = [rod(0.014, KN), rod(0.014, KN)]; }
     if(i === 3){ Q.arm = [0, 1, 2, 3].map(() => rod(0.011, HERO)); Q.kn = [rod(0.016, KN), rod(0.016, KN)]; Q.stub = [rod(0.014, KN), rod(0.014, KN)]; }
     Q.dots = [0, 1, 2, 3].map(() => dot()); return Q; });
   let th0 = {};
-  function pose(u){ const HV = u < 0.5, w2 = Math.sin(4*Math.PI*(HV ? u : u - 0.5)), phi = HV ? 0 : PH*w2, hz = HV ? HZ*w2 : 0, a = -phi;   /* 앞 반 = 두 바퀴 같이 범프 ↔ 리바운드 (차체가 hz 만큼 내려감), 뒤 반 = 차체 롤 (phi > 0: 화면 오른쪽이 내려감 → 오른쪽 = 바깥 바퀴) */
+  function pose(u){ const HV = u < 0.5, w2 = 0.5 - 0.5*Math.cos(4*Math.PI*(HV ? u : u - 0.5)), phi = HV ? 0 : PH*w2, hz = HV ? HZ*w2 : 0, a = -phi;   /* 앞 반 = 두 바퀴 같이 범프 0 → 40 mm → 0 (차체가 hz 만큼 내려감, 한 방향이라 최대값이 하나), 뒤 반 = 차체 롤 0 → 4° → 0 한 방향 (화면 오른쪽이 내려감 → 오른쪽 = 바깥 바퀴, 캠버 표시는 늘 오른쪽 바퀴) */
     const mm = hz*1000; setT(rollT, HV ? '두 바퀴 같이 ' + (Math.abs(mm) < 0.5 ? '0 mm' : (mm > 0 ? '범프 +' : '리바운드 −') + Math.abs(mm).toFixed(0) + ' mm') + ' (그림용)' : '차체 롤 ' + Math.abs(phi*180/Math.PI).toFixed(1) + '° (그림용)');
-    const so = HV || phi >= 0 ? 1 : -1;
+    const so = 1;
     P.forEach((Q, i) => { const ty = Q.ty, O = ty.O, Bw = p => Q.sh(add(add(O, rot(sub(p, O), a)), [0, -hz]));   /* 차체 좌표 → 화면 */
       setBody(Q.bd, Bw([0, ty.box[2]]), a); if(Q.dk) setBody(Q.dk, Bw([0, ty.deck[2]]), a);
       const res = [-1, 1].map((s, k) => {
@@ -18643,10 +18644,16 @@ function SUSPTYPE_BUILD(kit){
       if(i === 3) res.forEach((r, k) => { const [UI, U, LI, B] = r.pts; setRod(Q.arm[2*k], UI, U); setRod(Q.arm[2*k + 1], LI, B); setRod(Q.kn[k], B, U); setRod(Q.stub[k], add(B, sub(U, B).map(v => v*0.5)), r.c);
         setDot(Q.dots[2*k], UI); setDot(Q.dots[2*k + 1], LI); Q.dots[2*k].visible = Q.dots[2*k + 1].visible = true; });
       /* 바깥 바퀴 캠버 (노면 기준): 접지점에서 세로 기준(점선) · 바퀴 면(파랑) */
-      const r = res[so > 0 ? 1 : 0], cp = [r.c[0] - RW*r.up[0], r.c[1] - RW*r.up[1]], g = so*Math.atan2(r.up[0], r.up[1])*180/Math.PI, L2 = 0.40;
-      setP(Q.cRef, [cp, [cp[0], cp[1] + L2]]); setP(Q.cLn, [cp, [cp[0] + r.up[0]*L2, cp[1] + r.up[1]*L2]]);
-      setT(Q.cT, (HV ? '바퀴 캠버 ' : '바깥 바퀴 캠버 ') + (Math.abs(g) < 0.05 ? '0.0' : (g > 0 ? '+' : '−') + Math.abs(g).toFixed(1)) + '°'); if(Q.cT.el) Q.cT.el.style.color = g > 0.05 ? '#c0392b' : '#2f6fd0'; });
+      const r = Q.last = res[1], cp = [r.c[0] - RW*r.up[0], r.c[1] - RW*r.up[1]], g = Math.atan2(r.up[0], r.up[1])*180/Math.PI, L2 = 0.70, col = g > 0.05 ? 0xc0392b : 0x2f6fd0;
+      const a0 = Math.PI/2, a1 = Math.atan2(r.up[1], r.up[0]), arc = []; for(let k = 0; k <= 16; k++){ const e = a0 + (a1 - a0)*k/16; arc.push([cp[0] + L2*Math.cos(e), cp[1] + L2*Math.sin(e)]); }
+      setP(Q.cRef, [cp, [cp[0], cp[1] + L2]]); setP(Q.cLn, [cp, arc[16]]); setP(Q.cArc, arc); [Q.cLn, Q.cArc].forEach(l => l.material.color.setHex(col));
+      const tri = []; for(let k = 0; k < 16; k++) tri.push(cp, arc[k], arc[k + 1]); Q.cFan.geometry.dispose(); Q.cFan.geometry = new T.BufferGeometry().setFromPoints(tri.map(([x, y]) => W(x, y, ZL + 0.04))); Q.cFan.material.color.setHex(col);
+      const f = v => (Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1)) + '°', mx = HV ? Q.mxH : Q.mxR;   /* 최대 = 범프 +40 mm 때 · 롤 4° 때 (그 구간 동안 남김) */
+      setT(Q.cT, (HV ? '바퀴 캠버 ' : '바깥 바퀴 캠버 ') + f(g) + ' (최대 ' + f(mx) + ')'); if(Q.cT.el) Q.cT.el.style.color = g > 0.05 ? '#c0392b' : '#2f6fd0'; });
     root.updateMatrixWorld(true); }
+  /* 최대값: 범프 +40 mm(u = 0.25) · 롤 4°(u = 0.75) 자세의 오른쪽 바퀴 캠버를 미리 구함 */
+  const camR = Q => { const r = Q.last; return Math.atan2(r.up[0], r.up[1])*180/Math.PI; };
+  pose(0.25); P.forEach(Q => { Q.mxH = camR(Q); }); pose(0.75); P.forEach(Q => { Q.mxR = camR(Q); }); th0 = {};
   pose(0); return { root, legends:LG, pose };
 }
 /* 부품 카드 세팅 그림 (12-14 시안): REF4 앞 왼쪽 코너를 앞에서 확대, 바퀴 범프 ↔ 리바운드 ±25 mm 동안 푸시로드 · 벨크랭크 · 댐퍼가 함께 움직임
