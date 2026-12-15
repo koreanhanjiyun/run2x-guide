@@ -2105,26 +2105,26 @@ function GEO_BUILD(kit, which){
       if(cm) cm(); }
     pose(0); return { root, legends:LG, pose };
   }
-  /* 12-15 「서스 형식과 순간 중심」 그림 2 (which 9): 앞 왼쪽 코너만, 바퀴 ±25 mm (차체가 내려감, 땅 고정). 두 암 연장선 → 순간 중심, 접지 중심까지 정면 스윙암 길이, 순간 중심이 지나는 자취(점선) */
+  /* 12-15 「순간 중심」 그림 (which 9): 차를 앞에서 본 전체 (프레임 · 다른 코너는 옅게, 타이로드는 뺌). 차체 고정, 앞 왼쪽 바퀴만 ±25 mm 상하 (바퀴 아래 받침판이 같이 움직임).
+     두 암 연장선 → 순간 중심, 접지 중심까지 정면 스윙암 길이, 차체에 대한 순간 중심 자취(점선, 고정 곡선) */
   if(which === 9){
     const K = C4.FL; CH.body(0, 0, 0); const r0c = K.set(0, 0, 0, 0, 0); root.updateMatrixWorld(true);
     const xs0 = carS(r0c.p)[0], sg = Math.sign(xs0);
-    emph([K], false); const kG = K.G, under = o => { for(let q = o; q; q = q.parent) if(q === kG) return true; return false; };
-    CH.root.traverse(o => { if((o.isMesh || o.isLine || o.isLineSegments) && !under(o)) o.visible = false; });
+    emph([K], false); K.tie.visible = false;
     const pvP = [mid(H.UIf, H.UIr), mid(H.LIf, H.LIr)], pv = pvP.map(() => mkDot(DK, 0.010));
-    L([[xs0 - sg*1.62, 0], [xs0 + sg*0.32, 0]], REF);
+    L([[xs0 - sg*1.70, 0], [xs0 - sg*0.24, 0]], REF); const plate = mkL(REF);
     const lU = mkL(PU, true), lL = mkL(PU, true), icD = mkDot(AC, 0.015), icT = lab('순간 중심', '#c86400', 0, -18);
     const uT = lab('어퍼 암 연장선', '#8a5cd6', 0, -12), lT = lab('로워 암 연장선', '#8a5cd6', 0, 14);
     const dim = mkL(AC), dimA = mkL(AC), dimB = mkL(AC), dT = lab('', '#c86400', 0, 14), cpD = mkDot(DK, 0.010);
-    const rH = lab('', '#3a4550', 0, 0); at(rH.obj, [xs0 - sg*0.45, 0.88]);
-    const base = hold.matrix.clone(), Tm = new T.Matrix4();
-    const place = hT => { CH.body(0, 0, 0); const r = K.set(0, 0, 0, hT, 0); hold.matrix.copy(base).multiply(Tm.makeTranslation(0, -r.p.y, 0)); root.updateMatrixWorld(true); return r; };
-    const trail = []; for(let i = 0; i <= 40; i++){ place(-AMP + 2*AMP*i/40); trail.push(icOf(K).ic); } L(trail, AC, true); { const e = trail[0][1] > trail[40][1] ? trail[0] : trail[40], t = lab('순간 중심 자취', '#c86400', -8, -4, true); at(t.obj, e); }
-    function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u), r = place(hT);
-      pv.forEach((d, k) => at(d, toS(K, pvP[k])));
+    const rH = lab('', '#3a4550', 0, 0); at(rH.obj, [xs0 - sg*1.45, 1.08]);
+    const trail = []; for(let i = 0; i <= 40; i++){ K.set(0, 0, 0, -AMP + 2*AMP*i/40, 0); root.updateMatrixWorld(true); trail.push(icOf(K).ic); }
+    L(trail, AC, true); { const e = trail[0][1] > trail[40][1] ? trail[0] : trail[40], t = lab('순간 중심 자취', '#c86400', -8, -4, true); at(t.obj, e); }
+    pv.forEach((d, k) => at(d, toS(K, pvP[k])));
+    function pose(u){ const hT = AMP*Math.sin(2*Math.PI*u), r = K.set(0, 0, 0, hT, 0); root.updateMatrixWorld(true);
       const g = icOf(K), ic = g.ic, cp = carS(r.p); setP(lU, [g.u2, ic]); setP(lL, [g.l2, ic]); at(icD, ic); at(icT.obj, ic);
+      setP(plate, [[xs0 - sg*0.22, cp[1]], [xs0 + sg*0.24, cp[1]]]);
       at(uT.obj, ext(g.u2, ic, 0.55)); at(lT.obj, ext(g.l2, ic, 0.55)); at(cpD, cp);
-      const yd = -0.06; setP(dim, [[cp[0], yd], [ic[0], yd]]); setP(dimA, [[cp[0], yd - 0.015], [cp[0], yd + 0.015]]); setP(dimB, [[ic[0], yd - 0.015], [ic[0], ic[1]]]);
+      const yd = -0.06; setP(dim, [[cp[0], yd], [ic[0], yd]]); setP(dimA, [[cp[0], yd - 0.015], [cp[0], cp[1]]]); setP(dimB, [[ic[0], yd - 0.015], [ic[0], ic[1]]]);
       at(dT.obj, [(cp[0] + ic[0])/2, yd]); setT(dT, '정면 스윙암 길이 l = ' + Math.abs(cp[0] - ic[0]).toFixed(2) + ' m');
       const mm = hT*1000; setT(rH, '바퀴 ' + (Math.abs(mm) < 0.5 ? '0 mm' : (mm > 0 ? '범프 +' : '리바운드 −') + Math.abs(mm).toFixed(0) + ' mm')); }
     pose(0); return { root, legends:LG, pose };
@@ -4040,7 +4040,9 @@ const INK_PILOT = {
   /* 12-15 A안: 기하 카드 4장 (캠버 게인 · 범프 스티어 · 롤 센터 · 안티), 카드마다 그림 2장. 그 앞에 「서스 형식과 순간 중심」 */
   susptype: () => [
     { build:SUSPTYPE_BUILD, view:{ target:new THREE.Vector3(0, 0.58, 0), half:1.25, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'서스 형식 네 가지를 앞에서 봄: 같은 차체 롤에서 강체 차축 · 스윙 액슬 · 맥퍼슨 스트럿 · 더블 위시본의 바깥 바퀴 캠버' },
-    { build:kit => GEO_BUILD(kit, 9), view:{ target:new THREE.Vector3(0.20, 0.30, 0), half:0.62, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 왼쪽 코너를 앞에서 봄: 바퀴가 범프 · 리바운드할 때 두 A암 연장선이 만나는 순간 중심과 그 자취, 정면 스윙암 길이' },
+  ],
+  instcenter: () => [
+    { build:kit => GEO_BUILD(kit, 9), view:{ target:new THREE.Vector3(0.12, 0.46, 0), half:0.74, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'차를 앞에서 봄: 차체는 고정, 앞 왼쪽 바퀴가 범프 · 리바운드할 때 두 A암 연장선이 만나는 순간 중심과 그 자취, 정면 스윙암 길이' },
   ],
   camgain: () => [
     { build:kit => GEO_BUILD(kit, 1), view:{ target:new THREE.Vector3(0, 0.46, 0), half:0.70, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 차축을 앞에서 봄: 차체가 롤할 때 두 A암 연장선이 만나는 순간 중심, 정면 스윙암 길이, A암이 롤로 잃은 캠버를 되찾는 정도' },
