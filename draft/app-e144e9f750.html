@@ -18610,11 +18610,11 @@ function SUSPTYPE_BUILD(kit){
        const B = add(LI, rot(sub(B0, LI), th)), d = len(sub(UI, B)), aa = (Lk*Lk - Lu*Lu + d*d)/(2*d), hh = Math.sqrt(Math.max(Lk*Lk - aa*aa, 0)), e = sub(UI, B).map(v => v/d), P0 = add(B, [e[0]*aa, e[1]*aa]);
        const cand = [add(P0, [-e[1]*hh, e[0]*hh]), add(P0, [e[1]*hh, -e[0]*hh])], U = len(sub(cand[0], U0)) < len(sub(cand[1], U0)) ? cand[0] : cand[1], a = ang(sub(U, B)) - ang(sub(U0, B0));
        return { c:add(B, rot(sub([s*TR, RW], B0), a)), up:rot([0, 1], a), pts:[UI, U, LI, B] }; } } ];
-  const PAN = [[-0.86, 0.78], [0.86, 0.78], [-0.86, -0.48], [0.86, -0.48]];   /* 칸마다 땅 가운데 */
-  const HERO = M.hero, KN = M.steel, rollT = lab('', '#3a4550', [0, -0.80], -90, 0);
+  const PAN = [[-0.86, 0.72], [0.86, 0.72], [-0.86, -0.40], [0.86, -0.40]];   /* 칸마다 땅 가운데 */
+  const HERO = M.hero, KN = M.steel;
   const P = TYPES.map((ty, i) => { const o = PAN[i], sh = p => add(o, p), Q = { ty, o, sh };
     setP(mkL(0x7c8696), [sh([-0.78, 0]), sh([0.78, 0])]);
-    lab(ty.n, '#1d232a', sh([-0.66, 0.95]), 0, 0); lab(ty.note, '#5b6470', sh([-0.66, -0.04]), 0, 10);
+    lab(ty.n, '#1d232a', sh([-0.66, 0.95]), 0, 0);
     Q.wh = [tire(), tire()]; Q.bd = body(ty.box[0], ty.box[1]); if(ty.deck) Q.dk = body(ty.deck[0], ty.deck[1]);
     Q.cRef = mkL(0x7c8696, true); Q.cLn = mkL(0x2f6fd0); Q.cArc = mkL(0x2f6fd0); Q.cT = lab('', '#2f6fd0', sh([-0.66, 0.95]), 0, 17);
     Q.cFan = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.30, depthTest:false, side:T.DoubleSide})); Q.cFan.renderOrder = 19; root.add(Q.cFan);
@@ -18625,7 +18625,6 @@ function SUSPTYPE_BUILD(kit){
     Q.dots = [0, 1, 2, 3].map(() => dot()); return Q; });
   let th0 = {};
   function pose(u){ const HV = u < 0.5, w2 = 0.5 - 0.5*Math.cos(4*Math.PI*(HV ? u : u - 0.5)), phi = HV ? 0 : PH*w2, hz = HV ? HZ*w2 : 0, a = -phi;   /* 앞 반 = 두 바퀴 같이 범프 0 → 40 mm → 0 (차체가 hz 만큼 내려감, 한 방향이라 최대값이 하나), 뒤 반 = 차체 롤 0 → 4° → 0 한 방향 (화면 오른쪽이 내려감 → 오른쪽 = 바깥 바퀴, 캠버 표시는 늘 오른쪽 바퀴) */
-    const mm = hz*1000; setT(rollT, HV ? '두 바퀴 같이 ' + (Math.abs(mm) < 0.5 ? '0 mm' : (mm > 0 ? '범프 +' : '리바운드 −') + Math.abs(mm).toFixed(0) + ' mm') + ' (그림용)' : '차체 롤 ' + Math.abs(phi*180/Math.PI).toFixed(1) + '° (그림용)');
     const so = 1;
     P.forEach((Q, i) => { const ty = Q.ty, O = ty.O, Bw = p => Q.sh(add(add(O, rot(sub(p, O), a)), [0, -hz]));   /* 차체 좌표 → 화면 */
       setBody(Q.bd, Bw([0, ty.box[2]]), a); if(Q.dk) setBody(Q.dk, Bw([0, ty.deck[2]]), a);
@@ -20393,7 +20392,7 @@ const INK_PILOT = {
   ],
   /* 12-15 A안: 기하 카드 4장 (캠버 게인 · 범프 스티어 · 롤 센터 · 안티), 카드마다 그림 2장. 그 앞에 「서스 형식과 순간 중심」 */
   susptype: () => [
-    { build:SUSPTYPE_BUILD, view:{ target:new THREE.Vector3(0, 0.47, 0), half:1.32, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'서스 형식 네 가지를 앞에서 봄: 같은 차체 롤에서 강체 차축 · 스윙 액슬 · 맥퍼슨 스트럿 · 더블 위시본의 바깥 바퀴 캠버' },
+    { build:SUSPTYPE_BUILD, view:{ target:new THREE.Vector3(0, 0.62, 0), half:1.20, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'서스 형식 네 가지를 앞에서 봄: 같은 차체 롤에서 강체 차축 · 스윙 액슬 · 맥퍼슨 스트럿 · 더블 위시본의 바깥 바퀴 캠버' },
     { build:kit => GEO_BUILD(kit, 9), view:{ target:new THREE.Vector3(0.20, 0.30, 0), half:0.62, mode:'side' }, anim:{ period:6 }, margin:10, controls:false, fixed:false, panZoom:true, aria:'앞 왼쪽 코너를 앞에서 봄: 바퀴가 범프 · 리바운드할 때 두 A암 연장선이 만나는 순간 중심과 그 자취, 정면 스윙암 길이' },
   ],
   camgain: () => [
