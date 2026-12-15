@@ -18,19 +18,19 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <main>
   <p class="crumb">시작 › 서스 › <b>캠버 게인</b></p>
   <h1>시범: 캠버 게인</h1>
-  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="wishbone.html">서스 형식과 더블 위시본</a> · <a href="instcenter.html">순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="instcenter.html">더블 위시본과 순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="wishbone.html">A암</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 앞에서, 차체 롤: 순간 중심 · 정면 스윙암 · 캠버 보상</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 앞에서, 바퀴 상하: 캠버 변화 곡선</h2><div id="f2"></div></section>
   </div>
   <div class="note"><b>메모</b><ul>
-    <li class="new">자리: 「순간 중심」 다음. 순간 중심 · 스윙암 정의는 그 카드로 옮기고 여기는 식만 남김</li>
+    <li class="new">자리: 「더블 위시본과 순간 중심」 다음. 순간 중심 · 스윙암 정의는 그 카드로 옮기고 여기는 식만 남김</li>
     <li class="new">그림의 차 하드포인트 그대로 suspKin 으로 풂. 그림 1 = 차체 롤 ±3° (그림용), 그림 2 = 바퀴 ±25 mm (규정 최소 행정), 6초 주기</li>
     <li class="new">그림의 차 값: 정면 스윙암 1.33 m (롤 3° 동안 1.16 ~ 1.54 m) → 캠버 게인 약 0.043 °/mm. 바퀴 +25 mm 에서 −1.13°, −25 mm 에서 +1.01°. 롤 3° 에서 바깥 바퀴는 롤로 잃는 캠버의 48 %, 안쪽은 43 % 를 되찾음</li>
   </ul></div>
   <section class="card"><h2>「캠버 게인」 Camber Gain</h2>
     <div class="rt-g"><p><span class="new">서스펜션이 움직이면 바퀴는 수직으로만 움직이지 않고, 링크 배치로 정해지는 궤적을 따라 움직이며 캠버가 함께 변합니다. 정적 캠버를 맞춰도 주행 중 값은 이 변화량만큼 달라지므로, 변화량 자체를 서스펜션 기하로 설계합니다.</span></p></div>
-    <div class="rt-g"><p><span class="new"><b>캠버 게인</b>은 바퀴의 상하 변위에 대한 캠버 변화율입니다. 「순간 중심」 카드처럼 너클은 순간 중심을 중심으로 회전하므로, 캠버 게인은 정면 스윙암 길이에 반비례합니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="\frac{d\gamma}{dz} \approx \frac{1}{l}"></div><p class="sym new">γ 캠버 (rad) · z 바퀴 상하 변위 · l 정면 스윙암 길이</p></div></div>
+    <div class="rt-g"><p><span class="new"><b>캠버 게인</b>은 바퀴의 상하 변위에 대한 캠버 변화율입니다. 「더블 위시본과 순간 중심」 카드처럼 너클은 순간 중심을 중심으로 회전하므로, 캠버 게인은 정면 스윙암 길이에 반비례합니다.</span></p><div class="rt-eqr"><div class="eq" data-tex="\frac{d\gamma}{dz} \approx \frac{1}{l}"></div><p class="sym new">γ 캠버 (rad) · z 바퀴 상하 변위 · l 정면 스윙암 길이</p></div></div>
     <div class="rt-g"><p><span class="new">캠버 게인을 두는 목적과 그 한계는 다음과 같습니다.</span></p><ul class="new"><li><b>롤 보상</b>: 선회 시 차체 롤은 외측 바퀴에 포지티브 방향 캠버 변화를 만듭니다. 외측 바퀴는 범프 방향으로 움직이므로, 범프 방향 네거티브 캠버 변화로 이를 일부 상쇄합니다.</li><li><b>곡선</b>: 순간 중심도 바퀴와 함께 이동해 정면 스윙암 길이가 행정에 따라 변하므로, 캠버 변화는 직선이 아닌 곡선이 됩니다.</li></ul></div>
     <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 다음 순서로 정합니다.</span></p><ul class="new"><li><b>목표</b>: 롤 구배와 함께, 설계 횡가속도에서 외측 바퀴 캠버가 목표값이 되도록 정면 스윙암 길이를 정합니다.</li><li><b>배치</b>: 어퍼 암을 로워 암보다 짧게 두어 순간 중심을 차량 안쪽에 두는 경우가 많습니다.</li></ul></div>
     <div class="rt-g"><p><b>주의</b> <span class="new">캠버 게인을 키우면 한쪽 바퀴만 요철을 지날 때도 캠버가 크게 변해, 직진 중 접지 상태가 나빠집니다.</span></p></div>
@@ -41,7 +41,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1214h"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1215g"></script>
+<script src="../js/figures/ink-figs.js?v=1215h"></script>
 <script>
   const F = INK_PILOT.camgain(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>

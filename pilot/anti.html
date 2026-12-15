@@ -18,7 +18,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <main>
   <p class="crumb">시작 › 서스 › <b>안티 다이브 · 안티 스쿼트</b></p>
   <h1>시범: 안티 다이브 · 안티 스쿼트</h1>
-  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="wishbone.html">서스 형식과 더블 위시본</a> · <a href="instcenter.html">순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
+  <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="instcenter.html">더블 위시본과 순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="wishbone.html">A암</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
   <div class="pair">
     <section class="card"><h2>그림 1 · 옆에서, 제동: 앞 암 피벗 축 · 안티 다이브</h2><div id="f1"></div></section>
     <section class="card"><h2>그림 2 · 옆에서, 가속: 뒤 암 피벗 축 · 안티 스쿼트</h2><div id="f2"></div></section>
@@ -29,7 +29,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
     <li class="new">제동 · 가속 피치 2° 는 그림용으로 키운 값</li>
   </ul></div>
   <section class="card"><h2>「안티 다이브 · 안티 스쿼트」 Anti-Dive · Anti-Squat</h2>
-    <div class="rt-g"><p><span class="new">제동 · 가속 때 앞뒤로 옮겨지는 하중도 롤 센터와 같은 원리로 스프링 경로와 링크 경로로 나뉘어 전달됩니다. 측면에서는 그 비율을 측면 순간 중심이 정합니다.</span></p><ul class="new"><li><b>측면 순간 중심</b>: 「순간 중심」 카드의 측면 순간 중심입니다. 두 피벗 축이 평행하면 만나지 않고, 링크 경로가 없습니다.</li><li><b>링크 경로 성분</b>: 차체를 피치시키지 않으므로, 이 비율만큼 피치 변화가 줄어듭니다.</li></ul></div>
+    <div class="rt-g"><p><span class="new">제동 · 가속 때 앞뒤로 옮겨지는 하중도 롤 센터와 같은 원리로 스프링 경로와 링크 경로로 나뉘어 전달됩니다. 측면에서는 그 비율을 측면 순간 중심이 정합니다.</span></p><ul class="new"><li><b>측면 순간 중심</b>: 「더블 위시본과 순간 중심」 카드의 측면 순간 중심입니다. 두 피벗 축이 평행하면 만나지 않고, 링크 경로가 없습니다.</li><li><b>링크 경로 성분</b>: 차체를 피치시키지 않으므로, 이 비율만큼 피치 변화가 줄어듭니다.</li></ul></div>
     <div class="rt-g"><p><span class="new">앞뒤에 각각 다음 이름으로 적용합니다.</span></p><ul class="new"><li><b>안티 다이브</b>: 앞 서스펜션에 적용해 제동 시 앞이 내려가는 양을 줄입니다.</li><li><b>안티 스쿼트</b>: 뒤 서스펜션에 적용해 가속 시 뒤가 내려가는 양을 줄입니다.</li><li><b>기준점</b>: 힘의 반력을 너클이 받으면(아웃보드 브레이크) 타이어 접지 중심에서, 차체에 고정된 모터 · 디퍼렌셜이 하프 샤프트로 구동하면 바퀴 중심에서 측면 순간 중심을 잇는 선의 기울기가 효과의 크기를 정합니다.</li></ul></div>
     <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량은 피치 변화를 줄이되, 값이 크면 노면 입력이 링크로 직접 전달되므로 0 % 이거나 일부만 적용하는 경우가 많습니다.</span></p></div>
     <div class="rt-g"><p><b>주의</b> <span class="new">피벗 축을 기울여 측면 순간 중심을 만들면, 바퀴가 상하로 움직일 때 옆에서 본 너클이 회전해 캐스터가 함께 변합니다.</span></p></div>
@@ -40,7 +40,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1214h"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1215g"></script>
+<script src="../js/figures/ink-figs.js?v=1215h"></script>
 <script>
   const F = INK_PILOT.anti(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
