@@ -20,7 +20,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   <h1>시범: A암</h1>
   <p class="sub">파란 글 = 새로 쓴 문장. 12-15 A안 (기하 = 개념 카드 4장, 세팅 = 부품 카드). 같은 묶음: <a href="instcenter.html">더블 위시본과 순간 중심</a> · <a href="camgain.html">캠버 게인</a> · <a href="bumpsteer.html">범프 스티어</a> · <a href="rollcenter.html">롤 센터</a> · <a href="anti.html">안티 다이브 · 안티 스쿼트</a> · <a href="wishbone.html">A암</a> · <a href="pushrod.html">푸시로드·풀로드</a> · <a href="bellcrank.html">벨크랭크</a> · <a href="damper.html">스프링·댐퍼</a> · <a href="gripset.html">접지와 그립</a></p>
   <div class="pair">
-    <section class="card"><h2>그림 · 3D: 횡력 · 제동력이 작용할 때 A암 네 다리의 축력</h2><div id="f1"></div></section>
+    <section class="card"><h2>그림 · 3D: 횡력 · 제동력이 작용할 때 A암 네 다리의 축력과 신축 (변형은 과장)</h2><div id="f1"></div></section>
   </div>
   <div class="note"><b>메모</b><ul>
     <li class="new">자리: 부품 묶음 맨 앞, 허브 · 너클보다 먼저. id 는 wishbone 그대로 (설계 바로가기 u_arm · s_pivot 유지)</li>
@@ -31,7 +31,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
   </ul></div>
   <section class="card"><h2>「A암」 A-arm (Wishbone)</h2>
     <div class="rt-g"><p><span class="new">너클은 바퀴와 함께 상하로 움직이되, 전후 · 좌우 방향으로는 차체에 구속되어야 합니다. 더블 위시본은 너클의 상부와 하부를 A자 모양 링크 두 개(위시본, A암)로 차체에 연결하여 이 조건을 만족시킵니다.</span></p><ul class="new"><li><b>안쪽 두 다리</b>: 프레임 브래킷의 두 점에 연결되어, 두 점을 잇는 피벗 축을 중심으로만 회전합니다.</li><li><b>바깥 꼭짓점</b>: 볼조인트로 너클에 연결되어, 조향과 바퀴 상하 운동에 따른 너클의 회전을 허용합니다.</li><li><b>삼각형 구조</b>: 두 다리가 간격을 두고 배치되어 종방향 힘(제동 · 구동)과 횡력을 모두 지지합니다.</li></ul></div>
-    <div class="rt-g"><p><span class="new">각 다리는 양 끝이 관절이므로 주로 인장 · 압축의 축력을 받습니다 (그림).</span></p><ul class="new"><li><b>횡력</b>: 선회 시 외측 바퀴에서 로워 암의 두 다리는 압축, 어퍼 암의 두 다리는 인장을 받습니다.</li><li><b>제동력</b>: 한 암의 두 다리가 인장과 압축으로 나뉘며, 어퍼 암과 로워 암의 방향은 서로 반대입니다.</li></ul><p><span class="new">굽힘이 작으므로 가는 관으로 가볍게 제작할 수 있습니다.</span></p></div>
+    <div class="rt-g"><p><span class="new">각 다리는 양 끝이 관절이므로 주로 인장 · 압축의 축력을 받습니다 (그림).</span></p><ul class="new"><li><b>횡력</b>: 선회 시 외측 바퀴에서 로워 암의 두 다리는 압축, 어퍼 암의 두 다리는 인장을 받습니다.</li><li><b>제동력</b>: 캘리퍼가 디스크를 압착하면 제동 토크가 너클을 거쳐 A암으로 전달됩니다. 한 암의 두 다리가 인장과 압축으로 나뉘며, 어퍼 암과 로워 암의 방향은 서로 반대입니다.</li></ul><p><span class="new">굽힘이 작으므로 가는 관으로 가볍게 제작할 수 있습니다.</span></p></div>
     <div class="rt-g"><p><b>FS에서는</b> <span class="new">FS 차량의 A암은 다음과 같이 구성하는 경우가 많습니다.</span></p><ul class="new"><li><b>재료</b>: 강관 또는 CFRP 튜브를 사용합니다.</li><li><b>체결</b>: 프레임 쪽 끝은 로드엔드로 브래킷에 볼트 체결하고, 너클 쪽 끝은 볼조인트에 연결합니다.</li></ul></div>
     <div class="rt-g"><p><b>주의</b> <span class="new">하드포인트가 많아 설계와 제작에 높은 정밀도가 필요하며, 프레임 쪽 하드포인트는 프레임 설계와 함께 정해야 합니다.</span></p></div>
   </section>
@@ -41,7 +41,7 @@ window.MathJax={startup:{typeset:false,ready(){MathJax.startup.defaultReady();Ma
 <script src="../js/figures/ink3d.js?v=1214h"></script>
 <script src="../js/figures/susp-mesh.js?v=1204a"></script>
 <script src="../js/figures/ink-baked.js?v=1204a"></script>
-<script src="../js/figures/ink-figs.js?v=1215h"></script>
+<script src="../js/figures/ink-figs.js?v=1215i"></script>
 <script>
   const F = INK_PILOT.arm(); window.__f1 = INK3D.mount(document.getElementById('f1'), F[0]); if(F[1]) window.__f2 = INK3D.mount(document.getElementById('f2'), F[1]);
 </script>
