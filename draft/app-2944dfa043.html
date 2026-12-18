@@ -20221,14 +20221,25 @@ function TIRE_TWIST(RT, D, kap, mode, rel){ const key = [RT, D, kap, mode, rel].
   const dd = pm => { const q2 = ((pm + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)/(2*Math.PI)*NG, i = Math.min(NG - 1, Math.floor(q2)), t = q2 - i; return G[i]*(1 - t) + G[i + 1]*t; };
   const tw = (pm, f) => (dd(pm) - TU)*Math.pow(f, 1.4) + TU*f;
   return (TIRE_TWIST.c[key] = { d:dd, tw, pc, q, A, dT, pL, pT }); }
-const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:14, TG:0.022, RL:2.4 };   /* RL (12-18): 접지면 뒤 풀림 구간 [rad]. 지수 풀림(LR 0.32)은 나온 직후 블록이 구동 2.1배로 늘고 제동 0.02배로 짓눌림 → 2.4 rad smoothstep: 최대 구동 1.23배 · 제동 0.80배 */   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 16칸, 블록 70 % · 홈 30 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
+const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:14, TG:0.022, RL:2.4, WS:1.0, RB:0.3 };   /* WS: 제자리 비틀림이 접지면 양옆으로 이어지는 폭 [rad], RB: 굴러가는 모양으로 넘어가는 구간 (한 바퀴 비율) */   /* RL (12-18): 접지면 뒤 풀림 구간 [rad]. 지수 풀림(LR 0.32)은 나온 직후 블록이 구동 2.1배로 늘고 제동 0.02배로 짓눌림 → 2.4 rad smoothstep: 최대 구동 1.23배 · 제동 0.80배 */   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 16칸, 블록 70 % · 홈 30 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;   /* 12-18: R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게. 눌림 D 는 처음 값 (영상처럼 블록이 노면에 얹힌 모습) */
   /* 비틀림 분포 G(ψ): ψ = 바퀴 바로 아래에서 앞쪽(+x)으로 잰 각. 고무는 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례),
      접지면을 나오면 풀림(LR). 이웃 고무가 같이 끌려 앞뒤로 조금 번짐(SG 가우스). 바퀴 좌표가 아니라 공간에 고정 → 고무 한 조각은 돌면서 휘었다 풀림 */
   const TWD = TIRE_TWIST(RT, D, GRIP_R.KD, 'sin', GRIP_R.RL), TWB = TIRE_TWIST(RT, D, GRIP_R.KB, 'sin', GRIP_R.RL);   /* 공용 운동학 비틀림: 접지면 트레드 속도 = rω/(1 + κ) = 노면 */
-  const dA = (a, f, s) => s >= 0 ? s*TWD.tw(-(a + Math.PI/2), f) : -s*TWB.tw(-(a + Math.PI/2), f);   /* a = 바퀴 좌표 각 (아래 = −π/2, 뒤 = 장면 −x → φm = −(a + π/2)). s = +1 구동 · −1 제동 (비틀어 가는 중엔 크기 0 → 1) */   /* + = 돌아가는 방향의 반대 = 바닥에서 앞쪽 (구동: 트레드가 림보다 뒤처짐) */
+  /* 12-18 두 단계 (지윤 지적: 구동에서 제자리 비틀림이 '접지면 쪽으로 끌어당겨 줄이는' 모양이었음)
+     ① 제자리 비틀림: 접지면 고무는 노면에 붙어 그대로, 휠만 돎 → 접지면 안은 같은 각 c 만큼 균일하게 뒤처지고(블록 너비 그대로),
+        접지면 양옆으로 WS 에 걸쳐 휠과 함께 도는 쪽(TU)으로 부드럽게 이어짐 (구동: 앞쪽은 눌리고 뒤쪽은 늘어남, 제동은 반대)
+     ② 굴러가기 시작하면 RB.b 0 → 1 로 굴러가는 모양(TIRE_TWIST: 접지면 안 1/(1 + κ) 배)으로 넘어감
+     c = 굴러갈 때 바로 아래(휜 뒤 각 0) 고무의 비틀림 → 두 모양이 바로 아래에서 같은 값 */
+  const RB = { b:0 }, sm3 = u => { u = cl(u); return u*u*(3 - 2*u); };
+  const prof = W => { if(W.st) return W.st; let lo = -1.5, hi = 1.5; for(let i = 0; i < 60; i++){ const m = (lo + hi)/2; if(m - W.d(m) < 0) lo = m; else hi = m; }
+    const c = W.d((lo + hi)/2), TU = 0.25*(1 - W.q), pc = W.pc;
+    const S = pm => { const e = Math.abs((((pm - c + Math.PI) % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI) - Math.PI) - pc; return e <= 0 ? c : TU + (c - TU)*(1 - sm3(e/GRIP_R.WS)); };
+    return (W.st = { S, TU, c }); };
+  const twv = (W, pm, f) => { const P = prof(W), b = RB.b, dd = b >= 1 ? W.d(pm) : b <= 0 ? P.S(pm) : (1 - b)*P.S(pm) + b*W.d(pm); return (dd - P.TU)*Math.pow(f, 1.4) + P.TU*f; };
+  const dA = (a, f, s) => s >= 0 ? s*twv(TWD, -(a + Math.PI/2), f) : -s*twv(TWB, -(a + Math.PI/2), f);
   const add = (o, r) => { if(r != null) o.renderOrder = r; root.add(o); return o; };
   const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
   const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
@@ -20264,8 +20275,9 @@ function GRIP_ROLL_BUILD(kit){
   /* 한 장면 7 s: 0.5 s 둘 다 멀쩡히 섬 → 1.2 s 위 바퀴만 그 자리에서 비틀림 (접지면 고무는 땅에 붙은 채 휠이 돎) → 0.4 s 두 바퀴 꼭대기에 주황 점
      → 4.3 s 함께 정확히 한 바퀴 → 0.6 s 도착한 채 (비틀림 그대로). 다음 장면은 출발선에서 다시 (구동 → 제동) */
   function pose(u){ const c = u < 0.5 ? 'd' : 'b', t = (u % 0.5)*14, k = c === 'd' ? GRIP_R.KD : GRIP_R.KB, sg = c === 'd' ? 1 : -1;
-    const tw = sg*sm((t - 0.5)/1.2), a0 = -dA(-Math.PI/2, 1, tw), ds = sm((t - 1.7)/0.25), q = cl((t - 2.1)/4.3), ph = 2*Math.PI*q;   /* a0: 접지면 가운데 고무가 그 자리에 있게 휠을 돌린 각 */
+    RB.b = 0; const tw = sg*sm((t - 0.5)/1.2), a0 = -dA(-Math.PI/2, 1, tw), ds = sm((t - 1.7)/0.25), q = cl((t - 2.1)/4.3), ph = 2*Math.PI*q;   /* a0: 접지면 가운데 고무가 그 자리에 있게 휠을 돌린 각 */
     const dB = GRIP_R.R*ph, dT = dB/(1 + k), XT = GRIP_R.X0 - dT, XB = GRIP_R.X0 - dB, mT = Math.PI/2 - a0 - dA(Math.PI/2, FD, sg);   /* mT: 점을 찍을 때 꼭대기에 있는 고무 */
+    RB.b = sm3(q/GRIP_R.RB);   /* 12-18: 굴러간 거리 RB(한 바퀴 비율)에 걸쳐 제자리 모양 → 굴러가는 모양 */
     WT.set(XT, a0 - ph, tw, mT, ds); WB.set(XB, -ph, 0, Math.PI/2, ds);   /* 장면 +x(화면 왼쪽)로 구름: ω_z = −v/r. 구동은 림이 앞서 트레드가 +tw 만큼 뒤짐 */
     setBar(bars[0], GRIP_R.GY[0], XT); setBar(bars[1], GRIP_R.GY[1], XB); bars.forEach(m => { m.visible = q > 0.01; });
     tBT.visible = tBB.visible = q > 0.05;
