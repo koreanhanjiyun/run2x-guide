@@ -3867,10 +3867,10 @@ function TIRE_TWIST(RT, D, kap, mode){ const key = [RT, D, kap, mode].join('_');
   const dd = pm => { const q2 = ((pm + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)/(2*Math.PI)*NG, i = Math.min(NG - 1, Math.floor(q2)), t = q2 - i; return G[i]*(1 - t) + G[i + 1]*t; };
   const tw = (pm, f) => (dd(pm) - TU)*Math.pow(f, 1.4) + TU*f;
   return (TIRE_TWIST.c[key] = { d:dd, tw, pc, q, A, dT, pL, pT }); }
-const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:40, NS:12, NK:7, TG:0.04 };   /* 12-18 트레드 블록: 둘레 NB 칸, 한 칸 NS 조각 중 NK 조각이 블록 (58 %), 홈 깊이 TG (그림용, 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음) */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
+const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:20, NS:20, NK:12, TG:0.022 };   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42)을 잰 비율 — 둘레 약 20칸, 블록 58 % · 홈 42 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
-  const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.03;   /* 12-18: 접지면을 늘려 홈 간격 변화가 보이는 칸 수를 늘림 (4.4 → 5.9칸). R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게 */
+  const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;   /* 12-18: R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게. 눌림 D 는 처음 값 (영상처럼 블록이 노면에 얹힌 모습) */
   /* 비틀림 분포 G(ψ): ψ = 바퀴 바로 아래에서 앞쪽(+x)으로 잰 각. 고무는 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례),
      접지면을 나오면 풀림(LR). 이웃 고무가 같이 끌려 앞뒤로 조금 번짐(SG 가우스). 바퀴 좌표가 아니라 공간에 고정 → 고무 한 조각은 돌면서 휘었다 풀림 */
   const TWD = TIRE_TWIST(RT, D, GRIP_R.KD, 'sin'), TWB = TIRE_TWIST(RT, D, GRIP_R.KB, 'sin');   /* 공용 운동학 비틀림: 접지면 트레드 속도 = rω/(1 + κ) = 노면 */
