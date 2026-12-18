@@ -3857,23 +3857,24 @@ function GRIP_LOAD_BUILD(kit, opt){ opt = opt || {}; const REAL = !!opt.real;   
    - 접지면 안: x(φd) = x(−φc) + q·RT·(φm − φL), x(φd) = h·tan φd (반지름으로 눌림, mode 'tan') 또는 RT·sin φd (아래만 평평히 자름, 'sin')
    - 접지면 뒤: 나온 자리의 δ 가 LR 로 풀림 (빠르게 튀어나감)
    사이드월: δ·f^1.4 + TU·f (TU = 0.25(1 − q): 토크로 사이드월 전체가 조금 비틀림), f = 림 플랜지 끝 0 → 트레드 1 */
-function TIRE_TWIST(RT, D, kap, mode){ const key = [RT, D, kap, mode].join('_'); TIRE_TWIST.c = TIRE_TWIST.c || {}; if(TIRE_TWIST.c[key]) return TIRE_TWIST.c[key];
+function TIRE_TWIST(RT, D, kap, mode, rel){ const key = [RT, D, kap, mode, rel].join('_');   /* rel (12-18, 슬립률 그림 1만): 접지면 뒤 풀림을 rel 라디안에 걸쳐 부드럽게(smoothstep). 없으면 예전 지수 풀림 (LR) */ TIRE_TWIST.c = TIRE_TWIST.c || {}; if(TIRE_TWIST.c[key]) return TIRE_TWIST.c[key];
   const h = RT - D, pc = Math.acos(h/RT), q = 1/(1 + kap), W = 0.25, tn = mode === 'tan';
   const X = p => tn ? h*Math.tan(p) : RT*Math.sin(p), Xi = x => tn ? Math.atan(x/h) : Math.asin(Math.max(-1, Math.min(1, x/RT))), dX0 = tn ? RT*RT/h : h;
   const TU = 0.25*(1 - q), sE = 1 - q*RT/dX0, A = W*sE/2, pL = -pc + TU + A, pT = pL + (X(pc) - X(-pc))/(q*RT), dT = pT - pc;   /* 트레드(f 1) 전체 δ 에 TU 포함 → 접지면 안이 정확히 선형 */
-  const d = pm => { if(pm < pL - W) return TU; if(pm < pL){ const e = pm - pL + W; return TU + sE/(2*W)*e*e; }
-    if(pm <= pT) return pm - Xi(X(-pc) + q*RT*(pm - pL)); return TU + (dT - TU)*Math.exp(-(pm - pT)/GRIP_R.LR); };
+  const sm3 = u => { u = Math.min(1, Math.max(0, u)); return u*u*(3 - 2*u); }, relV = pm => TU + (dT - TU)*(1 - sm3((pm - pT)/rel));
+  const d = pm => { if(pm < pL - W) return rel && pm + 2*Math.PI < pT + rel ? relV(pm + 2*Math.PI) : TU; if(pm < pL){ const e = pm - pL + W; return TU + sE/(2*W)*e*e; }
+    if(pm <= pT) return pm - Xi(X(-pc) + q*RT*(pm - pL)); return rel ? relV(pm) : TU + (dT - TU)*Math.exp(-(pm - pT)/GRIP_R.LR); };
   const NG = 2880, G = new Float32Array(NG + 1); for(let i = 0; i <= NG; i++) G[i] = d(-Math.PI + 2*Math.PI*i/NG);
   const dd = pm => { const q2 = ((pm + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)/(2*Math.PI)*NG, i = Math.min(NG - 1, Math.floor(q2)), t = q2 - i; return G[i]*(1 - t) + G[i + 1]*t; };
   const tw = (pm, f) => (dd(pm) - TU)*Math.pow(f, 1.4) + TU*f;
   return (TIRE_TWIST.c[key] = { d:dd, tw, pc, q, A, dT, pL, pT }); }
-const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:14, TG:0.022 };   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 16칸, 블록 70 % · 홈 30 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
+const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:14, TG:0.022, RL:2.4 };   /* RL (12-18): 접지면 뒤 풀림 구간 [rad]. 지수 풀림(LR 0.32)은 나온 직후 블록이 구동 2.1배로 늘고 제동 0.02배로 짓눌림 → 2.4 rad smoothstep: 최대 구동 1.23배 · 제동 0.80배 */   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 16칸, 블록 70 % · 홈 30 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;   /* 12-18: R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게. 눌림 D 는 처음 값 (영상처럼 블록이 노면에 얹힌 모습) */
   /* 비틀림 분포 G(ψ): ψ = 바퀴 바로 아래에서 앞쪽(+x)으로 잰 각. 고무는 앞끝(+ψc)에서 노면에 붙어 들어와 뒤끝(−ψc)까지 점점 더 휘고(브러시 모델: 붙은 뒤 지난 거리에 비례),
      접지면을 나오면 풀림(LR). 이웃 고무가 같이 끌려 앞뒤로 조금 번짐(SG 가우스). 바퀴 좌표가 아니라 공간에 고정 → 고무 한 조각은 돌면서 휘었다 풀림 */
-  const TWD = TIRE_TWIST(RT, D, GRIP_R.KD, 'sin'), TWB = TIRE_TWIST(RT, D, GRIP_R.KB, 'sin');   /* 공용 운동학 비틀림: 접지면 트레드 속도 = rω/(1 + κ) = 노면 */
+  const TWD = TIRE_TWIST(RT, D, GRIP_R.KD, 'sin', GRIP_R.RL), TWB = TIRE_TWIST(RT, D, GRIP_R.KB, 'sin', GRIP_R.RL);   /* 공용 운동학 비틀림: 접지면 트레드 속도 = rω/(1 + κ) = 노면 */
   const dA = (a, f, s) => s >= 0 ? s*TWD.tw(-(a + Math.PI/2), f) : -s*TWB.tw(-(a + Math.PI/2), f);   /* a = 바퀴 좌표 각 (아래 = −π/2, 뒤 = 장면 −x → φm = −(a + π/2)). s = +1 구동 · −1 제동 (비틀어 가는 중엔 크기 0 → 1) */   /* + = 돌아가는 방향의 반대 = 바닥에서 앞쪽 (구동: 트레드가 림보다 뒤처짐) */
   const add = (o, r) => { if(r != null) o.renderOrder = r; root.add(o); return o; };
   const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
