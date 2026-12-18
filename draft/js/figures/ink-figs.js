@@ -3867,7 +3867,7 @@ function TIRE_TWIST(RT, D, kap, mode){ const key = [RT, D, kap, mode].join('_');
   const dd = pm => { const q2 = ((pm + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)/(2*Math.PI)*NG, i = Math.min(NG - 1, Math.floor(q2)), t = q2 - i; return G[i]*(1 - t) + G[i + 1]*t; };
   const tw = (pm, f) => (dd(pm) - TU)*Math.pow(f, 1.4) + TU*f;
   return (TIRE_TWIST.c[key] = { d:dd, tw, pc, q, A, dT, pL, pT }); }
-const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:10, TG:0.022 };   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 덜 촘촘히 16칸 · 홈을 넓혀 블록 50 % · 홈 50 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
+const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:16, NS:20, NK:14, TG:0.022 };   /* 12-18 트레드 블록: 참고 영상(슬립률 설명 3:02~3:42, 둘레 약 20칸 · 블록 58 %)에서 지윤 요청으로 16칸, 블록 70 % · 홈 30 %. 홈 깊이 TG 는 영상(반지름의 약 5 %)보다 조금 깊게 8 %: 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음 */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.016;   /* 12-18: R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게. 눌림 D 는 처음 값 (영상처럼 블록이 노면에 얹힌 모습) */
@@ -3891,12 +3891,12 @@ function GRIP_ROLL_BUILD(kit){
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(M0.length), 3)); const ml = new T.LineSegments(mg, lineM(0xe39a86)); ml.renderOrder = 3; g.add(ml);
     const spin = new T.Group(); g.add(spin); spin.add(kit.part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
     const dots = [0.112, -0.112].map(z => { const d = new T.Mesh(new T.SphereGeometry(0.026, 18, 12), new T.MeshBasicMaterial({color:0xf2734f})); d.renderOrder = 6; d.userData.z = z; g.add(d); return d; });
-    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - TIRE_RF)/(RT - TIRE_RF)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
+    const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - TIRE_RF)/(RT - GRIP_R.TG - TIRE_RF)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };   /* 12-18: 비틀림은 사이드월(림 ~ 홈 바닥)에서만 0 → 1, 홈 바닥 위 블록은 f = 1 그대로 → 블록은 휘지 않고(벽이 반지름 방향 유지) 각도별 이동 차이로 너비만 변함 */
     return { set(X, ang, tw, dm, ds){ g.position.copy(S(X, gy + (RT - D)*sc)); spin.rotation.z = ang;   /* dm = 주황 점의 고무 위 자리(바퀴 좌표 각), ds = 점 크기 (0 = 안 보임) */
         def(T0, tg.attributes.position.array, ang, tw); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
         def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true;
         const a0 = dm + ang, a = a0 + dA(a0, FD, tw); dots.forEach(d => { d.visible = ds > 0.01; d.scale.setScalar(Math.max(0.01, ds)); d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z); }); } }; };
-  const FD = cl((RT*0.93 - TIRE_RF)/(RT - TIRE_RF)), WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
+  const FD = cl((RT*0.93 - TIRE_RF)/(RT - GRIP_R.TG - TIRE_RF)), WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
   /* 땅 · 출발선 · 거리 막대 */
   GRIP_R.GY.forEach(gy => { add(new T.Line(new T.BufferGeometry().setFromPoints([S(-1.06, gy), S(1.06, gy)]), lineM(0x3a4550)), 2);
     add(new T.Line(new T.BufferGeometry().setFromPoints([S(GRIP_R.X0, gy - 0.07), S(GRIP_R.X0, gy + 0.02)]), lineM(0xc0392b)), 4); });
