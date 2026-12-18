@@ -3867,7 +3867,7 @@ function TIRE_TWIST(RT, D, kap, mode){ const key = [RT, D, kap, mode].join('_');
   const dd = pm => { const q2 = ((pm + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)/(2*Math.PI)*NG, i = Math.min(NG - 1, Math.floor(q2)), t = q2 - i; return G[i]*(1 - t) + G[i + 1]*t; };
   const tw = (pm, f) => (dd(pm) - TU)*Math.pow(f, 1.4) + TU*f;
   return (TIRE_TWIST.c[key] = { d:dd, tw, pc, q, A, dT, pL, pT }); }
-const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42] };   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
+const GRIP_R = { PER:17, KD:0.50, KB:-1/3, TW:0.30, TB:0.05, LR:0.32, SG:0.10, R:0.17, X0:0.80, GY:[0.16, -0.42], NB:40, NS:12, NK:7, TG:0.04 };   /* 12-18 트레드 블록: 둘레 NB 칸, 한 칸 NS 조각 중 NK 조각이 블록 (58 %), 홈 깊이 TG (그림용, 접지면 눌림 D 보다 깊어야 홈이 노면 위 틈으로 남음) */   /* TW 접지면 쪽 비틀림 최대 · TB 둘레 전체 비틀림 (rad, 그림용) · LR 접지면 나온 뒤 풀리는 각 · SG 이웃으로 번지는 폭 */
 function GRIP_ROLL_BUILD(kit){
   const { T } = kit, root = new T.Group(); kit.scene.add(root);
   const S = (X, Y, z) => new T.Vector3(-X, Y, z || 0), RT = SUSP_W.R0, rbd = TIRE_PROF[0][0], sc = GRIP_R.R/RT, cl = v => Math.min(1, Math.max(0, v)), sm = q => { q = cl(q); return q*q*(3 - 2*q); }, D = 0.03;   /* 12-18: 접지면을 늘려 홈 간격 변화가 보이는 칸 수를 늘림 (4.4 → 5.9칸). R 0.20 → 0.17: 제동 κ −1/3 에서 1.5 바퀴 거리가 땅 안에 들어오게 */
@@ -3879,20 +3879,22 @@ function GRIP_ROLL_BUILD(kit){
   const lineM = (c, o) => new T.LineBasicMaterial(Object.assign({color:c}, o || {}));
   const tag = () => { const o = new T.Object3D(); root.add(o); return o; };
   /* 바퀴 하나: 타이어(매 순간 비틀림 · 눌림) + 고무 결(옆면 반지름 선) + 휠(돎) + 주황 점 */
-  const T0 = tireGeo(T, 160).attributes.position.array.slice();
-  const merl = [], grl = []; [0.104, -0.104].forEach(z => { for(let j = 0; j < 36; j++){ const a = j/36*2*Math.PI; for(let i = 0; i < 12; i++) [i, i + 1].forEach(k => { const r = rbd + (0.89*RT - rbd)*k/12; merl.push(r*Math.cos(a), r*Math.sin(a), z); }); }   /* 옆면 양쪽 반지름 선 (비틀리면 나선) */
-    for(let j = 0; j < 40; j++){ const a = (j + 0.5)/40*2*Math.PI; for(let i = 0; i < 3; i++) [i, i + 1].forEach(k => { const r = RT*(0.91 + 0.09*k/3); grl.push(r*Math.cos(a), r*Math.sin(a), z); }); } });   /* 트레드 홈 40개: 접지면에서 간격이 좁아지면(구동) 눌림, 넓어지면(제동) 늘어남 */
-  const M0 = new Float32Array(merl), GR0 = new Float32Array(grl);
+  /* 트레드 블록 타이어 (12-18): 홈 자리 조각만 바깥 반지름을 RT − TG 로 깎음. 비틀림은 점마다 각도로 옮기므로 블록 · 홈 길이가 접지면에서 1/(1 + κ) 배로 같이 줄거나 늘고, 뿌리보다 윗면이 더 움직여 블록이 기움 */
+  const treadGeo = () => { const N = GRIP_R.NB*GRIP_R.NS, g = tireGeo(T, N), p = g.attributes.position.array, rg = RT - GRIP_R.TG;
+    for(let i = 0; i < p.length; i += 3){ const x = p[i], y = p[i + 1], r = Math.hypot(x, y); if(r <= rg) continue; const j = ((Math.round(Math.atan2(y, x)/(2*Math.PI)*N) % GRIP_R.NS) + GRIP_R.NS) % GRIP_R.NS; if(j >= GRIP_R.NK){ p[i] = x*rg/r; p[i + 1] = y*rg/r; } }
+    return g; };
+  const T0 = treadGeo().attributes.position.array.slice();
+  const merl = []; [0.104, -0.104].forEach(z => { for(let j = 0; j < 36; j++){ const a = j/36*2*Math.PI; for(let i = 0; i < 12; i++) [i, i + 1].forEach(k => { const r = rbd + (RT - GRIP_R.TG - 0.004 - rbd)*k/12; merl.push(r*Math.cos(a), r*Math.sin(a), z); }); } });   /* 옆면 양쪽 반지름 선 (비틀리면 나선), 홈 바닥 안쪽까지만. 12-18: 흰 홈 선은 트레드 블록으로 바꿈 */
+  const M0 = new Float32Array(merl);
   const wheel = gy => { const g = new T.Group(); root.add(g); g.scale.setScalar(sc);
-    const tg = tireGeo(T, 160); g.add(kit.part(tg, kit.toon(0x3b4049), {edges:0}));
+    const tg = treadGeo(); g.add(kit.part(tg, kit.toon(0x3b4049), {edges:0}));
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(new Float32Array(M0.length), 3)); const ml = new T.LineSegments(mg, lineM(0xe39a86)); ml.renderOrder = 3; g.add(ml);
-    const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(new Float32Array(GR0.length), 3)); const gl = new T.LineSegments(gg, lineM(0xf4f6f9)); gl.renderOrder = 3; g.add(gl);
     const spin = new T.Group(); g.add(spin); spin.add(kit.part(r4Geo(T, 'rim'), kit.toon(0xeef1f5, {side:T.DoubleSide}), {edges:75}));
     const dots = [0.112, -0.112].map(z => { const d = new T.Mesh(new T.SphereGeometry(0.026, 18, 12), new T.MeshBasicMaterial({color:0xf2734f})); d.renderOrder = 6; d.userData.z = z; g.add(d); return d; });
     const def = (src, dst, ang, tw) => { for(let i = 0; i < src.length; i += 3){ const x = src[i], y = src[i + 1], r = Math.hypot(x, y), f = cl((r - TIRE_RF)/(RT - TIRE_RF)), a0 = Math.atan2(y, x) + ang, a = a0 + dA(a0, f, tw); dst[i] = r*Math.cos(a); dst[i + 1] = Math.max(-(RT - D), r*Math.sin(a)); dst[i + 2] = src[i + 2]; } };
     return { set(X, ang, tw, dm, ds){ g.position.copy(S(X, gy + (RT - D)*sc)); spin.rotation.z = ang;   /* dm = 주황 점의 고무 위 자리(바퀴 좌표 각), ds = 점 크기 (0 = 안 보임) */
         def(T0, tg.attributes.position.array, ang, tw); tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
-        def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true; def(GR0, gg.attributes.position.array, ang, tw); gg.attributes.position.needsUpdate = true;
+        def(M0, mg.attributes.position.array, ang, tw); mg.attributes.position.needsUpdate = true;
         const a0 = dm + ang, a = a0 + dA(a0, FD, tw); dots.forEach(d => { d.visible = ds > 0.01; d.scale.setScalar(Math.max(0.01, ds)); d.position.set(RT*0.93*Math.cos(a), Math.max(-(RT - D) + 0.03, RT*0.93*Math.sin(a)), d.userData.z); }); } }; };
   const FD = cl((RT*0.93 - TIRE_RF)/(RT - TIRE_RF)), WT = wheel(GRIP_R.GY[0]), WB = wheel(GRIP_R.GY[1]);
   /* 땅 · 출발선 · 거리 막대 */
